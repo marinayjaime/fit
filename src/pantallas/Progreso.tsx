@@ -1,0 +1,124 @@
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { ejercicioPorId } from '../contenido/ejercicios.ts'
+import type { Medida } from '../datos/almacen.ts'
+import { hoy } from '../datos/entorno.ts'
+import { useFit } from '../datos/sesion.tsx'
+import { formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
+import { uuidNuevo } from '../dominio/ids.ts'
+import { contarVisitas, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
+import { evolucion, MINIMO_TENDENCIA, tendencia } from '../dominio/progreso.ts'
+import { Boton, Campo, Confirmar, Segmento, Vacio } from '../ui/base.tsx'
+import { GraficoLinea } from '../ui/grafico.tsx'
+import { Cabecera } from '../ui/marco.tsx'
+import { semanaTexto } from './comun.ts'
+
+export function Progreso() {
+  const { datos } = useFit()
+  const f = hoy()
+  const primera = lunesDe(datos.hogar.inicio)
+  const actual = lunesDe(f)
+  const semanas: string[] = []
+  for (let s = actual; s >= primera && semanas.length < 12; s = sumarDias(s, -7)) semanas.push(s)
+  const total = contarVisitas(datos.visitas)
+  const plan = datos.semanas.filter((s) => s.semana >= primera && s.semana <= actual).map((s) => resumenSemana(s.semana, datos.sesiones, datos.semanas, datos.visitas)).reduce((t, r) => ({ hechas: t.hechas + r.hechas, objetivo: t.objetivo + r.objetivo }), { hechas: 0, objetivo: 0 })
+  return (
+    <>
+      <Cabecera titulo="Progreso" color="progreso" sub="Solo lo ves tú." />
+      <main className="contenido" style={{ ['--carton' as string]: 'var(--c-progreso)' }}>
+        {semanas.length > 0 && <section className="pila" aria-labelledby="tot"><h2 id="tot">Desde que empezaste</h2>
+          <dl className="ficha totales">
+            <div><dt>Visitas al gimnasio</dt><dd className="num">{total.gimnasio}</dd></div>
+            <div><dt>Entrenos en casa</dt><dd className="num">{total.casa}</dd></div>
+            <div><dt>Plan cumplido<span className="peq suave">Sesiones previstas hasta esta semana</span></dt><dd className="num">{plan.hechas} de {plan.objetivo}</dd></div>
+          </dl>
+          <p className="peq suave">Una visita libre suma asistencia, pero no cumple el plan. Una sesión en casa cumple el plan, pero no es una visita al gimnasio.</p></section>}
+        <section className="pila" aria-labelledby="sem"><h2 id="sem">Semanas</h2>
+          {semanas.length === 0 ? <Vacio titulo="Empieza el 21 de diciembre"><p>Aquí verás cada semana con sus sesiones y visitas.</p></Vacio> : (
+            <div className="ficha pila">{semanas.map((s) => {
+              const r = resumenSemana(s, datos.sesiones, datos.semanas, datos.visitas)
+              return <div key={s} className="pila g6"><div className="fila entre envuelve"><strong>{semanaTexto(s)}</strong><span className="num">{datos.semanas.some((x) => x.semana === s) ? r.texto : 'Sin planificar'}</span></div>{r.gimnasio + r.casa > 0 && <p className="peq suave">{textoVisitas(r)}</p>}{r.objetivo > 0 && <div className="barra-sem" aria-hidden="true"><i style={{ width: `${Math.min(100, (r.hechas / r.objetivo) * 100)}%` }} /></div>}</div>
+            })}</div>)}
+        </section>
+        <Evolucion />
+        <Revision semana={f < primera ? primera : actual} />
+        {datos.ajustes.ocultarMedidas ? <p className="peq suave">Peso y medidas están ocultos. Puedes mostrarlos en <Link to="/ajustes">Ajustes</Link>.</p> : <Medidas />}
+      </main>
+    </>
+  )
+}
+
+function Evolucion() {
+  const { datos } = useFit()
+  const fecha = new Map(datos.entrenos.map((e) => [e.id, e.fecha]))
+  const ids = [...new Set(datos.series.filter((s) => s.hecha).map((s) => s.ejercicio))]
+  const [elegido, setElegido] = useState<string | null>(null)
+  const id = elegido ?? ids.sort((a, b) => datos.series.filter((s) => s.ejercicio === b).length - datos.series.filter((s) => s.ejercicio === a).length)[0]
+  const nombre = (x: string) => ejercicioPorId[x]?.nombre ?? datos.entrenos.map((e) => e.contenido.nombres[x]).find(Boolean) ?? x
+  if (!id) return <section className="pila" aria-labelledby="evo"><h2 id="evo">Ejercicios</h2><Vacio titulo="Todavía no hay series"><p>Cuando registres series verás aquí cómo evoluciona cada ejercicio. Si solo marcas la asistencia, también está bien.</p></Vacio></section>
+  const e = evolucion(datos.series, (x) => fecha.get(x), id)
+  const j = ejercicioPorId[id]
+  const unidad = e.medida === 'carga' ? (j?.modoCarga === 'por-mano' ? 'kg por mano' : 'kg') : j?.medida === 'segundos' ? 's' : j?.medida === 'minutos' ? 'min' : 'rep.'
+  return (
+    <section className="pila" aria-labelledby="evo"><h2 id="evo">Ejercicios</h2>
+      <div className="ficha pila">
+        <Campo etiqueta="Ejercicio">{(p) => <select {...p} value={id} onChange={(x) => setElegido(x.target.value)}>{[...ids].sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')).map((x) => <option key={x} value={x}>{nombre(x)}</option>)}</select>}</Campo>
+        {e.puntos.length >= 2 ? <GraficoLinea key={id} puntos={e.puntos} unidad={unidad} titulo={nombre(id)} /> : e.puntos[0] && <p>Un registro: <strong className="num">{e.puntos[0].etiqueta}{e.medida === 'cantidad' && ` ${unidad}`}</strong>, el {formatear(e.puntos[0].fecha, 'largo')}. Con dos verás la evolución.</p>}
+        <p className="peq suave">Mejor serie de cada día, solo del mismo ejercicio. Los días sin registro no cuentan como cero.</p>
+      </div>
+    </section>
+  )
+}
+
+function Revision({ semana }: { semana: string }) {
+  const { datos, almacen } = useFit()
+  const previa = datos.revisiones.find((r) => r.semana === semana)
+  const [x, setX] = useState({ energia: previa?.energia ?? null, dificultad: previa?.dificultad ?? null, nota: previa?.nota ?? '' })
+  const opciones = (etqs: [string, string, string]) => [{ id: '1', nombre: etqs[0] }, { id: '3', nombre: etqs[1] }, { id: '5', nombre: etqs[2] }]
+  return (
+    <section className="ficha pila" id="revision" aria-labelledby="rev"><h2 id="rev">Revisión de la semana</h2><p className="peq suave">Opcional. {semanaTexto(semana)}.</p>
+      <Segmento etiqueta="Energía" valor={String(x.energia ?? '')} opciones={opciones(['Baja', 'Normal', 'Alta'])} cambiar={(v) => setX({ ...x, energia: Number(v) })} />
+      <Segmento etiqueta="Los entrenos han sido" valor={String(x.dificultad ?? '')} opciones={opciones(['Fáciles', 'Justos', 'Duros'])} cambiar={(v) => setX({ ...x, dificultad: Number(v) })} />
+      <Campo etiqueta="Qué conviene ajustar">{(p) => <textarea {...p} maxLength={500} value={x.nota} onChange={(e) => setX({ ...x, nota: e.target.value })} />}</Campo>
+      <Boton onClick={() => void almacen.hacer((b) => b.guardar('revisiones', { semana, ...x }), ['revisiones'], 'Revisión guardada.')}>Guardar revisión</Boton>
+      <div className="fila envuelve"><Link className="boton chico" to="/entreno">Ajustar los próximos días</Link><Link className="boton chico" to={`/menu?semana=${sumarDias(semana, 7)}`}>Ver el menú siguiente</Link></div>
+    </section>
+  )
+}
+
+const TIPOS: Record<Medida['tipo'], [string, string]> = { peso: ['Peso', 'kg'], cintura: ['Cintura', 'cm'], cadera: ['Cadera', 'cm'], pecho: ['Pecho', 'cm'], brazo: ['Brazo', 'cm'], muslo: ['Muslo', 'cm'] }
+
+function Medidas() {
+  const { datos, almacen } = useFit()
+  const [tipo, setTipo] = useState<Medida['tipo']>('peso')
+  const [fecha, setFecha] = useState(hoy())
+  const [valor, setValor] = useState('')
+  const [edita, setEdita] = useState<Medida | null>(null)
+  const [borra, setBorra] = useState<Medida | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const xs = datos.medidas.filter((m) => m.tipo === tipo)
+  const puntos = xs.map((m) => ({ fecha: m.fecha, valor: m.valor, etiqueta: '' }))
+  const u = TIPOS[tipo][1]
+  const guardar = (e: FormEvent) => {
+    e.preventDefault()
+    const v = Number(valor.trim().replace(',', '.'))
+    if (!valor.trim() || !Number.isFinite(v) || v <= 0 || v >= 500) { setError(`Escribe un número válido en ${u}.`); return }
+    // Una medida por tipo y día: repetir la fecha corrige la que había.
+    const id = edita?.id ?? xs.find((m) => m.fecha === fecha)?.id ?? uuidNuevo()
+    void almacen.hacer((b) => b.guardar('medidas', { id, fecha, tipo, valor: Math.round(v * 10) / 10 }), ['medidas'], 'Medida guardada.').then((ok) => { if (ok) { setValor(''); setEdita(null); setFecha(hoy()) } })
+  }
+  return (
+    <section className="ficha pila" aria-labelledby="med"><div className="fila entre envuelve"><h2 id="med">Peso y medidas</h2><Boton chico texto onClick={() => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ocultarMedidas: true } }), ['ajustes'], 'Tarjeta oculta. Puedes recuperarla en Ajustes.')}>Ocultar</Boton></div>
+      <p className="peq suave">Totalmente opcional. FIT funciona igual sin estos datos.</p>
+      <form className="pila" onSubmit={guardar} noValidate>
+        <Campo etiqueta="Medida">{(p) => <select {...p} value={tipo} disabled={!!edita} onChange={(e) => setTipo(e.target.value as Medida['tipo'])}>{(Object.keys(TIPOS) as Medida['tipo'][]).map((t) => <option key={t} value={t}>{TIPOS[t][0]}</option>)}</select>}</Campo>
+        <div className="fila" style={{ alignItems: 'start' }}><div className="crece"><Campo etiqueta="Fecha">{(p) => <input {...p} type="date" max={hoy()} value={fecha} onChange={(e) => setFecha(e.target.value || hoy())} />}</Campo></div><div className="crece"><Campo etiqueta={`Valor (${u})`} error={error}>{(p) => <input {...p} inputMode="decimal" value={valor} onChange={(e) => { setValor(e.target.value); setError(null) }} />}</Campo></div></div>
+        <div className="fila"><Boton type="submit" className="crece">{edita ? 'Guardar cambio' : 'Guardar'}</Boton>{edita && <Boton texto onClick={() => { setEdita(null); setValor('') }}>Cancelar</Boton>}</div>
+      </form>
+      {puntos.length >= 2 && <GraficoLinea key={tipo} puntos={puntos} tendencia={tendencia(puntos)} unidad={u} titulo={TIPOS[tipo][0]} />}
+      {puntos.length > 0 && puntos.length < MINIMO_TENDENCIA && <p className="peq suave">La tendencia aparece a partir de {MINIMO_TENDENCIA} registros.</p>}
+      {xs.length > 0 && <details><summary>Editar registros ({xs.length})</summary><ul>{[...xs].reverse().map((m) => <li key={m.id} className="fila entre" style={{ borderBottom: '1px solid var(--linea)', minHeight: 52 }}><span className="num">{formatear(m.fecha, 'corto')}: <strong>{m.valor.toLocaleString('es-ES')} {u}</strong></span><span><Boton chico texto aria-label={`Editar el registro del ${formatear(m.fecha, 'largo')}`} onClick={() => { setEdita(m); setFecha(m.fecha); setValor(String(m.valor).replace('.', ',')) }}>Editar</Boton><Boton chico texto aria-label={`Borrar el registro del ${formatear(m.fecha, 'largo')}`} onClick={() => setBorra(m)}>Borrar</Boton></span></li>)}</ul></details>}
+      <Confirmar titulo="Borrar medida" peligro abierta={!!borra} cerrar={() => setBorra(null)} si="Borrar" aceptar={() => void almacen.hacer((b) => b.borrar('medidas', { id: borra!.id }), ['medidas'], 'Medida borrada.').then(() => setBorra(null))}><p>Se borra el registro del {borra && formatear(borra.fecha, 'largo')}.</p></Confirmar>
+    </section>
+  )
+}

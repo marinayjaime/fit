@@ -1,0 +1,67 @@
+# Editar el contenido
+
+El catálogo está en `src/contenido/`, en archivos TypeScript con tipos (`src/dominio/tipos.ts`). Si falta un campo o se cita algo que no existe, fallan los tipos o las pruebas.
+
+**Regla de los identificadores:** un `id` ya publicado no se cambia, no se borra y no se reutiliza. El historial y los menús guardados apuntan a él. Para retirar algo, deja de usarlo en plantillas y menús, pero mantenlo en el catálogo.
+
+Después de cualquier cambio:
+
+```sh
+npm run tipos && npm test && npm run ejemplos
+```
+
+## Ingredientes
+
+`ingredientes.ts`. Cada uno tiene una sola unidad de compra (`g`, `ml` o `ud`), sección, grupo y alérgenos. `contiene` es lo propio del alimento; `porVerificar`, lo que depende de la marca o las trazas. Usa `notaPeso` si el peso es en seco, en crudo o escurrido.
+
+No mezcles en un mismo ingrediente formatos distintos: «lentejas pardinas secas» y «lentejas cocidas en bote» son dos, porque no equivalen en peso.
+
+## Recetas
+
+`recetas-desayunos.ts`, `recetas-comidas.ts` y `recetas-cenas.ts`:
+
+```ts
+receta({
+  id: 'sopa-ejemplo', nombre: 'Sopa de ejemplo', tipos: ['cena'],
+  minutosActivos: 10, minutosTotales: 25, coste: 1, diasConserva: 2,
+  ingredientes: [l('zanahoria', 200), l('garbanzos-bote', 240, 'escurridos')],
+  pasos: ['…', '…'],
+  sustituciones: [s('garbanzos-bote', 'alubias-bote', 1)],
+})
+```
+
+- Las cantidades son para **2 raciones**.
+- `coste` es relativo: 1 bajo, 2 medio, 3 alto. No pongas precios.
+- `diasConserva: 0` significa que no se prepara en lote.
+- El factor de `s(de, a, factor)` convierte la cantidad a la unidad del ingrediente nuevo. Un huevo por 60 g de queso es `s('huevos', 'queso-fresco', 60)`.
+- Si un producto existe en versión «sin gluten» (pan, pasta, avena), son dos ingredientes. El normal lleva `contiene: ['gluten']` y el otro `porVerificar: ['gluten']`, enlazados con una sustitución.
+- Las etiquetas (vegetariana, pescado, rápida…) se calculan solas a partir de los ingredientes.
+
+## Menús base
+
+`menus.ts` tiene cuatro semanas de siete días, de lunes a domingo. `sobras('receta', dia, tipo)` indica que ese plato se cocinó un día anterior de la misma semana (0 = lunes). Las semanas se repiten en ciclo a partir del 21-12-2026. Las pruebas comprueban las frecuencias orientativas de AESAN.
+
+Cambiar un menú base no modifica las semanas ya publicadas.
+
+## Ejercicios
+
+`ejercicios.ts`. Cada movimiento necesita posiciones inicial y final, recorrido, de 2 a 4 instrucciones, errores frecuentes, alternativas y dos textos alternativos. Además, dos ilustraciones propias: los pasos están en [INVENTARIO_VISUAL.md](INVENTARIO_VISUAL.md).
+
+Contrasta la técnica con una fuente fiable y apúntala en el inventario. Dieciséis movimientos siguen sin referencia externa y convendría que los revisara un profesional.
+
+## Sesiones y progresión
+
+`src/dominio/entreno.ts`:
+
+- `PLANTILLAS`: los huecos de A, B, C y la sesión única, con el ejercicio preferido para cada nivel. El orden es la prioridad al recortar.
+- `dosis`: series, repeticiones y descansos.
+- `CONSEJOS`: el mensaje de cada semana del bloque.
+
+El historial guarda una copia de cada ficha, así que los cambios no alteran lo ya entrenado.
+
+## Semanas futuras
+
+Desde la app, sin tocar código:
+
+- **Entreno → «Planificar siguiente bloque»:** otras cuatro semanas con las respuestas actuales.
+- **Menú → semana vacía:** una propuesta nueva, o «Copiar una semana» anterior para editarla.

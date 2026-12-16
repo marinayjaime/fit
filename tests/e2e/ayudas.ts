@@ -1,0 +1,114 @@
+import { expect, type Locator, type Page } from '@playwright/test'
+import { ejercicioPorId } from '../../src/contenido/ejercicios.ts'
+import { NOMBRE_DIA } from '../../src/dominio/fechas.ts'
+import type { Respuestas } from '../../src/dominio/tipos.ts'
+import { JAIME_FICTICIO, MARINA_FICTICIA } from '../unidad/ejemplos.ts'
+
+export { JAIME_FICTICIO, MARINA_FICTICIA }
+export type Perfil = 'marina' | 'jaime'
+export const NOMBRE = { marina: 'Marina', jaime: 'Jaime' } as const
+export const RESPUESTAS = { marina: MARINA_FICTICIA, jaime: JAIME_FICTICIO } as const
+
+/** Abre la demo en una fecha simulada, sin ningún dato. */
+export async function abrir(page: Page, fecha: string): Promise<void> {
+  await page.addInitScript((f) => { if (!localStorage.getItem('fit-demo:reloj')) localStorage.setItem('fit-demo:reloj', JSON.stringify(f)) }, fecha)
+  await page.goto('./')
+  await expect(page.getByRole('button', { name: 'Entrar con Marina' })).toBeVisible({ timeout: 40_000 })
+}
+export async function cambiarFecha(page: Page, fecha: string): Promise<void> {
+  await page.evaluate((f) => localStorage.setItem('fit-demo:reloj', JSON.stringify(f)), fecha)
+  await page.reload()
+}
+export async function entrar(page: Page, quien: Perfil): Promise<void> {
+  await page.getByRole('button', { name: `Entrar con ${NOMBRE[quien]}` }).click()
+  await expect(page.getByRole('link', { name: `Ajustes de ${NOMBRE[quien]}` })).toBeVisible()
+}
+export async function cambiarPersona(page: Page, a: Perfil): Promise<void> {
+  await page.goto('./#/ajustes')
+  await page.getByRole('button', { name: 'Cambiar de persona' }).click()
+  await entrar(page, a)
+}
+/** Marca sin depender de qué haya encima: los controles nativos van bajo su etiqueta. */
+export async function poner(l: Locator, estado = true): Promise<void> {
+  if ((await l.isChecked()) !== estado) await l.dispatchEvent('click')
+  await expect(l).toBeChecked({ checked: estado })
+}
+const siguiente = (page: Page) => page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+async function contador(page: Page, nombre: string, valor: string): Promise<void> {
+  const g = page.getByRole('group', { name: nombre, exact: true })
+  for (let i = 0; i < 40; i++) {
+    const hay = Number.parseFloat((await g.locator('output').innerText()).replace(',', '.'))
+    const quiero = Number.parseFloat(valor)
+    if (hay === quiero) return
+    await g.getByRole('button', { name: hay < quiero ? /^Más/ : /^Menos/ }).click()
+  }
+  throw new Error(`No se alcanza ${valor} en ${nombre}`)
+}
+async function marcarDias(page: Page, dias: readonly number[], prefijo = ''): Promise<void> {
+  for (let d = 0; d < 7; d++) await poner(page.getByRole('checkbox', { name: `${prefijo}${NOMBRE_DIA[d]}`, exact: true }), dias.includes(d))
+}
+const NIVEL = { empiezo: /Empiezo/, retomo: /Retomo|vuelvo/i, regular: /regular/i } as Record<string, RegExp>
+const OBJ = { habito: /^Coger hábito/, fuerza: /^Ganar fuerza/, resistencia: /^Mejorar la resistencia/, peso: /^Perder peso/ } as Record<string, RegExp>
+const MOD = { lotes: /varias raciones|lotes/i, diario: /diario/i, mixto: /mixt|combina/i } as Record<string, RegExp>
+
+export async function responder(page: Page, r: Respuestas): Promise<void> {
+  const e = r.entreno, n = r.nutricion
+  const paso = (k: number) => expect(page.getByText(`Pregunta ${k} de 10`)).toBeVisible()
+  await paso(1)
+  await poner(page.getByRole('radio', { name: OBJ[e.objetivo]! }))
+  if (e.objetivo2) await page.getByLabel(/Segundo objetivo/).selectOption(e.objetivo2)
+  await siguiente(page); await paso(2)
+  await contador(page, 'Días por semana', String(e.diasPorSemana))
+  await marcarDias(page, e.dias)
+  await siguiente(page); await paso(3)
+  await contador(page, 'Día normal', String(e.minutos))
+  await contador(page, 'Día con prisa', String(e.minutosPrisa))
+  await siguiente(page); await paso(4)
+  await poner(page.getByRole('radio', { name: NIVEL[e.experiencia]! }))
+  await siguiente(page); await paso(5)
+  if (e.evitar.ejercicios.length) {
+    await page.getByText('Ejercicios concretos').click()
+    for (const id of e.evitar.ejercicios) await poner(page.getByRole('checkbox', { name: ejercicioPorId[id]!.nombre, exact: true }).first())
+  }
+  await siguiente(page); await paso(6)
+  await contador(page, 'Sesiones en una semana complicada', String(e.sesionesComplicada))
+  await siguiente(page); await paso(7)
+  for (const [t, nombre] of [['desayuno', 'Desayuno'], ['comida', 'Comida'], ['cena', 'Cena']] as const) {
+    await poner(page.getByRole('checkbox', { name: nombre, exact: true }), n.comidas[t])
+    if (n.comidas[t]) await marcarDias(page, n.fuera[t], `${nombre} fuera: `)
+  }
+  await siguiente(page); await paso(8)
+  await poner(page.getByRole('radio', { name: n.restricciones.estado === 'ninguna' ? 'Ninguna' : n.restricciones.estado === 'indicadas' ? /quiero indicarlas/ : /más tarde/ }))
+  if (n.restricciones.alergenos.includes('frutos-cascara')) await poner(page.getByRole('checkbox', { name: /frutos de cáscara/i }))
+  if (n.restricciones.texto) await page.getByLabel(/Nota para ti/).fill(n.restricciones.texto)
+  await siguiente(page); await paso(9)
+  await contador(page, 'Tiempo máximo por receta', String(n.minutosCocina))
+  if (n.presupuesto.estado === 'rango') {
+    await poner(page.getByRole('radio', { name: /Tengo un rango/ }))
+    await page.getByLabel('Desde (€)').fill(String(n.presupuesto.min))
+    await page.getByLabel('Hasta (€)').fill(String(n.presupuesto.max))
+  } else await poner(page.getByRole('radio', { name: 'Por decidir' }))
+  await siguiente(page); await paso(10)
+  await poner(page.getByRole('radio', { name: MOD[n.modalidad]! }).first())
+  await page.getByRole('button', { name: 'Ver mi propuesta' }).click()
+  await expect(page.getByRole('heading', { name: 'Tu propuesta', level: 1 })).toBeVisible()
+}
+export async function confirmar(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Confirmar mi plan' }).click()
+  await expect(page).toHaveURL(/#\/hoy$/)
+}
+export async function preparar(page: Page, quien: Perfil): Promise<void> {
+  await entrar(page, quien)
+  await responder(page, RESPUESTAS[quien])
+  await confirmar(page)
+}
+export async function publicarMenu(page: Page): Promise<void> {
+  await page.goto('./#/menu/propuesta')
+  await page.getByRole('button', { name: 'Publicar en el menú' }).click()
+  await expect(page).toHaveURL(/#\/menu\?semana=/)
+}
+/** Ningún elemento puede ensanchar la página. */
+export async function sinDesborde(page: Page): Promise<void> {
+  const x = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(x, `desborde horizontal en ${page.url()}`).toBeLessThanOrEqual(0)
+}

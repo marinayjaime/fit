@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-demo/
+dist-prueba/
+.env
+.env.*
+!.env.example
+*.local
+coverage/
+test-results/
+playwright-report/
+.DS_Store
+.claude/
+.impeccable/hook.cache.json
+# Encargo original: contiene objetivos personales, no debe publicarse.
+PROMPT_CLAUDE_CODE_FIT.md
+archivo/

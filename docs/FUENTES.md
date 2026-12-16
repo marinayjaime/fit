@@ -1,0 +1,48 @@
+# Fuentes y licencias
+
+## Contenido de salud
+
+Consultadas el 16-12-2026. Se usan como orientación general; no son una prescripción.
+
+| Fuente | Qué se ha usado | Alcance de la consulta |
+| --- | --- | --- |
+| [OMS, actividad física](https://www.who.int/initiatives/behealthy/physical-activity/) | Al menos 150 min semanales de actividad moderada o 75 de vigorosa, y fuerza 2 o más días | Página leída |
+| [AESAN, recomendaciones dietéticas](https://aesan.gob.es/nutricion/recomendaciones-dieteticas) | Frecuencias para equilibrar los cuatro menús: al menos 3 raciones de hortalizas y 2-3 de fruta al día; legumbre al menos 4 veces por semana, pescado al menos 3, huevos como máximo 4, carne como máximo 3 | Guía en PDF de diciembre de 2022, leída |
+| [Ramírez-Campillo et al., *Human Movement* 2022;23(3):1-14](https://doi.org/10.5114/hm.2022.110373) | Entrenar una zona no reduce su grasa de forma localizada: 13 estudios, 1158 participantes, efecto −0,03 (IC 95 %: −0,10 a 0,05) | Solo el resumen |
+| [Reglamento (UE) 1169/2011, anexo II](https://www.boe.es/buscar/doc.php?id=DOUE-L-2011-82311) | La avena figura entre los cereales que contienen gluten | Anexo II, leído |
+| [Reglamento (UE) 828/2014](https://www.legislation.gov.uk/eur/2014/828/data.htm) | La avena «sin gluten» debe evitar la contaminación y no pasar de 20 mg/kg. No todas las personas con intolerancia la toleran igual | Considerandos y anexo, leídos en inglés |
+
+**Límite conocido:** las frecuencias de AESAN se comprueban en los cuatro menús base. Una propuesta personal puede apartarse de ellas, porque mandan las restricciones, el tiempo, el presupuesto y las comidas que cada persona planifica.
+
+## Técnica de los ejercicios
+
+Las páginas consultadas por movimiento están en [INVENTARIO_VISUAL.md](INVENTARIO_VISUAL.md). De 38 movimientos, 22 se contrastaron con una referencia y 16 no tienen una abierta. Ningún profesional ha validado las fichas.
+
+## Recetas
+
+Son originales de este proyecto, con ingredientes genéricos. Los alérgenos siguen las 14 categorías del Reglamento (UE) 1169/2011. No hay marcas, precios ni datos de existencias, y el proyecto no tiene relación con Mercadona.
+
+## Imágenes, iconos y sonido
+
+| Recurso | Autoría | Licencia |
+| --- | --- | --- |
+| 76 ilustraciones de ejercicios | Generadas por `scripts/generar-ilustraciones.ts` | Propias del proyecto |
+| Iconos de la app y de la interfaz | Propios (`scripts/generar-iconos.ts`, `src/ui/base.tsx`) | Propios del proyecto |
+| Aviso sonoro | Tono generado por el navegador | Sin archivo |
+
+No hay vídeos, fotos ni enlaces multimedia externos.
+
+## Tipografías
+
+Se sirven desde la propia app, sin peticiones a terceros.
+
+| Tipografía | Paquete | Licencia |
+| --- | --- | --- |
+| Atkinson Hyperlegible Next | `@fontsource-variable/atkinson-hyperlegible-next` | SIL OFL 1.1 |
+| Sofia Sans Condensed | `@fontsource-variable/sofia-sans-condensed` | SIL OFL 1.1 |
+
+## Código que llega al navegador
+
+React y React Router, con licencia MIT. El detalle está en `package-lock.json`.
+
+El código propio no tiene licencia abierta. Si el repositorio es público, otras personas pueden verlo, pero no hay permiso para reutilizarlo.

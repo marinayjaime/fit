@@ -1,0 +1,558 @@
+import type {
+  Alergeno, FechaCivil, HuecoBase, Ingrediente, MenuBase, Modalidad, Presupuesto, Receta, RespuestasNutricion, TipoComida,
+} from './tipos.ts'
+import { diaSemana, diasDeSemana, diasEntre, INICIO_PROGRAMA, sumarDias } from './fechas.ts'
+import { TIPOS_COMIDA } from './cuestionario.ts'
+import { uuidDe } from './ids.ts'
+
+/**
+ * Menú compartido. Las ediciones son funciones puras Menu → Menu; `diferencias`
+ * las convierte en cambios por fila, que la base de datos aplica de una vez.
+ */
+export interface Comida { id: string; fecha: FechaCivil; tipo: TipoComida; manual: boolean; nota: string; rev: number | null }
+export interface Preparacion { id: string; fecha: FechaCivil; tipo: TipoComida; receta: string; raciones: number; rev: number | null }
+export type EstadoAsignacion = 'confirmada' | 'provisional' | 'por-verificar' | 'revisar'
+export interface Cambio { de: string; a: string }
+export interface Asignacion {
+  id: string; comida: string; para: string; come: 'casa' | 'fuera'; preparacion: string | null
+  raciones: number; sustituciones: Cambio[]; estado: EstadoAsignacion; rev: number | null
+}
+export interface Menu { comidas: Comida[]; preparaciones: Preparacion[]; asignaciones: Asignacion[] }
+export const MENU_VACIO: Menu = { comidas: [], preparaciones: [], asignaciones: [] }
+
+export interface Cocina { ingredientes: Record<string, Ingrediente>; recetas: Record<string, Receta>; menus: MenuBase[] }
+export interface PreferenciasCocina { minutos: number; presupuesto: Presupuesto; modalidad: Modalidad }
+export type Restricciones = RespuestasNutricion['restricciones']
+
+const copia = (m: Menu): Menu => structuredClone(m)
+const red = (n: number) => Math.round(n * 100) / 100
+
+export const idComida = (hogar: string, fecha: FechaCivil, tipo: TipoComida) => uuidDe(`${hogar}|comida|${fecha}|${tipo}`)
+const idAsignacion = (comida: string, para: string) => uuidDe(`${comida}|${para}`)
+
+// ───────────── Ingredientes efectivos y restricciones ─────────────
+
+export interface LineaEfectiva { ingrediente: string; cantidad: number; nota?: string; sustituye?: string }
+
+/** Ingredientes de una receta para `raciones`, con las sustituciones aplicadas. */
+export function lineasDe(r: Receta, raciones: number, cambios: readonly Cambio[] = []): LineaEfectiva[] {
+  return r.ingredientes.map((l) => {
+    const c = cambios.find((x) => x.de === l.ingrediente)
+    const s = c && r.sustituciones.find((x) => x.de === c.de && x.a === c.a)
+    const base = (l.cantidad * raciones) / r.racionesBase
+    return s ? { ingrediente: s.a, cantidad: base * s.factor, sustituye: s.de, ...(s.nota ? { nota: s.nota } : {}) }
+      : { ingrediente: l.ingrediente, cantidad: base, ...(l.nota ? { nota: l.nota } : {}) }
+  })
+}
+
+export function alergenosDe(r: Receta, cambios: readonly Cambio[], ing: Cocina['ingredientes']): { contiene: Alergeno[]; porVerificar: Alergeno[] } {
+  const xs = lineasDe(r, 1, cambios).map((l) => ing[l.ingrediente]!)
+  const contiene = [...new Set(xs.flatMap((i) => i.contiene))]
+  return { contiene, porVerificar: [...new Set(xs.flatMap((i) => i.porVerificar))].filter((a) => !contiene.includes(a)) }
+}
+
+/** Ids de ingredientes incompatibles. Es lo único que se comparte con el hogar, y solo si la persona quiere: sin motivo. */
+export function ingredientesEvitados(r: Restricciones, ing: Cocina['ingredientes']): string[] {
+  if (r.estado !== 'indicadas') return []
+  return Object.values(ing).filter((i) => r.evitar.includes(i.id) || i.contiene.some((a) => r.alergenos.includes(a))).map((i) => i.id).sort()
+}
+
+export interface Revision { conflictos: string[]; verificar: string[] }
+export function revisarReceta(r: Receta, cambios: readonly Cambio[], restr: Restricciones, ing: Cocina['ingredientes'], extra: readonly string[] = []): Revision {
+  const evitados = new Set([...ingredientesEvitados(restr, ing), ...extra])
+  const ids = lineasDe(r, 1, cambios).map((l) => l.ingrediente)
+  const alergenos = restr.estado === 'indicadas' ? restr.alergenos : []
+  return {
+    conflictos: ids.filter((i) => evitados.has(i)),
+    verificar: ids.filter((i) => !evitados.has(i) && ing[i]!.porVerificar.some((a) => alergenos.includes(a))),
+  }
+}
+
+export const estadoPara = (rev: Revision, restr: Restricciones): EstadoAsignacion =>
+  rev.conflictos.length ? 'revisar' : rev.verificar.length || restr.estado === 'pendiente' ? 'por-verificar' : 'confirmada'
+
+/** Sustituciones del propio catálogo que quitan todos los conflictos, o null si no las hay. */
+export function resolverConSustituciones(r: Receta, restr: Restricciones, ing: Cocina['ingredientes'], extra: readonly string[] = []): Cambio[] | null {
+  const cambios: Cambio[] = []
+  for (const malo of revisarReceta(r, [], restr, ing, extra).conflictos) {
+    const s = r.sustituciones.find((x) => x.de === malo && !revisarReceta(r, [...cambios, { de: x.de, a: x.a }], restr, ing, extra).conflictos.some((c) => c === x.a))
+    if (!s) return null
+    cambios.push({ de: s.de, a: s.a })
+  }
+  return cambios
+}
+
+// ───────────── Criterios de cocina ─────────────
+
+export type NivelPresupuesto = 'ajustado' | 'medio' | 'sin-limite'
+/** El rango solo ordena recetas por coste relativo: no calcula precios. Umbrales semanales para el hogar. */
+export function nivelPresupuesto(p: Presupuesto): NivelPresupuesto {
+  if (p.estado === 'por-decidir') return 'sin-limite'
+  return p.max <= 70 ? 'ajustado' : p.max <= 120 ? 'medio' : 'sin-limite'
+}
+const costeMaximo = (p: Presupuesto) => ({ ajustado: 1, medio: 2, 'sin-limite': 3 })[nivelPresupuesto(p)]
+
+export interface Divergencia { minutos: boolean; presupuesto: boolean; modalidad: boolean }
+export function divergencias(a: PreferenciasCocina, b: PreferenciasCocina): Divergencia {
+  return { minutos: a.minutos !== b.minutos, presupuesto: JSON.stringify(a.presupuesto) !== JSON.stringify(b.presupuesto), modalidad: a.modalidad !== b.modalidad }
+}
+/** Punto de partida que encaja con ambos. Siempre editable y con aceptación explícita. */
+export function acuerdoSugerido(a: PreferenciasCocina, b: PreferenciasCocina): PreferenciasCocina {
+  const pa = a.presupuesto
+  const pb = b.presupuesto
+  let presupuesto: Presupuesto = pa.estado === 'rango' ? pa : pb
+  if (pa.estado === 'rango' && pb.estado === 'rango') {
+    const max = Math.min(pa.max, pb.max)
+    presupuesto = { estado: 'rango', min: Math.min(max, Math.max(pa.min, pb.min)), max }
+  }
+  return { minutos: Math.min(a.minutos, b.minutos), presupuesto, modalidad: a.modalidad === b.modalidad ? a.modalidad : 'mixto' }
+}
+
+// ───────────── Propuesta ─────────────
+
+export interface EntradaPropuesta {
+  hogar: string
+  usuario: string
+  /** Otras personas del hogar. */
+  otros: { id: string; evitar: string[] | null }[]
+  desde: FechaCivil
+  semanas: FechaCivil[]
+  respuestas: RespuestasNutricion
+  preferencias: PreferenciasCocina
+  actual: Menu
+  cocina: Cocina
+  /** Añade una ración provisional para quien aún no tenga la suya. Solo si se pide. */
+  racionProvisional?: boolean
+}
+
+export interface Propuesta { menu: Menu; avisos: string[]; criterios: string[] }
+
+export function proponerMenu(e: EntradaPropuesta): Propuesta {
+  const { cocina, respuestas, preferencias, usuario, hogar } = e
+  const { recetas, ingredientes } = cocina
+  const restr = respuestas.restricciones
+  const deOtros = [...new Set(e.otros.flatMap((o) => o.evitar ?? []))]
+  const avisos = new Set<string>()
+  const menu = copia(e.actual)
+  const fin = sumarDias(e.semanas[e.semanas.length - 1]!, 6)
+  const enRango = (f: FechaCivil) => f >= e.desde && f <= fin
+
+  // Parte de cero solo en lo propio que nadie ha ajustado a mano.
+  const comidaDe = new Map(menu.comidas.map((c) => [c.id, c]))
+  for (const a of menu.asignaciones.filter((x) => x.para === usuario)) {
+    const c = comidaDe.get(a.comida)!
+    if (enRango(c.fecha) && !c.manual) quitarAsignacion(menu, a.id)
+  }
+  limpiar(menu, e.actual)
+
+  // Quien se incorpora a un menú ya publicado (cuenta nueva) aprovecha lo que se cocina de más y los platos que
+  // quedaron sin nadie al eliminarse una cuenta: así la compra no se duplica.
+  const recien = !e.actual.asignaciones.some((a) => a.para === usuario)
+  const sueltos = recien ? sinNadie(e.actual) : new Set<string>()
+  const libres = (p: Preparacion) => red(p.raciones - consumo(menu, p.id))
+
+  for (const semana of e.semanas) {
+    const base = cocina.menus[(((Math.round(diasEntre(INICIO_PROGRAMA, semana) / 7) % cocina.menus.length) + cocina.menus.length) % cocina.menus.length)]!
+    const usos = new Map<string, number>()
+    const contar = (id: string) => usos.set(id, (usos.get(id) ?? 0) + 1)
+    const porHueco = new Map<string, string>()
+    const lote = new Map<TipoComida, { prep: string; quedan: number }>()
+
+    for (const fecha of diasDeSemana(semana).filter(enRango)) {
+      const dia = diaSemana(fecha)
+      for (const tipo of TIPOS_COMIDA) {
+        if (!respuestas.comidas[tipo]) continue
+        const id = idComida(hogar, fecha, tipo)
+        const comida = menu.comidas.find((c) => c.id === id)
+        if (comida && menu.asignaciones.some((a) => a.comida === id && a.para === usuario)) continue
+        if (!comida) menu.comidas.push({ id, fecha, tipo, manual: false, nota: '', rev: null })
+        if (respuestas.fuera[tipo].includes(dia)) {
+          menu.asignaciones.push({ id: idAsignacion(id, usuario), comida: id, para: usuario, come: 'fuera', preparacion: null, raciones: 0, sustituciones: [], estado: 'confirmada', rev: null })
+          continue
+        }
+        const asignar = (prep: Preparacion | null, cambios: Cambio[], para = usuario) => {
+          const rev = prep ? revisarReceta(recetas[prep.receta]!, cambios, restr, ingredientes) : null
+          const estado: EstadoAsignacion = para !== usuario ? 'provisional' : rev ? estadoPara(rev, restr) : 'revisar'
+          menu.asignaciones.push({ id: idAsignacion(id, para), comida: id, para, come: 'casa', preparacion: prep?.id ?? null, raciones: 1, sustituciones: cambios, estado, rev: null })
+          if (prep && !(recien && prep.rev !== null && libres(prep) >= 0)) prep.raciones = red(prep.raciones + 1)
+        }
+        const completar = (prep: Preparacion) => {
+          if (!e.racionProvisional) return
+          for (const o of e.otros) if (!menu.asignaciones.some((a) => a.comida === id && a.para === o.id)) asignar(prep, [], o.id)
+        }
+
+        // 1. Si ya hay un plato publicado para esa comida, sumarse a él; si no encaja, con sustitución.
+        const ajena = menu.asignaciones.find((a) => a.comida === id && a.para !== usuario && a.preparacion)
+        const suya = ajena ? menu.preparaciones.find((p) => p.id === ajena.preparacion) : menu.preparaciones
+          .filter((p) => sueltos.has(p.id) && libres(p) >= 1 && p.fecha <= fecha && (p.fecha === fecha ? p.tipo === tipo : recetas[p.receta]?.tipos.includes(tipo) && diasEntre(p.fecha, fecha) <= recetas[p.receta]!.diasConserva))
+          .sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
+        if (suya) {
+          const cambios = resolverConSustituciones(recetas[suya.receta]!, restr, ingredientes)
+          if (cambios) { asignar(suya, cambios); contar(suya.receta); porHueco.set(`${dia}${tipo}`, suya.id); continue }
+          avisos.add('En algún plato ya publicado no hay una variante compatible contigo: te proponemos otro para esa comida.')
+        }
+
+        // 2. Sobras: del menú base en modo mixto, o del lote abierto al cocinar varias raciones.
+        const hueco: HuecoBase = base.dias[dia]![tipo]
+        const aprovechar = (prepId: string | undefined): boolean => {
+          const p = prepId ? menu.preparaciones.find((x) => x.id === prepId) : undefined
+          if (!p || diasEntre(p.fecha, fecha) > recetas[p.receta]!.diasConserva) return false
+          const cambios = resolverConSustituciones(recetas[p.receta]!, restr, ingredientes)
+          if (!cambios) return false
+          asignar(p, cambios); completar(p)
+          return true
+        }
+        const festiva = recetas[hueco.receta]!.etiquetas.includes('festiva')
+        if (preferencias.modalidad === 'mixto' && hueco.sobrasDe && aprovechar(porHueco.get(`${hueco.sobrasDe.dia}${hueco.sobrasDe.tipo}`))) continue
+        if (preferencias.modalidad === 'lotes' && tipo !== 'desayuno' && !festiva) {
+          const abierto = lote.get(tipo)
+          if (abierto && abierto.quedan > 0 && aprovechar(abierto.prep)) { abierto.quedan--; continue }
+        }
+
+        // 3. Receta nueva.
+        // Ni dos legumbres ni dos carnes el mismo día, contando lo que ya está previsto aprovechar mañana.
+        const familiasDia = new Set([
+          ...menu.asignaciones.filter((a) => a.para === usuario && menu.comidas.some((c) => c.id === a.comida && c.fecha === fecha)).map((a) => menu.preparaciones.find((p) => p.id === a.preparacion)),
+          ...[...lote].filter(([t, l]) => t !== tipo && l.quedan > 0).map(([, l]) => menu.preparaciones.find((p) => p.id === l.prep)),
+        ].map((p) => familiaDe(p && recetas[p.receta])))
+        // Ni el mismo plato que en los dos días anteriores: un lote ya se repite una vez.
+        const fechaDe = new Map(menu.comidas.map((c) => [c.id, c.fecha]))
+        const recientes = new Set(menu.asignaciones.filter((a) => a.para === usuario && a.preparacion && Math.abs(diasEntre(fechaDe.get(a.comida)!, fecha)) <= 2).map((a) => menu.preparaciones.find((p) => p.id === a.preparacion)!.receta))
+        const elegida = elegirReceta({ tipo, familiasDia, recientes, preferida: hueco.receta, preferencias, restr, deOtros, usos, cocina, paraLote: preferencias.modalidad === 'lotes' && tipo !== 'desayuno' && !festiva, sueltas: preferencias.modalidad === 'diario' })
+        if (!elegida) {
+          asignar(null, [])
+          avisos.add('Alguna comida no tiene opción compatible en el recetario: queda «Por revisar».')
+          continue
+        }
+        if (elegida.lenta) avisos.add(`Alguna receta compatible supera tus ${preferencias.minutos} min de cocina: era la más rápida disponible.`)
+        const prep: Preparacion = { id: idLibre(menu, hogar, fecha, tipo, elegida.receta.id), fecha, tipo, receta: elegida.receta.id, raciones: 0, rev: null }
+        menu.preparaciones.push(prep)
+        contar(elegida.receta.id)
+        porHueco.set(`${dia}${tipo}`, prep.id)
+        if (tipo !== 'desayuno' && elegida.receta.diasConserva >= 1) lote.set(tipo, { prep: prep.id, quedan: 1 })
+        else lote.delete(tipo)
+        asignar(prep, elegida.cambios); completar(prep)
+      }
+    }
+  }
+  return { menu: limpiar(menu, e.actual), avisos: [...avisos], criterios: criterios(preferencias, respuestas) }
+}
+
+function idLibre(menu: Menu, hogar: string, fecha: FechaCivil, tipo: TipoComida, receta: string): string {
+  for (let i = 0; ; i++) {
+    const id = uuidDe(`${hogar}|prep|${fecha}|${tipo}|${receta}${i ? `|${i}` : ''}`)
+    if (!menu.preparaciones.some((p) => p.id === id)) return id
+  }
+}
+
+const familiaDe = (r: Receta | undefined) => (['carne', 'pescado', 'legumbre'] as const).find((t) => r?.etiquetas.includes(t)) ?? 'otra'
+
+function elegirReceta(x: {
+  tipo: TipoComida; preferida: string; preferencias: PreferenciasCocina; restr: Restricciones; deOtros: string[]; usos: Map<string, number>; cocina: Cocina; paraLote: boolean; sueltas: boolean; familiasDia: ReadonlySet<string>; recientes: ReadonlySet<string>
+}): { receta: Receta; cambios: Cambio[]; lenta: boolean } | null {
+  const { recetas, ingredientes } = x.cocina
+  const tope = costeMaximo(x.preferencias.presupuesto)
+  const todas = Object.values(recetas).filter((r) => r.tipos.includes(x.tipo) && (!r.etiquetas.includes('festiva') || r.id === x.preferida))
+  const limpia = (r: Receta, extra: string[]) => !revisarReceta(r, [], x.restr, ingredientes, extra).conflictos.length
+  const rapida = (r: Receta) => r.minutosActivos <= x.preferencias.minutos
+  // Mantener la familia del plato base (legumbre, pescado, carne…) conserva el equilibrio de la semana.
+  const deBase = familiaDe(recetas[x.preferida])
+  const nota = (r: Receta, cambios: Cambio[]): number[] => [
+    Math.max(0, r.coste - tope),
+    familiaDe(r) !== 'otra' && x.familiasDia.has(familiaDe(r)) ? 1 : 0,
+    x.recientes.has(r.id) ? 1 : 0,
+    x.paraLote ? (r.diasConserva >= 2 ? 0 : r.diasConserva === 1 ? 1 : 2) : 0,
+    (x.usos.get(r.id) ?? 0) > 1 ? 1 : 0,
+    x.sueltas && r.minutosActivos > 20 ? 1 : 0,
+    // Mejor un plato que ya encaja que uno con sustitución, pero sin caer en repetir el mismo toda la semana.
+    cambios.length ? 1 : 0,
+    familiaDe(r) === deBase ? 0 : 1,
+    x.usos.get(r.id) ?? 0,
+    r.id === x.preferida ? 0 : 1,
+    r.coste,
+  ]
+  for (const extra of x.deOtros.length ? [x.deOtros, []] : [[]]) {
+    const opciones = todas.filter(rapida).flatMap((r) => {
+      const cambios = limpia(r, extra) ? [] : resolverConSustituciones(r, x.restr, ingredientes, extra)
+      return cambios ? [{ receta: r, cambios, nota: nota(r, cambios) }] : []
+    }).sort((a, b) => {
+      for (let i = 0; i < a.nota.length; i++) if (a.nota[i] !== b.nota[i]) return a.nota[i]! - b.nota[i]!
+      return a.receta.id < b.receta.id ? -1 : 1
+    })
+    if (opciones[0]) return { receta: opciones[0].receta, cambios: opciones[0].cambios, lenta: false }
+  }
+  const lenta = todas.filter((r) => limpia(r, [])).sort((a, b) => a.minutosActivos - b.minutosActivos || (a.id < b.id ? -1 : 1))[0]
+  return lenta ? { receta: lenta, cambios: [], lenta: true } : null
+}
+
+function criterios(p: PreferenciasCocina, r: RespuestasNutricion): string[] {
+  const x = [`Recetas de hasta ${p.minutos} min de trabajo activo.`]
+  x.push({ ajustado: 'Primero las recetas de coste bajo, con ingredientes básicos que se repiten.', medio: 'Recetas de coste bajo y medio.', 'sin-limite': 'Sin filtro de coste.' }[nivelPresupuesto(p.presupuesto)])
+  x.push({ diario: 'Cada comida se cocina en el momento.', lotes: 'Cocinas dos raciones de los platos que se conservan y repites en los días siguientes.', mixto: 'Algún plato se cocina de más para aprovecharlo otro día.' }[p.modalidad])
+  if (r.restricciones.estado === 'indicadas') x.push('Sin los ingredientes que evitas. Revisa siempre la etiqueta de cada producto.')
+  if (r.restricciones.estado === 'pendiente') x.push('Tus restricciones están sin revisar: los platos quedan «Por verificar».')
+  return x
+}
+
+// ───────────── Ediciones manuales ─────────────
+
+/** Platos publicados de los que no come nadie: los deja quien elimina su cuenta. */
+export const sinNadie = (m: Menu): Set<string> => new Set(m.preparaciones.filter((p) => !m.asignaciones.some((a) => a.preparacion === p.id)).map((p) => p.id))
+
+/**
+ * Elimina las preparaciones que este cambio deja sin consumo y las comidas
+ * vacías que aún no se han guardado. Lo que ya estaba sin nadie no se toca:
+ * solo se quita a propósito.
+ */
+function limpiar(m: Menu, antes: Menu): Menu {
+  const previas = sinNadie(antes)
+  m.preparaciones = m.preparaciones.filter((p) => previas.has(p.id) || m.asignaciones.some((a) => a.preparacion === p.id))
+  m.comidas = m.comidas.filter((c) => c.rev !== null || m.asignaciones.some((a) => a.comida === c.id))
+  return m
+}
+
+function quitarAsignacion(m: Menu, id: string): void {
+  const a = m.asignaciones.find((x) => x.id === id)
+  if (!a) return
+  soltar(m, a)
+  m.asignaciones = m.asignaciones.filter((x) => x.id !== id)
+}
+
+/** Separa una ración de su lote y deja de cocinarla. */
+function soltar(m: Menu, a: Asignacion): void {
+  const p = m.preparaciones.find((x) => x.id === a.preparacion)
+  if (p) p.raciones = red(Math.max(0, p.raciones - a.raciones))
+  a.preparacion = null
+}
+
+function editar(actual: Menu, comidaId: string, f: (m: Menu, c: Comida) => void): Menu {
+  const m = copia(actual)
+  const c = m.comidas.find((x) => x.id === comidaId)
+  if (!c) return m
+  c.manual = true
+  f(m, c)
+  return limpiar(m, actual)
+}
+
+export const consumo = (m: Menu, prep: string): number => red(m.asignaciones.filter((a) => a.preparacion === prep).reduce((s, a) => s + a.raciones, 0))
+
+export function cambiarRaciones(actual: Menu, asigId: string, raciones: number): Menu {
+  const a0 = actual.asignaciones.find((a) => a.id === asigId)
+  if (!a0) return actual
+  return editar(actual, a0.comida, (m) => {
+    const a = m.asignaciones.find((x) => x.id === asigId)!
+    const p = m.preparaciones.find((x) => x.id === a.preparacion)
+    if (p) p.raciones = red(Math.max(0, p.raciones + raciones - a.raciones))
+    a.raciones = raciones
+  })
+}
+
+/** Total que se cocina. Por encima del consumo son raciones extra; por debajo, un conflicto visible. */
+export function cambiarTotalCocinado(actual: Menu, prepId: string, raciones: number): Menu {
+  const m = copia(actual)
+  const p = m.preparaciones.find((x) => x.id === prepId)
+  if (p) p.raciones = raciones
+  return m
+}
+
+export function cambiarFuera(actual: Menu, comidaId: string, para: string, fuera: boolean): Menu {
+  return editar(actual, comidaId, (m) => {
+    let a = m.asignaciones.find((x) => x.comida === comidaId && x.para === para)
+    if (!a) m.asignaciones.push((a = { id: idAsignacion(comidaId, para), comida: comidaId, para, come: 'casa', preparacion: null, raciones: 1, sustituciones: [], estado: 'confirmada', rev: null }))
+    if (fuera) {
+      soltar(m, a)
+      Object.assign(a, { come: 'fuera', raciones: 0, sustituciones: [], estado: 'confirmada' })
+      return
+    }
+    const otra = m.asignaciones.find((x) => x.comida === comidaId && x.para !== para && x.preparacion)
+    const p = m.preparaciones.find((x) => x.id === otra?.preparacion)
+    Object.assign(a, { come: 'casa', raciones: 1, preparacion: p?.id ?? null, estado: p ? 'confirmada' : 'revisar' })
+    if (p) p.raciones = red(p.raciones + 1)
+  })
+}
+
+/**
+ * Cambia la receta en una preparación nueva del mismo día. Si es para varias
+ * personas, quien come fuera sigue fuera; si es solo para una, pasa a comer en casa.
+ */
+export function cambiarReceta(actual: Menu, hogar: string, comidaId: string, receta: string, para: string[]): Menu {
+  return editar(actual, comidaId, (m, c) => {
+    const id = idLibre(m, hogar, c.fecha, c.tipo, receta)
+    const p: Preparacion = { id, fecha: c.fecha, tipo: c.tipo, receta, raciones: 0, rev: null }
+    m.preparaciones.push(p)
+    for (const quien of para) {
+      let a = m.asignaciones.find((x) => x.comida === comidaId && x.para === quien)
+      if (a?.come === 'fuera' && para.length > 1) continue
+      if (!a) m.asignaciones.push((a = { id: idAsignacion(comidaId, quien), comida: comidaId, para: quien, come: 'casa', preparacion: null, raciones: 1, sustituciones: [], estado: 'confirmada', rev: null }))
+      soltar(m, a)
+      Object.assign(a, { come: 'casa', preparacion: id, raciones: a.raciones || 1, sustituciones: [], estado: 'confirmada' })
+      p.raciones = red(p.raciones + a.raciones)
+    }
+  })
+}
+
+/** Come de un lote ya cocinado: suma una ración a ese lote, no una compra aparte. */
+export function usarSobras(actual: Menu, comidaId: string, para: string, prepId: string): Menu {
+  return editar(actual, comidaId, (m) => {
+    const p = m.preparaciones.find((x) => x.id === prepId)!
+    let a = m.asignaciones.find((x) => x.comida === comidaId && x.para === para)
+    if (!a) m.asignaciones.push((a = { id: idAsignacion(comidaId, para), comida: comidaId, para, come: 'casa', preparacion: null, raciones: 1, sustituciones: [], estado: 'confirmada', rev: null }))
+    soltar(m, a)
+    const libres = red(p.raciones - consumo(m, p.id))
+    Object.assign(a, { come: 'casa', preparacion: p.id, raciones: a.raciones || 1, sustituciones: [], estado: 'confirmada' })
+    if (libres < a.raciones) p.raciones = red(p.raciones + a.raciones - Math.max(0, libres))
+  })
+}
+
+export function cambiarSustitucion(actual: Menu, asigId: string, de: string, a: string | null): Menu {
+  const x = actual.asignaciones.find((y) => y.id === asigId)
+  if (!x) return actual
+  return editar(actual, x.comida, (m) => {
+    const asig = m.asignaciones.find((y) => y.id === asigId)!
+    asig.sustituciones = [...asig.sustituciones.filter((s) => s.de !== de), ...(a ? [{ de, a }] : [])]
+  })
+}
+
+/** Elimina un lote: quien iba a comer de él queda por revisar. */
+export function quitarLote(actual: Menu, prepId: string): Menu {
+  const m = copia(actual)
+  for (const a of m.asignaciones.filter((x) => x.preparacion === prepId)) { a.preparacion = null; a.estado = 'revisar' }
+  m.preparaciones = m.preparaciones.filter((p) => p.id !== prepId)
+  return limpiar(m, actual)
+}
+
+/** Vuelve a calcular el estado de mis raciones tras una edición mía. Si cambia el plato, aplica la sustitución que lo hace compatible. */
+export function revisarMias(m: Menu, usuario: string, restr: Restricciones, cocina: Cocina, antes: Menu): Menu {
+  const previas = new Map(antes.asignaciones.map((a) => [a.id, JSON.stringify(a)]))
+  const platos = new Map(antes.asignaciones.map((a) => [a.id, a.preparacion]))
+  for (const a of m.asignaciones) {
+    if (a.para !== usuario || a.come !== 'casa' || previas.get(a.id) === JSON.stringify(a)) continue
+    const r = recetaDe(m, a, cocina)
+    if (r && platos.get(a.id) !== a.preparacion && !a.sustituciones.length) a.sustituciones = resolverConSustituciones(r, restr, cocina.ingredientes) ?? []
+    a.estado = r ? estadoPara(revisarReceta(r, a.sustituciones, restr, cocina.ingredientes), restr) : 'revisar'
+  }
+  return m
+}
+
+export function recetaDe(m: Menu, a: Asignacion, cocina: Cocina): Receta | null {
+  const p = m.preparaciones.find((x) => x.id === a.preparacion)
+  return p ? cocina.recetas[p.receta] ?? null : null
+}
+
+/** Copia una semana a otra vacía conservando lotes, raciones y sustituciones. */
+export function duplicarSemana(actual: Menu, hogar: string, origen: FechaCivil, destino: FechaCivil): Menu {
+  const m = copia(actual)
+  const salto = diasEntre(origen, destino)
+  const dentro = (f: FechaCivil) => f >= origen && f <= sumarDias(origen, 6)
+  const preps = new Map<string, string>()
+  for (const p of actual.preparaciones.filter((x) => dentro(x.fecha))) {
+    const fecha = sumarDias(p.fecha, salto)
+    const id = idLibre(m, hogar, fecha, p.tipo, p.receta)
+    preps.set(p.id, id)
+    m.preparaciones.push({ ...p, id, fecha, rev: null, raciones: 0 })
+  }
+  for (const c of actual.comidas.filter((x) => dentro(x.fecha))) {
+    const fecha = sumarDias(c.fecha, salto)
+    const id = idComida(hogar, fecha, c.tipo)
+    if (m.asignaciones.some((a) => a.comida === id)) continue
+    if (!m.comidas.some((x) => x.id === id)) m.comidas.push({ id, fecha, tipo: c.tipo, manual: false, nota: c.nota, rev: null })
+    for (const a of actual.asignaciones.filter((x) => x.comida === c.id)) {
+      const prep = a.preparacion ? preps.get(a.preparacion) ?? null : null
+      const p = m.preparaciones.find((x) => x.id === prep)
+      if (p) p.raciones = red(p.raciones + a.raciones)
+      m.asignaciones.push({ ...a, id: idAsignacion(id, a.para), comida: id, preparacion: prep, estado: a.come === 'casa' && !prep ? 'revisar' : a.estado, rev: null })
+    }
+  }
+  return limpiar(m, actual)
+}
+
+// ───────────── Conflictos y diferencias ─────────────
+
+export interface Conflicto { tipo: 'falta-racion' | 'sin-origen' | 'caducado' | 'revisar'; comida: string; asignacion?: string; preparacion?: string; texto: string }
+
+export function conflictos(m: Menu, cocina: Cocina): Conflicto[] {
+  const x: Conflicto[] = []
+  for (const p of m.preparaciones) {
+    const falta = red(consumo(m, p.id) - p.raciones)
+    if (falta > 0) {
+      const ultima = m.asignaciones.filter((a) => a.preparacion === p.id).map((a) => m.comidas.find((c) => c.id === a.comida)!).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]!
+      x.push({ tipo: 'falta-racion', comida: ultima.id, preparacion: p.id, texto: `Se cocinan ${num(p.raciones)} raciones de ${cocina.recetas[p.receta]?.nombre ?? 'esta receta'} y hacen falta ${num(red(p.raciones + falta))}.` })
+    }
+  }
+  for (const a of m.asignaciones) {
+    if (a.come !== 'casa') continue
+    const c = m.comidas.find((y) => y.id === a.comida)!
+    const p = m.preparaciones.find((y) => y.id === a.preparacion)
+    if (!p) { x.push({ tipo: 'sin-origen', comida: c.id, asignacion: a.id, texto: 'Esta ración no tiene plato asignado.' }); continue }
+    const dias = diasEntre(p.fecha, c.fecha)
+    if (dias < 0 || dias > (cocina.recetas[p.receta]?.diasConserva ?? 0))
+      x.push({ tipo: 'caducado', comida: c.id, asignacion: a.id, preparacion: p.id, texto: dias < 0 ? 'El lote se cocina después de esta comida.' : `Han pasado ${dias} días desde que se cocinó: mejor prepararlo de nuevo.` })
+    if (a.estado === 'revisar') x.push({ tipo: 'revisar', comida: c.id, asignacion: a.id, texto: 'Este plato ha cambiado o no encaja: hay que revisarlo.' })
+  }
+  return x
+}
+
+/** Fila que se quita, con la versión que se estaba viendo: si ha cambiado, el servidor no la borra. */
+export interface Quitar { id: string; rev: number | null }
+export interface CambiosMenu { preparaciones: Preparacion[]; comidas: Comida[]; asignaciones: Asignacion[]; quitarAsignaciones: Quitar[]; quitarPreparaciones: Quitar[] }
+
+export function diferencias(antes: Menu, despues: Menu): CambiosMenu {
+  const cambia = <T extends { id: string; rev: number | null }>(a: T[], b: T[]): T[] => {
+    const previo = new Map(a.map((x) => [x.id, x]))
+    return b.flatMap((x) => {
+      const y = previo.get(x.id)
+      if (!y) return [{ ...x, rev: null }]
+      return JSON.stringify({ ...y, rev: 0 }) === JSON.stringify({ ...x, rev: 0 }) ? [] : [{ ...x, rev: y.rev }]
+    })
+  }
+  const ordenar = <T extends object>(xs: T[], claves: (keyof T)[]) => xs.map((x) => Object.fromEntries(claves.map((k) => [k, x[k]])) as T)
+  const P: (keyof Preparacion)[] = ['id', 'fecha', 'tipo', 'receta', 'raciones', 'rev']
+  const C: (keyof Comida)[] = ['id', 'fecha', 'tipo', 'manual', 'nota', 'rev']
+  const A: (keyof Asignacion)[] = ['id', 'comida', 'para', 'come', 'preparacion', 'raciones', 'sustituciones', 'estado', 'rev']
+  const faltan = (a: Quitar[], b: Quitar[]): Quitar[] => a.filter((x) => !b.some((y) => y.id === x.id)).map(({ id, rev }) => ({ id, rev }))
+  return {
+    preparaciones: cambia(ordenar(antes.preparaciones, P), ordenar(despues.preparaciones, P)),
+    comidas: cambia(ordenar(antes.comidas, C), ordenar(despues.comidas, C)),
+    asignaciones: cambia(ordenar(antes.asignaciones, A), ordenar(despues.asignaciones, A)),
+    quitarAsignaciones: faltan(antes.asignaciones, despues.asignaciones),
+    quitarPreparaciones: faltan(antes.preparaciones, despues.preparaciones),
+  }
+}
+
+export const sinCambios = (c: CambiosMenu): boolean => Object.values(c).every((x) => x.length === 0)
+
+export const num = (n: number): string => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(n)
+
+/** Quita de una propuesta las comidas que la persona no quiere cambiar: vuelven a estar como en `actual`. */
+export function excluirDePropuesta(actual: Menu, propuesto: Menu, usuario: string, excluidas: ReadonlySet<string>): Menu {
+  if (!excluidas.size) return propuesto
+  const m = copia(propuesto)
+  for (const id of excluidas) {
+    for (const a of m.asignaciones.filter((x) => x.comida === id && !actual.asignaciones.some((y) => y.id === x.id && y.para !== usuario))) quitarAsignacion(m, a.id)
+    for (const a of actual.asignaciones.filter((x) => x.comida === id && x.para === usuario)) {
+      const origen = actual.preparaciones.find((p) => p.id === a.preparacion)
+      if (origen) {
+        let p = m.preparaciones.find((x) => x.id === origen.id)
+        if (!p) m.preparaciones.push((p = { ...origen, raciones: 0 }))
+        p.raciones = red(p.raciones + a.raciones)
+      }
+      m.asignaciones.push({ ...a })
+    }
+    const c = actual.comidas.find((x) => x.id === id)
+    if (c) m.comidas = m.comidas.map((x) => (x.id === id ? { ...c } : x))
+  }
+  return limpiar(m, actual)
+}
+
+/** Aplica raciones elegidas en la vista previa sin marcar la comida como ajustada a mano. */
+export function conRaciones(m: Menu, usuario: string, raciones: Readonly<Record<string, number>>): Menu {
+  const r = copia(m)
+  for (const a of r.asignaciones) {
+    const n = raciones[a.comida]
+    if (a.para !== usuario || a.come !== 'casa' || n === undefined || n === a.raciones) continue
+    const p = r.preparaciones.find((x) => x.id === a.preparacion)
+    if (p) p.raciones = red(p.raciones + n - a.raciones)
+    a.raciones = n
+  }
+  return r
+}

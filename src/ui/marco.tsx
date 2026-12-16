@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { ES_DEMO, fechaSimulada, hoy, simularFecha } from '../datos/entorno.ts'
+import { useFit } from '../datos/sesion.tsx'
+import { Boton, Icono, type NombreIcono } from './base.tsx'
+
+const PESTANAS: { a: string; nombre: string; icono: NombreIcono; color: string; tambien: string[] }[] = [
+  { a: '/hoy', nombre: 'Hoy', icono: 'hoy', color: 'var(--c-neutro)', tambien: [] },
+  { a: '/entreno', nombre: 'Entreno', icono: 'entreno', color: 'var(--c-entreno)', tambien: ['/sesion', '/ejercicio'] },
+  { a: '/menu', nombre: 'Menú', icono: 'menu', color: 'var(--c-menu)', tambien: ['/receta', '/compra'] },
+  { a: '/progreso', nombre: 'Progreso', icono: 'progreso', color: 'var(--c-progreso)', tambien: [] },
+]
+
+export function Marco({ children }: { children: ReactNode }) {
+  const { carga, pendientes, sincronizando, avisos, almacen, datos } = useFit()
+  const { pathname } = useLocation()
+  const fallidas = pendientes.filter((p) => p.error).length
+  const normales = pendientes.length - fallidas
+  const conexion = useConexion()
+  const primera = useRef(true)
+  useEffect(() => {
+    if (primera.current) { primera.current = false; return }
+    window.scrollTo(0, 0)
+    document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
+  }, [pathname])
+  return (
+    <div className="app">
+      {ES_DEMO && <BarraDemo />}
+      <div aria-live="polite">
+        {(!conexion || carga === 'copia') && <p className="aviso-red"><Icono n="red" t={20} />Sin conexión. Ves lo último guardado en este móvil.</p>}
+        {normales > 0 && (!conexion || !sincronizando) && <p className="aviso-red"><Icono n="reloj" t={20} />Pendiente de sincronizar: {normales} {normales === 1 ? 'cambio guardado' : 'cambios guardados'} solo en este móvil.{conexion && <Boton chico onClick={() => void almacen.sincronizar()}>Sincronizar</Boton>}</p>}
+        {fallidas > 0 && <p className="aviso-red"><Icono n="aviso" t={20} />{fallidas === 1 ? 'Un cambio no se ha podido guardar.' : `${fallidas} cambios no se han podido guardar.`} <Link to="/ajustes">Ver en Ajustes</Link></p>}
+      </div>
+      {children}
+      {datos.confirmadas && (
+        <nav className="nav" aria-label="Principal"><ul>
+          {PESTANAS.map((p) => {
+            const activo = pathname.startsWith(p.a) || p.tambien.some((x) => pathname.startsWith(x))
+            return <li key={p.a}><NavLink to={p.a} className={activo ? 'activo' : ''} aria-current={activo ? 'page' : undefined} style={{ ['--marca' as string]: p.color }}><Icono n={p.icono} t={26} />{p.nombre}</NavLink></li>
+          })}
+        </ul></nav>
+      )}
+      <div className="avisos" role="status" aria-live="polite">
+        {avisos.slice(-1).map((a) => <div key={a.id} className={`toast ${a.tipo}`}><span>{a.texto}</span><button type="button" aria-label="Cerrar aviso" onClick={() => almacen.quitarAviso(a.id)}><Icono n="cerrar" t={18} /></button></div>)}
+      </div>
+    </div>
+  )
+}
+
+export function useConexion(): boolean {
+  const [c, setC] = useState(navigator.onLine)
+  useEffect(() => {
+    const f = () => setC(navigator.onLine)
+    window.addEventListener('online', f)
+    window.addEventListener('offline', f)
+    return () => { window.removeEventListener('online', f); window.removeEventListener('offline', f) }
+  }, [])
+  return c
+}
+
+type Color = 'entreno' | 'menu' | 'progreso' | 'compra' | 'neutro'
+export function Cabecera({ titulo, sub, color = 'neutro', volver, children }: { titulo: string; sub?: ReactNode; color?: Color; volver?: string | true; children?: ReactNode }) {
+  const { yo } = useFit()
+  const ir = useNavigate()
+  useEffect(() => { document.title = `${titulo} · FIT` }, [titulo])
+  return (
+    <header className="cabecera" style={{ ['--carton' as string]: `var(--c-${color})` }}><div>
+      <div className="barra">
+        {volver ? <button type="button" className="volver" onClick={() => (volver === true ? (window.history.length > 1 ? ir(-1) : ir('/hoy')) : ir(volver))}><Icono n="izq" />Volver</button> : <span className="titular" style={{ fontWeight: 900, fontSize: '1.6rem' }}>FIT</span>}
+        <Link to="/ajustes" className="avatar" aria-label={`Ajustes de ${yo.nombre}`}><span aria-hidden="true">{yo.nombre[0]}</span>Ajustes</Link>
+      </div>
+      <h1 tabIndex={-1}>{titulo}</h1>
+      {sub && <p>{sub}</p>}
+      {children}
+    </div></header>
+  )
+}
+
+export function BarraDemo() {
+  const [f, setF] = useState(fechaSimulada() ?? hoy())
+  return (
+    <div className="demo" role="note">
+      <strong>DEMO, datos ficticios</strong>
+      <input type="date" aria-label="Fecha simulada" value={f} style={{ width: 138 }} onChange={(e) => { if (!e.target.value) return; setF(e.target.value); simularFecha(e.target.value); location.reload() }} />
+      {fechaSimulada() && <button type="button" onClick={() => { simularFecha(null); location.reload() }}>Hoy real</button>}
+    </div>
+  )
+}

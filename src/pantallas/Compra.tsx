@@ -1,0 +1,103 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { COCINA } from '../contenido/cocina.ts'
+import { NOMBRE_SECCION } from '../contenido/ingredientes.ts'
+import { hoy } from '../datos/entorno.ts'
+import { useFit } from '../datos/sesion.tsx'
+import { listaCompra, necesidades, ORDEN_SECCIONES, textoCompra, type LineaCompra } from '../dominio/compra.ts'
+import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
+import { lunesDe, sumarDias } from '../dominio/fechas.ts'
+import { uuidNuevo } from '../dominio/ids.ts'
+import { conflictos } from '../dominio/menu.ts'
+import type { Seccion } from '../dominio/tipos.ts'
+import { Boton, Campo, Chips, Hoja, Icono, NavSemana, Vacio } from '../ui/base.tsx'
+import { Cabecera, useConexion } from '../ui/marco.tsx'
+import { mayuscula, semanaTexto } from './comun.ts'
+
+export function Compra() {
+  const { datos, almacen } = useFit()
+  const [q, setQ] = useSearchParams()
+  const conexion = useConexion()
+  const f = hoy()
+  const semana = lunesDe(q.get('semana') ?? (f < datos.hogar.inicio ? datos.hogar.inicio : f))
+  const tipos = datos.tiposCompra[semana] ?? TIPOS_COMIDA
+  const [nuevo, setNuevo] = useState(false)
+  const [detalle, setDetalle] = useState<LineaCompra | null>(null)
+  const [manual, setManual] = useState<string | null>(null)
+  const lineas = useMemo(() => listaCompra(necesidades(datos.menu, semana, tipos, COCINA), datos.articulos, semana), [datos.menu, datos.articulos, semana, tipos])
+  const faltan = lineas.filter((l) => l.estado === 'pendiente' || l.falta).length
+  const avisos = conflictos(datos.menu, COCINA).filter((c) => c.tipo === 'falta-racion' && datos.menu.preparaciones.some((p) => p.id === c.preparacion && p.fecha >= semana && p.fecha <= sumarDias(semana, 6)))
+  // Mientras se compra entre dos, la lista se pone al día sola.
+  useEffect(() => {
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) void almacen.cargar(['compra', 'menu']).catch(() => undefined) }, 20_000)
+    return () => window.clearInterval(t)
+  }, [almacen])
+  const marcar = (l: LineaCompra, estado: LineaCompra['estado']) => void almacen.marcarCompra({ semana, articulo: l.articulo, ingrediente: l.articulo?.origen === 'manual' ? null : l.clave, seccion: l.seccion, estado, cubierta: l.necesaria })
+  const texto = textoCompra(lineas, NOMBRE_SECCION, `Compra ${semanaTexto(semana)}`)
+  const copiar = async () => { try { await navigator.clipboard.writeText(texto); almacen.avisar('Lista copiada. Pégala donde quieras.') } catch { setManual(texto) } }
+  return (
+    <>
+      <Cabecera titulo="Compra" color="compra" volver={`/menu?semana=${semana}`} sub={lineas.length ? (faltan ? `Faltan ${faltan} de ${lineas.length}` : 'Lo tenéis todo') : undefined} />
+      <main className="contenido" style={{ ['--carton' as string]: 'var(--c-compra)' }}>
+        <NavSemana texto={semanaTexto(semana)} sub="Lo que se cocina esta semana" antes={() => setQ({ semana: sumarDias(semana, -7) }, { replace: true })} despues={() => setQ({ semana: sumarDias(semana, 7) }, { replace: true })} />
+        {!conexion && <p className="nota ambar">Puedes consultar la última lista guardada. Para marcar artículos hace falta conexión.</p>}
+        <div className="fila envuelve"><Boton chico onClick={() => void almacen.refrescar().then(() => almacen.avisar('Lista actualizada.', 'info'))} disabled={!conexion}><Icono n="refrescar" t={18} />Actualizar</Boton><Boton chico onClick={() => void copiar()} disabled={!faltan}>Copiar lista</Boton><Boton chico onClick={() => setNuevo(true)} disabled={!conexion}>Añadir artículo</Boton></div>
+        {avisos.map((a) => <p key={a.preparacion} className="nota roja">{a.texto} <Link to={`/menu?semana=${semana}`}>Ajustar en el menú</Link></p>)}
+        {lineas.length === 0 && <Vacio titulo="No hay nada en la lista"><p>{datos.propuesta ? 'Tu propuesta de menú todavía no está publicada. Al publicarla, aquí aparecerán las cantidades.' : 'La lista sale del menú publicado. También puedes añadir artículos sueltos.'}</p><Link className="boton primario" to={datos.propuesta ? '/menu/propuesta' : `/menu?semana=${semana}`}>{datos.propuesta ? 'Revisar propuesta' : 'Ir al menú'}</Link></Vacio>}
+        {ORDEN_SECCIONES.map((s) => { const xs = lineas.filter((l) => l.seccion === s); return xs.length > 0 && (
+          <section key={s} aria-labelledby={`s-${s}`}><h2 id={`s-${s}`} style={{ borderBottom: '3px solid var(--tinta)', paddingBottom: 6 }}>{NOMBRE_SECCION[s]}</h2>
+            {xs.map((l) => {
+              const listo = l.estado !== 'pendiente' && !l.falta
+              return (
+                <div key={l.clave} className={`articulo${listo ? ' listo' : ''}`}>
+                  <button type="button" className="marcar" role="checkbox" aria-checked={listo} disabled={!conexion} onClick={() => marcar(l, listo ? 'pendiente' : 'carro')}>
+                    <span className="caja">{listo && <Icono n="ok" t={20} />}</span>
+                    <span><span className="nom"><strong style={{ fontWeight: 650 }}>{mayuscula(l.nombre)}</strong></span> <span className="num">{l.cantidad.replace(/ (g|kg|ml|l|ud)$/, '\u00a0$1')}</span>
+                      {l.estado === 'tenemos' && !l.falta && <><br /><span className="etiqueta verde">Ya lo tenemos</span></>}{l.estado === 'carro' && !l.falta && <><br /><span className="etiqueta verde">En el carro</span></>}
+                      {l.falta && <><br /><span className="etiqueta ambar">Ha subido: faltan {l.falta}</span></>}{l.basico && l.estado === 'pendiente' && <><br /><span className="peq suave">Básico: mira si queda</span></>}</span>
+                  </button>
+                  <button type="button" className="boton chico texto" aria-label={`Opciones de ${l.nombre}`} onClick={() => setDetalle(l)}>Opciones</button>
+                </div>)
+            })}
+          </section>) })}
+        <Chips etiqueta="Comidas incluidas en la lista" valores={tipos} opciones={TIPOS_COMIDA.map((t) => ({ id: t, nombre: NOMBRE_TIPO[t] }))} cambiar={(v) => void almacen.hacer((b) => b.guardar('compra_ajustes', { semana, tipos: v }), ['compra'])} />
+        <p className="peq suave">Nombres genéricos, fáciles de encontrar en Mercadona o en cualquier supermercado. Sin precios ni disponibilidad.</p>
+      </main>
+      {detalle && (
+        <Hoja titulo={mayuscula(detalle.nombre)} abierta cerrar={() => setDetalle(null)}>
+          {detalle.cantidad && <p><strong className="num">{detalle.cantidad}</strong>{detalle.notaPeso && `. ${detalle.notaPeso}`}{detalle.envase && <><br /><span className="suave">Envase orientativo: {detalle.envase}</span></>}</p>}
+          {detalle.recetas.length > 0 && <p className="peq">Para: {detalle.recetas.join(', ')}.</p>}
+          <div className="pila g6">
+            <Boton primario={detalle.estado === 'pendiente' || !!detalle.falta} disabled={!conexion} onClick={() => { marcar(detalle, 'tenemos'); setDetalle(null) }}>Ya lo tenemos</Boton>
+            <Boton disabled={!conexion} onClick={() => { marcar(detalle, 'carro'); setDetalle(null) }}>En el carro</Boton>
+            {detalle.estado !== 'pendiente' && <Boton disabled={!conexion} onClick={() => { marcar(detalle, 'pendiente'); setDetalle(null) }}>Volver a ponerlo en la lista</Boton>}
+            {detalle.articulo?.origen === 'manual' && <Boton peligro disabled={!conexion} onClick={() => void almacen.hacer((b) => b.borrar('compra_articulos', { id: detalle.articulo!.id }), ['compra'], 'Artículo quitado.').then(() => setDetalle(null))}>Quitar artículo</Boton>}
+          </div>
+        </Hoja>
+      )}
+      {nuevo && <NuevoArticulo semana={semana} cerrar={() => setNuevo(false)} />}
+      <Hoja titulo="Copiar lista" abierta={manual !== null} cerrar={() => setManual(null)}><p>El navegador no deja copiar automáticamente. Selecciona el texto y cópialo.</p><textarea readOnly aria-label="Lista de la compra" value={manual ?? ''} style={{ minHeight: 300 }} onFocus={(e) => e.target.select()} /></Hoja>
+    </>
+  )
+}
+
+function NuevoArticulo({ semana, cerrar }: { semana: string; cerrar: () => void }) {
+  const { almacen } = useFit()
+  const [x, setX] = useState({ nombre: '', cantidad: '', seccion: 'otros' as Seccion })
+  const [error, setError] = useState<string | null>(null)
+  const guardar = (e: FormEvent) => {
+    e.preventDefault()
+    if (!x.nombre.trim()) { setError('Escribe qué hay que comprar.'); return }
+    void almacen.hacer((b) => b.guardar('compra_articulos', { id: uuidNuevo(), semana, origen: 'manual', nombre: x.nombre.trim(), cantidad_texto: x.cantidad.trim() || null, seccion: x.seccion }), ['compra'], 'Artículo añadido.').then((ok) => { if (ok) cerrar() })
+  }
+  return (
+    <Hoja titulo="Añadir artículo" abierta cerrar={cerrar}>
+      <form className="pila" onSubmit={guardar} noValidate>
+        <Campo etiqueta="Qué" error={error}>{(p) => <input {...p} maxLength={80} value={x.nombre} onChange={(e) => { setX({ ...x, nombre: e.target.value }); setError(null) }} />}</Campo>
+        <Campo etiqueta="Cantidad (opcional)">{(p) => <input {...p} maxLength={40} placeholder="2 paquetes" value={x.cantidad} onChange={(e) => setX({ ...x, cantidad: e.target.value })} />}</Campo>
+        <Campo etiqueta="Sección">{(p) => <select {...p} value={x.seccion} onChange={(e) => setX({ ...x, seccion: e.target.value as Seccion })}>{ORDEN_SECCIONES.map((s) => <option key={s} value={s}>{NOMBRE_SECCION[s]}</option>)}</select>}</Campo>
+        <Boton type="submit" primario ancho>Añadir</Boton>
+      </form>
+    </Hoja>
+  )
+}

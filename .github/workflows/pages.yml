@@ -1,0 +1,98 @@
+name: Publicar en GitHub Pages
+
+# Manual siempre. Automático al actualizar `main` solo si la variable FIT_PUBLICAR vale «si».
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Etiqueta o commit que se publica. Vacío = la rama elegida. Sirve para volver a una versión anterior.
+        required: false
+        default: ''
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Un despliegue cada vez, sin cortar el que ya está en marcha.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # Una etiqueta o una rama pueden moverse mientras se comprueba: desde aquí todo usa este commit.
+  version:
+    if: github.event_name == 'workflow_dispatch' || vars.FIT_PUBLICAR == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  comprobar:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.version.outputs.sha }}
+
+  compilar:
+    needs: [version, comprobar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # Frena si el script no llega a su hoja o sigue con la fecha del ensayo. Solo consulta el estado: no lee datos.
+      - name: Comprobar que el script usa la hoja definitiva
+        run: node scripts/comprobar-servidor.ts
+        env:
+          VITE_FIT_SERVIDOR: ${{ vars.VITE_FIT_SERVIDOR }}
+      - run: npm ci
+      # La subcarpeta sale de Pages, no se da por supuesta. Sin la variable, la compilación falla.
+      - name: Compilar y comprobar la subcarpeta efectiva
+        run: npm run build && npm run comprobar:dist
+        env:
+          FIT_BASE: ${{ steps.pages.outputs.base_path }}/
+          VITE_FIT_SERVIDOR: ${{ vars.VITE_FIT_SERVIDOR }}
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Comprobar la dirección publicada
+        env:
+          SITIO: ${{ steps.despliegue.outputs.page_url }}
+        run: |
+          for archivo in "" manifest.webmanifest sw.js icono-192.png ilustraciones/prensa-piernas-1.svg; do
+            curl --fail --silent --show-error --location --retry 6 --retry-delay 10 --retry-all-errors --output /dev/null "${SITIO%/}/${archivo}"
+            echo "Correcto: /${archivo}"
+          done

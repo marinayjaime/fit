@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test'
+import { abrir, entrar, MARINA_FICTICIA, responder, confirmar, sinDesborde, cambiarFecha, publicarMenu } from './ayudas.ts'
+
+test('de la portada al entreno, la asistencia y la compra', async ({ page }, info) => {
+  const foto = async (n: string) => { await sinDesborde(page); if (process.env['FOTOS']) await page.screenshot({ path: `${process.env['FOTOS']}/${info.project.name}-${n}.png`, fullPage: true }) }
+  const errores: string[] = []
+  page.on('pageerror', (e) => errores.push(e.message))
+  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()) })
+  await abrir(page, '2026-12-16')
+  await foto('01-portada')
+  await entrar(page, 'marina')
+  await foto('03-cuestionario')
+  await responder(page, MARINA_FICTICIA)
+  const semana = page.getByRole('region', { name: 'Primera semana de entreno' })
+  await expect(semana.locator('summary strong')).toHaveText(['Martes, 22 de diciembre', 'Sábado, 26 de diciembre'])
+  await foto('04-vista-previa')
+  await confirmar(page)
+  await expect(page.getByText('faltan 5 días')).toBeVisible()
+  await foto('05-hoy-antes')
+  await page.goto('./#/menu/propuesta'); await foto('06-propuesta-menu')
+  await publicarMenu(page); await foto('07-menu')
+  await page.goto('./#/compra'); await foto('08-compra')
+
+  await cambiarFecha(page, '2026-12-22')
+  await page.goto('./#/hoy')
+  await foto('09-hoy')
+  await page.getByRole('link', { name: 'Empezar entrenamiento' }).click()
+  await foto('10-sesion-previa')
+  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
+  await page.getByRole('button', { name: /^Marcar hecha la serie 1/ }).first().click()
+  await foto('11-sesion')
+  await page.getByRole('button', { name: 'Técnica' }).first().click()
+  await foto('12-tecnica')
+  await page.getByRole('button', { name: 'Cerrar' }).first().click()
+  await page.getByRole('button', { name: 'Finalizar entrenamiento' }).click()
+  await expect(page.getByRole('heading', { name: 'Asistencia marcada' })).toBeVisible()
+  await foto('13-finalizado')
+  await page.goto('./#/entreno'); await expect(page.getByText(/1 de 2/).first()).toBeVisible(); await foto('14-entreno')
+  await page.goto('./#/progreso'); await foto('15-progreso')
+  await page.goto('./#/ajustes'); await foto('16-ajustes')
+  expect(errores).toEqual([])
+})

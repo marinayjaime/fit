@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/estilos/app.css"
+        ],
+        "createdAt": "2026-12-16T12:43:28.633Z",
+        "reason": "Claude decided: line 138 is the 2px divider between options of a segmented control, not a card accent"
+      }
+    ]
+  }
+}

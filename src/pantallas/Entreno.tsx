@@ -10,7 +10,6 @@ import { uuidNuevo } from '../dominio/ids.ts'
 import { estadoSesion, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
 import type { Experiencia, FechaCivil, Patron } from '../dominio/tipos.ts'
 import { Boton, Campo, Contador, Hoja, Icono, Segmento, Vacio } from '../ui/base.tsx'
-import { MiniFigura } from '../ui/figura.tsx'
 import { Letra, letraDe } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { mayuscula, previsualizarPlan, previsualizarSemana, semanaTexto } from './comun.ts'
@@ -179,6 +178,7 @@ function Historial() {
 function Catalogo() {
   const [patron, setPatron] = useState<Patron | ''>('')
   const [equipo, setEquipo] = useState<'' | 'casa' | 'gimnasio'>('')
+  const [ampliado, setAmpliado] = useState(false)
   const [texto, setTexto] = useState('')
   const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const xs = EJERCICIOS.filter((e) => (!patron || e.patron === patron) && (!equipo || (equipo === 'casa') === e.casa) && (!texto || norm(`${e.nombre} ${e.musculos.join(' ')}`).includes(norm(texto))))
@@ -188,7 +188,8 @@ function Catalogo() {
       <div className="fila"><div className="crece"><Campo etiqueta="Movimiento">{(p) => <select {...p} value={patron} onChange={(e) => setPatron(e.target.value as Patron | '')}><option value="">Todos</option>{(Object.keys(NOMBRE_PATRON) as Patron[]).map((x) => <option key={x} value={x}>{NOMBRE_PATRON[x]}</option>)}</select>}</Campo></div>
         <div className="crece"><Campo etiqueta="Lugar">{(p) => <select {...p} value={equipo} onChange={(e) => setEquipo(e.target.value as typeof equipo)}><option value="">Cualquiera</option><option value="gimnasio">Solo gimnasio</option><option value="casa">También en casa</option></select>}</Campo></div></div>
       <p className="peq suave" aria-live="polite">{xs.length} {xs.length === 1 ? 'ejercicio' : 'ejercicios'}</p>
-      {xs.length ? <div className="ficha" style={{ paddingBlock: 4 }}>{xs.map((e) => <Link key={e.id} className="item" to={`/ejercicio/${e.id}`}><MiniFigura id={e.id} /><span><strong>{e.nombre}</strong><span className="peq suave">{NOMBRE_PATRON[e.patron]}. {e.equipoTexto}</span></span></Link>)}</div> : <Vacio titulo="Nada con esos filtros"><Boton chico onClick={() => { setPatron(''); setEquipo(''); setTexto('') }}>Quitar filtros</Boton></Vacio>}
+      {xs.length ? <div className="mosaico catalogo">{(ampliado ? xs : xs.slice(0, 8)).map((e) => <Link key={e.id} className="item baldosa" to={`/ejercicio/${e.id}`}><img src={`${import.meta.env.BASE_URL}volumen/ej-${e.id}.png`} alt="" /><strong>{e.nombre}</strong></Link>)}</div> : <Vacio titulo="Nada con esos filtros"><Boton chico onClick={() => { setPatron(''); setEquipo(''); setTexto('') }}>Quitar filtros</Boton></Vacio>}
+        {!ampliado && xs.length > 8 && <Boton onClick={() => setAmpliado(true)}>Ver los {xs.length} ejercicios</Boton>}
     </section>
   )
 }

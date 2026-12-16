@@ -36,11 +36,11 @@ export async function poner(l: Locator, estado = true): Promise<void> {
 const siguiente = (page: Page) => page.getByRole('button', { name: 'Siguiente', exact: true }).click()
 async function contador(page: Page, nombre: string, valor: string): Promise<void> {
   const g = page.getByRole('group', { name: nombre, exact: true })
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 45; i++) {
     const hay = Number.parseFloat((await g.locator('output').innerText()).replace(',', '.'))
     const quiero = Number.parseFloat(valor)
     if (hay === quiero) return
-    await g.getByRole('button', { name: hay < quiero ? /^Más/ : /^Menos/ }).click()
+    await g.getByRole('button', { name: Number.isNaN(hay) || hay < quiero ? /^Más/ : /^Menos/ }).click()
   }
   throw new Error(`No se alcanza ${valor} en ${nombre}`)
 }

@@ -40,6 +40,7 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   const compra = await page.getByRole('checkbox').count()
   expect(compra).toBeGreaterThan(5)
   await page.goto('./#/ajustes')
+  await page.getByText('Borrar datos', { exact: true }).click()
   await page.getByRole('button', { name: 'Borrar todos mis datos' }).click()
   await page.getByRole('button', { name: 'Borrar definitivamente' }).click()
   await expect(page.getByText('Pregunta 1 de 10')).toBeVisible()
@@ -52,12 +53,35 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
 })
 
 test.describe('Criterios 2 a 4: cuestionario y planes', () => {
+  test('sin elecciones por defecto, también al recuperar un borrador vacío', async ({ page }) => {
+    await abrir(page, '2026-12-16')
+    await entrar(page, 'marina')
+    await page.getByRole('button', { name: 'Guardar y salir' }).click()
+    await entrar(page, 'marina')
+    await expect(page.locator('main input:checked')).toHaveCount(0)
+    await page.goto('./#/')
+    await entrar(page, 'jaime')
+    const pasos = ['objetivo', 'dias', 'tiempo', 'experiencia', 'evitar', 'complicada', 'comidas', 'restricciones', 'cocina', 'modalidad']
+    for (const [indice, paso] of pasos.entries()) {
+      await page.goto(`./#/cuestionario?paso=${paso}`)
+      await expect(page.getByText(`Pregunta ${indice + 1} de 10`)).toBeVisible()
+      await expect(page.locator('main input:checked, main [aria-pressed="true"]'), paso).toHaveCount(0)
+      for (const valor of await page.locator('main output').all()) await expect(valor).toHaveText('—')
+    }
+  })
+
   test('se valida, se sale, se retoma y solo cambia el plan al confirmar', async ({ page }) => {
     await abrir(page, '2026-12-16')
     await entrar(page, 'marina')
+    await expect(page.locator('main input:checked')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText('Elige un objetivo principal')
     await poner(page.getByRole('radio', { name: /^Ganar fuerza/ }))
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
     await expect(page.getByText('Pregunta 2 de 10')).toBeVisible()
+    await expect(page.locator('main input:checked')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Más: Días por semana' }).click()
+    await poner(page.getByRole('checkbox', { name: 'lunes', exact: true }))
     await poner(page.getByRole('checkbox', { name: 'lunes', exact: true }), false)
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
     await expect(page.getByRole('alert')).toBeVisible()

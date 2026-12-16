@@ -114,6 +114,16 @@ test.describe('Criterio 6: entrenamiento', () => {
     await expect(page.getByRole('article').first()).not.toHaveAttribute('aria-label', antes!)
 
     const conKg = page.getByRole('article').filter({ has: page.getByRole('columnheader', { name: /kg/ }) }).first()
+    // Tras cambiar a sentadilla sin peso, buscamos un ejercicio con carga en la lista.
+    await page.getByRole('button', { name: 'Lista completa' }).click()
+    const movimientos = page.getByRole('dialog').locator('.elegir-movimiento')
+    const total = await movimientos.count()
+    await movimientos.nth(1).click()
+    for (let k = 2; k < total && !await conKg.isVisible(); k++) {
+      await page.getByRole('button', { name: 'Siguiente ejercicio' }).click()
+    }
+    await expect(conKg).toBeVisible()
+    const nombre = await conKg.getAttribute('aria-label')
     await conKg.getByLabel(/^Rep\. serie 1/).fill('12,5')
     await expect(conKg.getByRole('alert')).toContainText('sin decimales')
     await conKg.getByLabel(/^Rep\. serie 1/).fill('10')
@@ -136,6 +146,8 @@ test.describe('Criterio 6: entrenamiento', () => {
     expect(await segundos()).toBe(p)
     await page.getByRole('button', { name: 'Saltar' }).click()
     await expect(reloj).toHaveCount(0)
+    await page.getByRole('button', { name: 'Lista completa' }).click()
+    await movimientos.filter({ hasText: nombre! }).click()
     await expect(conKg.getByLabel(/^Kilos serie 1/)).toHaveValue('22,5')
 
     await page.getByRole('button', { name: 'Finalizar entrenamiento' }).click()
@@ -157,13 +169,15 @@ test.describe('Criterio 6: entrenamiento', () => {
     await abrir(page, '2026-12-16')
     await preparar(page, 'marina')
     await page.goto('./#/entreno?vista=catalogo')
+    await expect(page.locator('main .item')).toHaveCount(8)
+    await page.getByRole('button', { name: /^Ver los .* ejercicios/ }).click()
     const n = await page.locator('main .item').count()
-    expect(n).toBeGreaterThanOrEqual(18)
+    expect(n).toBe(38)
     const rotas = await page.evaluate(async () => {
       const ids = [...document.querySelectorAll<HTMLAnchorElement>('main .item')].map((a) => a.hash.split('/').pop()!)
       const src = document.querySelector<HTMLImageElement>('main .item img')!.getAttribute('src')!
-      const dir = src.slice(0, src.lastIndexOf('/') + 1)
-      const urls = ids.flatMap((id) => [1, 2].map((k) => `${dir}${id}-${k}.svg`))
+      const dir = src.slice(0, src.lastIndexOf('volumen/'))
+      const urls = ids.flatMap((id) => [`${dir}volumen/ej-${id}.png`, ...[1, 2].map((k) => `${dir}ilustraciones/${id}-${k}.svg`)])
       const malas: string[] = []
       for (const u of urls) await new Promise<void>((r) => { const i = new Image(); i.onload = () => { if (!i.naturalWidth) malas.push(u); r() }; i.onerror = () => { malas.push(u); r() }; i.src = u })
       return malas

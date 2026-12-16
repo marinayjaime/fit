@@ -18,7 +18,7 @@ export function DetalleEjercicio({ e }: { e: Ejercicio }) {
       <Figura e={e} />
       <div className="chips"><span className="etiqueta">{NOMBRE_PATRON[e.patron]}</span><span className="etiqueta">{e.equipoTexto}</span>{e.musculos.map((m) => <span key={m} className="etiqueta">{m}</span>)}</div>
       <ol className="lista-pasos">{e.instrucciones.map((x) => <li key={x}><span>{x}</span></li>)}</ol>
-      <dl className="pila"><div><dt className="etq">Inicio</dt><dd>{e.posicionInicial}</dd></div><div><dt className="etq">Final</dt><dd>{e.posicionFinal}</dd></div><div><dt className="etq">Recorrido</dt><dd>{e.recorrido}</dd></div>{e.respiracion && <div><dt className="etq">Respiración</dt><dd>{e.respiracion}</dd></div>}</dl>
+      <details className="ficha"><summary>Posición y respiración</summary><dl className="pila"><div><dt className="etq">Inicio</dt><dd>{e.posicionInicial}</dd></div><div><dt className="etq">Final</dt><dd>{e.posicionFinal}</dd></div><div><dt className="etq">Recorrido</dt><dd>{e.recorrido}</dd></div>{e.respiracion && <div><dt className="etq">Respiración</dt><dd>{e.respiracion}</dd></div>}</dl></details>
       <div className="nota ambar"><p className="etq">Errores frecuentes</p><ul className="pila g6">{e.errores.map((x) => <li key={x}>{x}</li>)}</ul></div>
       <p className="peq suave">{CARGA[e.modoCarga]}{e.porLado && ' Las repeticiones son por lado.'} El peso lo decides tú: sube solo cuando controles todas las repeticiones. Para si notas dolor agudo, mareo o malestar, y consulta con un profesional si se repite.</p>
     </div>

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { Medida } from '../datos/almacen.ts'
 import { hoy } from '../datos/entorno.ts'
@@ -15,6 +15,7 @@ import { semanaTexto } from './comun.ts'
 
 export function Progreso() {
   const { datos } = useFit()
+  const { hash } = useLocation()
   const f = hoy()
   const primera = lunesDe(datos.hogar.inicio)
   const actual = lunesDe(f)
@@ -24,15 +25,18 @@ export function Progreso() {
   const plan = datos.semanas.filter((s) => s.semana >= primera && s.semana <= actual).map((s) => resumenSemana(s.semana, datos.sesiones, datos.semanas, datos.visitas)).reduce((t, r) => ({ hechas: t.hechas + r.hechas, objetivo: t.objetivo + r.objetivo }), { hechas: 0, objetivo: 0 })
   return (
     <>
-      <Cabecera titulo="Progreso" color="progreso" sub="Solo lo ves tú." />
-      <main className="contenido" style={{ ['--carton' as string]: 'var(--c-progreso)' }}>
+      <Cabecera titulo="Progreso" color="progreso" />
+      <main className="contenido logros" style={{ ['--carton' as string]: 'var(--c-progreso)' }}>
         {semanas.length > 0 && <section className="pila" aria-labelledby="tot"><h2 id="tot">Desde que empezaste</h2>
-          <dl className="ficha totales">
+          <div className="resumen-plan logros-cab">
+            <dl className="totales">
             <div><dt>Visitas al gimnasio</dt><dd className="num">{total.gimnasio}</dd></div>
             <div><dt>Entrenos en casa</dt><dd className="num">{total.casa}</dd></div>
-            <div><dt>Plan cumplido<span className="peq suave">Sesiones previstas hasta esta semana</span></dt><dd className="num">{plan.hechas} de {plan.objetivo}</dd></div>
-          </dl>
-          <p className="peq suave">Una visita libre suma asistencia, pero no cumple el plan. Una sesión en casa cumple el plan, pero no es una visita al gimnasio.</p></section>}
+            <div><dt>Plan cumplido</dt><dd className="num">{plan.hechas} de {plan.objetivo}</dd></div>
+            </dl>
+            <img src={`${import.meta.env.BASE_URL}volumen/medalla.png`} alt="" />
+          </div>
+          <details><summary>Cómo se cuentan las sesiones</summary><p className="peq suave">Incluye el plan hasta esta semana. Una visita libre suma asistencia, pero no cumple el plan. Una sesión en casa cumple el plan, pero no es una visita al gimnasio.</p></details></section>}
         <section className="pila" aria-labelledby="sem"><h2 id="sem">Semanas</h2>
           {semanas.length === 0 ? <Vacio titulo="Empieza el 21 de diciembre"><p>Aquí verás cada semana con sus sesiones y visitas.</p></Vacio> : (
             <div className="ficha pila">{semanas.map((s) => {
@@ -41,8 +45,10 @@ export function Progreso() {
             })}</div>)}
         </section>
         <Evolucion />
-        <Revision semana={f < primera ? primera : actual} />
-        {datos.ajustes.ocultarMedidas ? <p className="peq suave">Peso y medidas están ocultos. Puedes mostrarlos en <Link to="/ajustes">Ajustes</Link>.</p> : <Medidas />}
+        <details className="ficha" open={hash === '#revision'}><summary>Revisión de la semana</summary>
+          <Revision semana={f < primera ? primera : actual} />
+        </details>
+        {datos.ajustes.ocultarMedidas ? <p className="peq suave">Peso y medidas están ocultos. Puedes mostrarlos en <Link to="/ajustes">Ajustes</Link>.</p> : <details className="ficha"><summary>Peso y medidas</summary><Medidas /></details>}
       </main>
     </>
   )
@@ -55,7 +61,7 @@ function Evolucion() {
   const [elegido, setElegido] = useState<string | null>(null)
   const id = elegido ?? ids.sort((a, b) => datos.series.filter((s) => s.ejercicio === b).length - datos.series.filter((s) => s.ejercicio === a).length)[0]
   const nombre = (x: string) => ejercicioPorId[x]?.nombre ?? datos.entrenos.map((e) => e.contenido.nombres[x]).find(Boolean) ?? x
-  if (!id) return <section className="pila" aria-labelledby="evo"><h2 id="evo">Ejercicios</h2><Vacio titulo="Todavía no hay series"><p>Cuando registres series verás aquí cómo evoluciona cada ejercicio. Si solo marcas la asistencia, también está bien.</p></Vacio></section>
+  if (!id) return <section className="pila" aria-labelledby="evo"><h2 id="evo">Ejercicios</h2><p className="peq suave">Registra una serie para ver tu evolución.</p></section>
   const e = evolucion(datos.series, (x) => fecha.get(x), id)
   const j = ejercicioPorId[id]
   const unidad = e.medida === 'carga' ? (j?.modoCarga === 'por-mano' ? 'kg por mano' : 'kg') : j?.medida === 'segundos' ? 's' : j?.medida === 'minutos' ? 'min' : 'rep.'
@@ -76,7 +82,7 @@ function Revision({ semana }: { semana: string }) {
   const [x, setX] = useState({ energia: previa?.energia ?? null, dificultad: previa?.dificultad ?? null, nota: previa?.nota ?? '' })
   const opciones = (etqs: [string, string, string]) => [{ id: '1', nombre: etqs[0] }, { id: '3', nombre: etqs[1] }, { id: '5', nombre: etqs[2] }]
   return (
-    <section className="ficha pila" id="revision" aria-labelledby="rev"><h2 id="rev">Revisión de la semana</h2><p className="peq suave">Opcional. {semanaTexto(semana)}.</p>
+    <section className="pila" id="revision" aria-label="Revisión de la semana"><p className="peq suave">Opcional. {semanaTexto(semana)}.</p>
       <Segmento etiqueta="Energía" valor={String(x.energia ?? '')} opciones={opciones(['Baja', 'Normal', 'Alta'])} cambiar={(v) => setX({ ...x, energia: Number(v) })} />
       <Segmento etiqueta="Los entrenos han sido" valor={String(x.dificultad ?? '')} opciones={opciones(['Fáciles', 'Justos', 'Duros'])} cambiar={(v) => setX({ ...x, dificultad: Number(v) })} />
       <Campo etiqueta="Qué conviene ajustar">{(p) => <textarea {...p} maxLength={500} value={x.nota} onChange={(e) => setX({ ...x, nota: e.target.value })} />}</Campo>
@@ -108,7 +114,7 @@ function Medidas() {
     void almacen.hacer((b) => b.guardar('medidas', { id, fecha, tipo, valor: Math.round(v * 10) / 10 }), ['medidas'], 'Medida guardada.').then((ok) => { if (ok) { setValor(''); setEdita(null); setFecha(hoy()) } })
   }
   return (
-    <section className="ficha pila" aria-labelledby="med"><div className="fila entre envuelve"><h2 id="med">Peso y medidas</h2><Boton chico texto onClick={() => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ocultarMedidas: true } }), ['ajustes'], 'Tarjeta oculta. Puedes recuperarla en Ajustes.')}>Ocultar</Boton></div>
+    <section className="pila" aria-label="Peso y medidas"><div className="fila entre envuelve"><Boton chico texto onClick={() => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ocultarMedidas: true } }), ['ajustes'], 'Tarjeta oculta. Puedes recuperarla en Ajustes.')}>Ocultar</Boton></div>
       <p className="peq suave">Totalmente opcional. FIT funciona igual sin estos datos.</p>
       <form className="pila" onSubmit={guardar} noValidate>
         <Campo etiqueta="Medida">{(p) => <select {...p} value={tipo} disabled={!!edita} onChange={(e) => setTipo(e.target.value as Medida['tipo'])}>{(Object.keys(TIPOS) as Medida['tipo'][]).map((t) => <option key={t} value={t}>{TIPOS[t][0]}</option>)}</select>}</Campo>

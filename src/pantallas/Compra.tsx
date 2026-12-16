@@ -25,7 +25,8 @@ export function Compra() {
   const [detalle, setDetalle] = useState<LineaCompra | null>(null)
   const [manual, setManual] = useState<string | null>(null)
   const lineas = useMemo(() => listaCompra(necesidades(datos.menu, semana, tipos, COCINA), datos.articulos, semana), [datos.menu, datos.articulos, semana, tipos])
-  const faltan = lineas.filter((l) => l.estado === 'pendiente' || l.falta).length
+  const pendientes = lineas.filter(l => l.estado === 'pendiente' || l.falta)
+  const faltan = pendientes.length
   const avisos = conflictos(datos.menu, COCINA).filter((c) => c.tipo === 'falta-racion' && datos.menu.preparaciones.some((p) => p.id === c.preparacion && p.fecha >= semana && p.fecha <= sumarDias(semana, 6)))
   // Mientras se compra entre dos, la lista se pone al día sola.
   useEffect(() => {
@@ -35,33 +36,46 @@ export function Compra() {
   const marcar = (l: LineaCompra, estado: LineaCompra['estado']) => void almacen.marcarCompra({ semana, articulo: l.articulo, ingrediente: l.articulo?.origen === 'manual' ? null : l.clave, seccion: l.seccion, estado, cubierta: l.necesaria })
   const texto = textoCompra(lineas, NOMBRE_SECCION, `Compra ${semanaTexto(semana)}`)
   const copiar = async () => { try { await navigator.clipboard.writeText(texto); almacen.avisar('Lista copiada. Pégala donde quieras.') } catch { setManual(texto) } }
+  const cubiertos = lineas.filter(l => l.estado !== 'pendiente' && !l.falta)
+  const fila = (l: LineaCompra) => {
+    const listo = l.estado !== 'pendiente' && !l.falta
+    return (
+      <div key={l.clave} className={`articulo${listo ? ' listo' : ''}`}>
+        <button type="button" className="marcar" role="checkbox" aria-checked={listo} disabled={!conexion} onClick={() => marcar(l, listo ? 'pendiente' : 'carro')}>
+          {COCINA.ingredientes[l.clave] ? <img alt="" width="38" height="38" src={`${import.meta.env.BASE_URL}volumen/ing-${l.clave}.png`} /> : <Icono n="compra" />}
+          <span className="caja">{listo && <Icono n="ok" t={20} />}</span>
+          <span className="texto-compra"><span className="nom"><strong style={{ fontWeight: 650 }}>{mayuscula(l.nombre)}</strong></span> <span className="num">{l.cantidad.replace(/ (g|kg|ml|l|ud)$/, '\u00a0$1')}</span>
+            {l.estado === 'tenemos' && !l.falta && <><br /><span className="etiqueta verde">Ya lo tenemos</span></>}{l.estado === 'carro' && !l.falta && <><br /><span className="etiqueta verde">En el carro</span></>}
+            {l.falta && <><br /><span className="etiqueta ambar">Ha subido: faltan {l.falta}</span></>}{l.basico && l.estado === 'pendiente' && <><br /><span className="peq suave">Revisa la despensa</span></>}</span>
+        </button>
+        <button type="button" className="boton chico texto" aria-label={`Opciones de ${l.nombre}`} onClick={() => setDetalle(l)}><span aria-hidden="true">•••</span></button>
+      </div>
+    )
+  }
   return (
     <>
       <Cabecera titulo="Compra" color="compra" volver={`/menu?semana=${semana}`} sub={lineas.length ? (faltan ? `Faltan ${faltan} de ${lineas.length}` : 'Lo tenéis todo') : undefined} />
       <main className="contenido" style={{ ['--carton' as string]: 'var(--c-compra)' }}>
-        <NavSemana texto={semanaTexto(semana)} sub="Lo que se cocina esta semana" antes={() => setQ({ semana: sumarDias(semana, -7) }, { replace: true })} despues={() => setQ({ semana: sumarDias(semana, 7) }, { replace: true })} />
+        {lineas.length > 0 && <progress aria-label="Artículos cubiertos" value={cubiertos.length} max={lineas.length} />}
+        <NavSemana texto={semanaTexto(semana)} antes={() => setQ({ semana: sumarDias(semana, -7) }, { replace: true })} despues={() => setQ({ semana: sumarDias(semana, 7) }, { replace: true })} />
         {!conexion && <p className="nota ambar">Puedes consultar la última lista guardada. Para marcar artículos hace falta conexión.</p>}
-        <div className="fila envuelve"><Boton chico onClick={() => void almacen.refrescar().then(() => almacen.avisar('Lista actualizada.', 'info'))} disabled={!conexion}><Icono n="refrescar" t={18} />Actualizar</Boton><Boton chico onClick={() => void copiar()} disabled={!faltan}>Copiar lista</Boton><Boton chico onClick={() => setNuevo(true)} disabled={!conexion}>Añadir artículo</Boton></div>
+        <div className="fila envuelve acciones-compra"><Boton chico aria-label="Actualizar" onClick={() => void almacen.refrescar().then(() => almacen.avisar('Lista actualizada.', 'info'))} disabled={!conexion}><Icono n="refrescar" t={20} /></Boton><Boton chico onClick={() => void copiar()} disabled={!faltan}>Copiar lista</Boton><Boton chico primario onClick={() => setNuevo(true)} disabled={!conexion}>Añadir artículo</Boton></div>
         {avisos.map((a) => <p key={a.preparacion} className="nota roja">{a.texto} <Link to={`/menu?semana=${semana}`}>Ajustar en el menú</Link></p>)}
         {lineas.length === 0 && <Vacio titulo="No hay nada en la lista"><p>{datos.propuesta ? 'Tu propuesta de menú todavía no está publicada. Al publicarla, aquí aparecerán las cantidades.' : 'La lista sale del menú publicado. También puedes añadir artículos sueltos.'}</p><Link className="boton primario" to={datos.propuesta ? '/menu/propuesta' : `/menu?semana=${semana}`}>{datos.propuesta ? 'Revisar propuesta' : 'Ir al menú'}</Link></Vacio>}
-        {ORDEN_SECCIONES.map((s) => { const xs = lineas.filter((l) => l.seccion === s); return xs.length > 0 && (
-          <section key={s} aria-labelledby={`s-${s}`}><h2 id={`s-${s}`} style={{ borderBottom: '3px solid var(--tinta)', paddingBottom: 6 }}>{NOMBRE_SECCION[s]}</h2>
-            {xs.map((l) => {
-              const listo = l.estado !== 'pendiente' && !l.falta
-              return (
-                <div key={l.clave} className={`articulo${listo ? ' listo' : ''}`}>
-                  <button type="button" className="marcar" role="checkbox" aria-checked={listo} disabled={!conexion} onClick={() => marcar(l, listo ? 'pendiente' : 'carro')}>
-                    <span className="caja">{listo && <Icono n="ok" t={20} />}</span>
-                    <span><span className="nom"><strong style={{ fontWeight: 650 }}>{mayuscula(l.nombre)}</strong></span> <span className="num">{l.cantidad.replace(/ (g|kg|ml|l|ud)$/, '\u00a0$1')}</span>
-                      {l.estado === 'tenemos' && !l.falta && <><br /><span className="etiqueta verde">Ya lo tenemos</span></>}{l.estado === 'carro' && !l.falta && <><br /><span className="etiqueta verde">En el carro</span></>}
-                      {l.falta && <><br /><span className="etiqueta ambar">Ha subido: faltan {l.falta}</span></>}{l.basico && l.estado === 'pendiente' && <><br /><span className="peq suave">Básico: mira si queda</span></>}</span>
-                  </button>
-                  <button type="button" className="boton chico texto" aria-label={`Opciones de ${l.nombre}`} onClick={() => setDetalle(l)}>Opciones</button>
-                </div>)
-            })}
-          </section>) })}
+        {ORDEN_SECCIONES.map(s => {
+          const xs = pendientes.filter(l => l.seccion === s)
+          return xs.length > 0 && <section key={s} className="pasillo" aria-labelledby={`s-${s}`}>
+            <h2 id={`s-${s}`}>{NOMBRE_SECCION[s]}</h2>
+            {xs.map(fila)}
+          </section>
+        })}
+        {cubiertos.length > 0 && <section className="pasillo" aria-labelledby="listos">
+          <h2 id="listos">En el carro o en casa · {cubiertos.length}</h2>
+          {cubiertos.map(fila)}
+        </section>}
+        <details className="ficha"><summary>Filtrar por comidas</summary>
         <Chips etiqueta="Comidas incluidas en la lista" valores={tipos} opciones={TIPOS_COMIDA.map((t) => ({ id: t, nombre: NOMBRE_TIPO[t] }))} cambiar={(v) => void almacen.hacer((b) => b.guardar('compra_ajustes', { semana, tipos: v }), ['compra'])} />
-        <p className="peq suave">Nombres genéricos, fáciles de encontrar en Mercadona o en cualquier supermercado. Sin precios ni disponibilidad.</p>
+        <p className="peq suave">Nombres genéricos, fáciles de encontrar en Mercadona o en cualquier supermercado. Sin precios ni disponibilidad.</p></details>
       </main>
       {detalle && (
         <Hoja titulo={mayuscula(detalle.nombre)} abierta cerrar={() => setDetalle(null)}>

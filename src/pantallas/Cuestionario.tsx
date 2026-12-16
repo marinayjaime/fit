@@ -6,24 +6,25 @@ import { useFit } from '../datos/sesion.tsx'
 import { claveBorrador } from '../datos/cola.ts'
 import { guardarLocal, leer } from '../datos/entorno.ts'
 import {
-  EXPERIENCIAS, MODALIDADES, NOMBRE_TIPO, OBJETIVOS, PASOS, PATRONES_EVITABLES, proponerDias, respuestasIniciales, sugerirPatrones, TIPOS_COMIDA, validarPaso, type Paso,
+  EXPERIENCIAS, MODALIDADES, NOMBRE_TIPO, OBJETIVOS, PASOS, PATRONES_EVITABLES, proponerDias, sugerirPatrones, TIPOS_COMIDA, validarPaso, type Paso,
 } from '../dominio/cuestionario.ts'
 import { LETRA_DIA, listaDias, NOMBRE_DIA } from '../dominio/fechas.ts'
 import type { Alergeno, DiaSemana, Objetivo, Respuestas, TipoComida } from '../dominio/tipos.ts'
 import { Boton, Campo, Chips, Contador, Opciones } from '../ui/base.tsx'
+import { formularioVacio, sinElegir, type FormularioFit } from '../ui/borrador.ts'
 import { Cabecera } from '../ui/marco.tsx'
 
 const PREGUNTAS: Record<Paso, { titulo: string; bloque: 'Entreno' | 'Menú' }> = {
-  objetivo: { titulo: '¿Qué quieres priorizar ahora mismo?', bloque: 'Entreno' },
-  dias: { titulo: '¿Cuántos días quieres ir al gimnasio y qué días te vienen mejor?', bloque: 'Entreno' },
-  tiempo: { titulo: '¿Cuánto tiempo tienes normalmente y cuánto en un día con prisa?', bloque: 'Entreno' },
+  objetivo: { titulo: '¿Cuál es tu objetivo?', bloque: 'Entreno' },
+  dias: { titulo: '¿Qué días quieres entrenar?', bloque: 'Entreno' },
+  tiempo: { titulo: '¿Cuánto tiempo tienes?', bloque: 'Entreno' },
   experiencia: { titulo: '¿Qué experiencia tienes entrenando?', bloque: 'Entreno' },
-  evitar: { titulo: '¿Hay ejercicios que prefieres evitar o movimientos que te resultan incómodos?', bloque: 'Entreno' },
+  evitar: { titulo: '¿Qué movimientos prefieres evitar?', bloque: 'Entreno' },
   complicada: { titulo: 'En una semana complicada, ¿cuántas sesiones puedes mantener?', bloque: 'Entreno' },
-  comidas: { titulo: '¿Qué comidas quieres planificar y cuáles sueles hacer fuera?', bloque: 'Menú' },
+  comidas: { titulo: '¿Qué comidas planificamos?', bloque: 'Menú' },
   restricciones: { titulo: '¿Tienes alergias, intolerancias o alimentos que necesitas evitar?', bloque: 'Menú' },
-  cocina: { titulo: '¿Cuánto tiempo queréis dedicar a cocinar y qué presupuesto semanal os encaja?', bloque: 'Menú' },
-  modalidad: { titulo: '¿Preferís cocinar a diario o preparar varias raciones y aprovechar las sobras?', bloque: 'Menú' },
+  cocina: { titulo: '¿Cuánto tiempo y dinero queréis dedicar a cocinar?', bloque: 'Menú' },
+  modalidad: { titulo: '¿Cómo preferís cocinar?', bloque: 'Menú' },
 }
 
 /** Cada enlace a una pregunta concreta abre esa pregunta, también desde otra. */
@@ -37,7 +38,7 @@ function Formulario() {
   const ir = useNavigate()
   const [q] = useSearchParams()
   const claveLocal = claveBorrador(yo.id)
-  const [r, setR] = useState<Respuestas>(() => leer<Respuestas>(claveLocal) ?? datos.borrador?.respuestas ?? datos.confirmadas ?? respuestasIniciales())
+  const [r, setR] = useState<FormularioFit>(() => leer<FormularioFit>(claveLocal) ?? datos.borrador?.respuestas ?? datos.confirmadas ?? formularioVacio())
   const [i, setI] = useState(() => Math.max(0, PASOS.indexOf((q.get('paso') ?? datos.borrador?.paso ?? 'objetivo') as Paso)))
   const [errores, setErrores] = useState<string[]>([])
   const [guardando, setGuardando] = useState(false)
@@ -45,9 +46,18 @@ function Formulario() {
   const paso = PASOS[i]!
   useEffect(() => { document.title = `Pregunta ${i + 1} de 10 · FIT` }, [i])
 
-  const cambiar = (x: Respuestas) => { setR(x); setErrores([]); guardarLocal(claveLocal, x) }
-  const e = (x: Partial<Respuestas['entreno']>) => cambiar({ ...r, entreno: { ...r.entreno, ...x } })
-  const n = (x: Partial<Respuestas['nutricion']>) => cambiar({ ...r, nutricion: { ...r.nutricion, ...x } })
+  const cambiar = (x: FormularioFit, elegido: boolean) => {
+    if (elegido && x.entreno.sinElegir) {
+      const pendientes = x.entreno.sinElegir.filter((k) => k !== paso)
+      x.entreno = { ...x.entreno, sinElegir: pendientes }
+      if (!pendientes.length) delete x.entreno.sinElegir
+    }
+    setR(x)
+    setErrores([])
+    guardarLocal(claveLocal, x)
+  }
+  const e = (x: Partial<Respuestas['entreno']>) => cambiar({ ...r, entreno: { ...r.entreno, ...x } }, 'objetivo' in x || 'experiencia' in x)
+  const n = (x: Partial<Respuestas['nutricion']>) => cambiar({ ...r, nutricion: { ...r.nutricion, ...x } }, 'presupuesto' in x || 'restricciones' in x || 'modalidad' in x)
 
   /** Guarda en la hoja; si no hay red, el borrador sigue en este móvil. */
   const guardar = async (destino: Paso) => {
@@ -60,6 +70,7 @@ function Formulario() {
   const mover = async (a: number) => {
     if (a > i) {
       const fallos = validarPaso(paso, r)
+      if (sinElegir(r, paso)) fallos.push(paso === 'objetivo' ? 'Elige un objetivo principal.' : 'Elige una opción para continuar.')
       if (fallos.length) { setErrores(fallos); return }
     }
     if (a < 0) return
@@ -76,7 +87,7 @@ function Formulario() {
       <Cabecera titulo={deMenu ? 'Tu menú' : 'Tu entreno'} color={deMenu ? 'menu' : 'entreno'} sub={`Pregunta ${i + 1} de 10`} {...(datos.confirmadas ? { volver: '/ajustes' } : {})}>
         <div className="progreso-pasos" aria-hidden="true">{PASOS.map((x, k) => <i key={x} className={k <= i ? 'hecho' : ''} />)}</div>
       </Cabecera>
-      <main className="contenido" style={{ ['--carton' as string]: `var(--c-${deMenu ? 'menu' : 'entreno'})` }}>
+      <main className="contenido preguntas" style={{ ['--carton' as string]: `var(--c-${deMenu ? 'menu' : 'entreno'})` }}>
         <h2 ref={cab} tabIndex={-1}>{p.titulo}</h2>
         <Pregunta paso={paso} r={r} e={e} n={n} />
         {errores.length > 0 && <div className="nota roja" role="alert">{errores.map((x) => <p key={x}>{x}</p>)}</div>}
@@ -123,28 +134,28 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
   switch (paso) {
     case 'objetivo': return (
       <div className="pila g20">
-        <Opciones etiqueta="Objetivo principal" oculta valor={t.objetivo} opciones={OBJETIVOS} cambiar={(v) => e({ objetivo: v, ...(t.objetivo2 === v ? { objetivo2: null } : {}) })} />
+        <Opciones etiqueta="Objetivo principal" oculta valor={sinElegir(r, paso) ? null : t.objetivo} opciones={OBJETIVOS} cambiar={(v) => e({ objetivo: v, ...(t.objetivo2 === v ? { objetivo2: null } : {}) })} />
         <Campo etiqueta="Segundo objetivo (opcional)">{(p) => (
           <select {...p} value={t.objetivo2 ?? ''} onChange={(ev) => e({ objetivo2: (ev.target.value || null) as Objetivo | null })}>
-            <option value="">Ninguno</option>{OBJETIVOS.filter((o) => o.id !== t.objetivo).map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
+            <option value="">{t.objetivo2 ? 'Quitar segundo objetivo' : 'Seleccionar (opcional)'}</option>{OBJETIVOS.filter((o) => sinElegir(r, paso) || o.id !== t.objetivo).map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
           </select>)}</Campo>
-        <p className="peq suave">Trabajamos sobre salud, hábitos y composición corporal general. El ejercicio no reduce grasa de una zona concreta ni garantiza un cambio en un plazo.</p>
+        <details><summary>Cómo influye en el plan</summary><p>El ejercicio no reduce grasa de una zona concreta ni garantiza un cambio en un plazo.</p></details>
       </div>
     )
     case 'dias': return <Dias r={r} e={e} />
     case 'tiempo': return (
       <div className="pila g28">
         <Minutos etiqueta="Día normal" valor={t.minutos} sugeridos={MINUTOS} min={15} max={120} cambiar={(v) => e({ minutos: v, minutosPrisa: Math.min(v, t.minutosPrisa) })} />
-        <Minutos etiqueta="Día con prisa" valor={t.minutosPrisa} sugeridos={PRISA} min={10} max={t.minutos} cambiar={(v) => e({ minutosPrisa: v })} />
+        <Minutos etiqueta="Día con prisa" valor={t.minutosPrisa} sugeridos={PRISA} min={10} max={t.minutos || 120} cambiar={(v) => e({ minutosPrisa: v })} />
         <p className="peq suave">Incluye calentamiento, descansos y cambios de máquina. La versión con prisa quita accesorios y series, no descansos.</p>
       </div>
     )
-    case 'experiencia': return <Opciones etiqueta="Experiencia" oculta valor={t.experiencia} opciones={EXPERIENCIAS} cambiar={(v) => e({ experiencia: v })} />
+    case 'experiencia': return <Opciones etiqueta="Experiencia" oculta valor={sinElegir(r, paso) ? null : t.experiencia} opciones={EXPERIENCIAS} cambiar={(v) => e({ experiencia: v })} />
     case 'evitar': return <Evitar r={r} e={e} />
     case 'complicada': return (
       <div className="pila g20">
         <Contador etiqueta="Sesiones en una semana complicada" valor={t.sesionesComplicada} min={0} max={t.diasPorSemana} cambiar={(v) => e({ sesionesComplicada: v })} texto={t.sesionesComplicada === 0 ? '0 (descanso)' : `${t.sesionesComplicada} de ${t.diasPorSemana}`} />
-        <p>{t.sesionesComplicada === 0 ? 'Esa semana descansas y la siguiente retomas el plan normal. Es una opción tan válida como las demás.' : `Esa semana harías ${t.sesionesComplicada === 1 ? 'una sesión' : `${t.sesionesComplicada} sesiones`} de hasta ${t.minutosPrisa} min.`}</p>
+        {t.sesionesComplicada >= 0 && <p>{t.sesionesComplicada === 0 ? 'Esa semana descansas y la siguiente retomas el plan normal. Es una opción tan válida como las demás.' : `Esa semana harías ${t.sesionesComplicada === 1 ? 'una sesión' : `${t.sesionesComplicada} sesiones`} de hasta ${t.minutosPrisa} min.`}</p>}
         <p className="peq suave">Solo se activa en la semana que elijas, y siempre con vista previa.</p>
       </div>
     )
@@ -152,7 +163,7 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
       <div className="pila g20">
         {TIPOS_COMIDA.map((c: TipoComida) => (
           <div key={c} className="ficha pila">
-            <label className="fila" style={{ minHeight: 44, fontWeight: 700, fontSize: '1.15rem', cursor: 'pointer' }}><input type="checkbox" style={{ width: 24, height: 24, accentColor: 'var(--tinta)' }} checked={u.comidas[c]} onChange={(ev) => n({ comidas: { ...u.comidas, [c]: ev.target.checked } })} />{NOMBRE_TIPO[c]}</label>
+            <label className="fila" style={{ minHeight: 44, fontWeight: 700, fontSize: '1.15rem', cursor: 'pointer' }}><input type="checkbox" style={{ width: 24, height: 24, accentColor: 'var(--tinta)' }} checked={u.comidas[c]} onChange={(ev) => n({ comidas: { ...u.comidas, [c]: ev.target.checked } })} />{NOMBRE_TIPO[c]}<img className="comida-pregunta" width="56" alt="" src={`${import.meta.env.BASE_URL}volumen/${{desayuno:'avena',comida:'ensalada',cena:'pescado'}[c]}.png`} /></label>
             {u.comidas[c] && <SelectorDias etiqueta="Días que sueles comer fuera" nombre={`${NOMBRE_TIPO[c]} fuera`} dias={u.fuera[c]} cambiar={(d) => n({ fuera: { ...u.fuera, [c]: d } })} />}
           </div>
         ))}
@@ -164,10 +175,10 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
       <div className="pila g28">
         <Minutos etiqueta="Tiempo máximo por receta" valor={u.minutosCocina} sugeridos={[10, 15, 20, 30, 45, 60]} min={10} max={180} cambiar={(v) => n({ minutosCocina: v })} />
         <div className="pila">
-          <Opciones etiqueta="Presupuesto semanal del hogar" valor={u.presupuesto.estado} opciones={[{ id: 'por-decidir', nombre: 'Por decidir' }, { id: 'rango', nombre: 'Tengo un rango en mente' }]} cambiar={(v) => n({ presupuesto: v === 'rango' ? { estado: 'rango', min: 50, max: 90 } : { estado: 'por-decidir' } })} />
+          <Opciones etiqueta="Presupuesto semanal del hogar" valor={sinElegir(r, paso) ? null : u.presupuesto.estado} opciones={[{ id: 'por-decidir', nombre: 'Por decidir' }, { id: 'rango', nombre: 'Tengo un rango en mente' }]} cambiar={(v) => n({ presupuesto: v === 'rango' ? { estado: 'rango', min: -1, max: -1 } : { estado: 'por-decidir' } })} />
           {u.presupuesto.estado === 'rango' && (
             <div className="fila">
-              {(['min', 'max'] as const).map((k) => <div key={k} className="crece"><Campo etiqueta={k === 'min' ? 'Desde (€)' : 'Hasta (€)'}>{(p) => <input {...p} type="number" inputMode="numeric" min={0} max={2000} value={u.presupuesto.estado === 'rango' ? u.presupuesto[k] : 0} onChange={(ev) => n({ presupuesto: { ...(u.presupuesto as { estado: 'rango'; min: number; max: number }), [k]: Math.round(Number(ev.target.value)) } })} />}</Campo></div>)}
+              {(['min', 'max'] as const).map((k) => <div key={k} className="crece"><Campo etiqueta={k === 'min' ? 'Desde (€)' : 'Hasta (€)'}>{(p) => <input {...p} type="number" inputMode="numeric" min={0} max={2000} value={u.presupuesto.estado === 'rango' && u.presupuesto[k] >= 0 ? u.presupuesto[k] : ''} onChange={(ev) => n({ presupuesto: { ...(u.presupuesto as { estado: 'rango'; min: number; max: number }), [k]: ev.target.value === '' ? -1 : Math.round(Number(ev.target.value)) } })} />}</Campo></div>)}
             </div>
           )}
           <p className="peq suave">Sirve para ordenar recetas por coste relativo: hasta 70 € prioriza las básicas y hasta 120 €, las de coste bajo y medio. No calculamos precios de ninguna tienda.</p>
@@ -175,7 +186,7 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
       </div>
     )
     case 'modalidad': return (
-      <div className="pila"><Opciones etiqueta="Forma de cocinar" oculta valor={u.modalidad} opciones={MODALIDADES} cambiar={(v) => n({ modalidad: v })} />
+      <div className="pila"><Opciones etiqueta="Forma de cocinar" oculta valor={sinElegir(r, paso) ? null : u.modalidad} opciones={MODALIDADES} cambiar={(v) => n({ modalidad: v })} />
         <p className="peq suave">Si en casa respondéis distinto, lo acordáis en el menú antes de aplicarlo.</p></div>
     )
   }
@@ -183,16 +194,17 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
 
 function Dias({ r, e }: { r: Respuestas; e: Cambio<Respuestas['entreno']> }) {
   const t = r.entreno
-  const p = proponerDias(t.diasPorSemana, t.dias)
+  const p = t.diasPorSemana ? proponerDias(t.diasPorSemana, t.dias) : null
   return (
     <div className="pila g20">
       <div className="fila entre envuelve"><span className="etq">Días por semana</span><Contador etiqueta="Días por semana" valor={t.diasPorSemana} min={1} max={7} cambiar={(v) => e({ diasPorSemana: v, sesionesComplicada: Math.min(v, t.sesionesComplicada) })} /></div>
       <SelectorDias etiqueta="Días que prefieres" dias={t.dias} cambiar={(d) => e({ dias: d })} />
-      {!p.coincide && (
+      {!p && t.dias.length > 0 && <Boton onClick={() => e({ diasPorSemana: t.dias.length })}>Entrenar {t.dias.length} {t.dias.length === 1 ? 'día' : 'días'}</Boton>}
+      {p && !p.coincide && (
         <div className="nota ambar pila"><p>Quieres {t.diasPorSemana} {t.diasPorSemana === 1 ? 'día' : 'días'} y has marcado {t.dias.length}. Te proponemos <strong>{listaDias(p.dias)}</strong>.</p>
           <div className="fila envuelve"><Boton chico onClick={() => e({ dias: p.dias })}>Usar estos días</Boton>{t.dias.length > 0 && <Boton chico onClick={() => e({ diasPorSemana: t.dias.length, sesionesComplicada: Math.min(t.dias.length, t.sesionesComplicada) })}>Entrenar {t.dias.length} {t.dias.length === 1 ? 'día' : 'días'}</Boton>}</div></div>
       )}
-      {p.coincide && p.alternativa && (
+      {p?.coincide && p.alternativa && (
         <div className="nota pila"><p>Son días seguidos. Con <strong>{listaDias(p.alternativa)}</strong> descansarías más entre sesiones. Tú decides.</p>
           <Boton chico style={{ justifySelf: 'start' }} onClick={() => e({ dias: p.alternativa! })}>Probar esos días</Boton></div>
       )}
@@ -233,7 +245,7 @@ function Restricciones({ r, n }: { r: Respuestas; n: Cambio<Respuestas['nutricio
   const hallados = busca.trim().length > 1 ? INGREDIENTES.filter((i) => norm(i.nombre).includes(norm(busca.trim())) && !x.evitar.includes(i.id)).slice(0, 8) : []
   return (
     <div className="pila g20">
-      <Opciones etiqueta="Restricciones" oculta valor={x.estado} opciones={[
+      <Opciones etiqueta="Restricciones" oculta valor={sinElegir(r, 'restricciones') ? null : x.estado} opciones={[
         { id: 'ninguna', nombre: 'Ninguna' }, { id: 'indicadas', nombre: 'Sí, quiero indicarlas' }, { id: 'pendiente', nombre: 'Prefiero revisarlo más tarde', efecto: 'Los platos quedarán marcados «Por verificar».' },
       ]} cambiar={(estado) => poner({ estado })} />
       {x.estado === 'indicadas' && (

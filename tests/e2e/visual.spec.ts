@@ -16,7 +16,7 @@ const PANTALLAS: [ruta: string, titulo: string | RegExp, propio: string | RegExp
   ['recetas', 'Recetas', recetaPorId['lentejas-verduras']!.nombre],
   ['receta/lentejas-verduras', recetaPorId['lentejas-verduras']!.nombre, 'Preparación'],
   ['progreso', 'Progreso', 'Visitas al gimnasio'],
-  ['ajustes', 'Jaime', 'Borrar todos mis datos'],
+  ['ajustes', 'Jaime', 'Borrar datos'],
   ['cuestionario?paso=evitar', 'Tu entreno', 'Pregunta 5 de 10'],
   ['cuestionario?paso=comidas', 'Tu menú', 'Pregunta 7 de 10'],
   ['cuestionario?paso=restricciones', 'Tu menú', 'Pregunta 8 de 10'],
@@ -57,11 +57,17 @@ test('Criterio 11: sin desbordes ni fallos de accesibilidad', async ({ page }, i
     await page.goto(`./#/${ruta}`)
     // El título y algo que solo tiene esa pantalla: una redirección o un error también tienen su propio h1.
     await expect(page.getByRole('heading', { level: 1 }), ruta).toHaveText(titulo)
+    if (ruta === 'recetas') {
+      await expect(page.locator('.baldosa')).toHaveCount(8)
+      await page.getByRole('button', { name: /^Ver las .* recetas/ }).click()
+      await expect(page.locator('.baldosa')).toHaveCount(Object.keys(recetaPorId).length)
+    }
     await expect(page.getByText(propio).filter({ visible: true }).first(), ruta).toBeVisible()
     expect(new URL(page.url()).hash, 'sin redirección').toBe(`#/${ruta}`)
     await revisar(ruta)
   }
   await page.goto('./#/ajustes')
+  await page.getByText('Borrar datos', { exact: true }).click()
   await page.getByRole('button', { name: 'Borrar todos mis datos' }).click()
   await expect(page.getByRole('dialog', { name: 'Borrar todos mis datos' })).toBeVisible()
   await revisar('borrar-datos')

@@ -24,4 +24,4 @@ export function Figura({ e }: { e: Ejercicio }) {
   )
 }
 
-export const MiniFigura = ({ id }: { id: string }) => <img className="mini-fig" src={rutaFigura(id, 2)} alt="" width={92} height={63} loading="lazy" />
+export const MiniFigura = ({ id }: { id: string }) => <img className="mini-fig" src={`${import.meta.env.BASE_URL}volumen/ej-${id}.png`} alt="" width={92} height={63} loading="lazy" />

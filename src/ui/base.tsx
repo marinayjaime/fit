@@ -59,7 +59,7 @@ export function Contador({ valor, min, max, paso = 1, cambiar, etiqueta, texto }
   return (
     <div className="paso-num" role="group" aria-label={etiqueta}>
       <button type="button" aria-label={`Menos: ${etiqueta}`} disabled={valor <= min} onClick={() => poner(valor - paso)}>−</button>
-      <output aria-live="polite">{texto ?? valor.toLocaleString('es-ES')}</output>
+      <output aria-live="polite">{valor < min ? '—' : texto ?? valor.toLocaleString('es-ES')}</output>
       <button type="button" aria-label={`Más: ${etiqueta}`} disabled={valor >= max} onClick={() => poner(valor + paso)}>+</button>
     </div>
   )
@@ -77,6 +77,12 @@ export function Segmento<T extends string>({ etiqueta, valor, opciones, cambiar 
   )
 }
 
+const dibujoOpcion: Record<string, string> = {
+  peso: 'ensalada', habito: 'ej-caminar-cinta', fuerza: 'fuerza', resistencia: 'ej-bici-estatica',
+  empiezo: 'ej-sentadilla-banco', retomando: 'ej-step-up', 'a-veces': 'ej-prensa-piernas', regular: 'ej-sentadilla-goblet',
+  diario: 'tostada', lotes: 'guiso', mixto: 'arroz',
+}
+
 export function Opciones<T extends string>({ etiqueta, valor, opciones, cambiar, oculta }: { etiqueta: string; valor: T | null; opciones: { id: T; nombre: string; efecto?: string }[]; cambiar: (v: T) => void; oculta?: boolean }) {
   const nombre = useId()
   return (
@@ -86,7 +92,8 @@ export function Opciones<T extends string>({ etiqueta, valor, opciones, cambiar,
         {opciones.map((o) => (
           <label key={o.id} className="opcion">
             <input type="radio" name={nombre} checked={valor === o.id} onChange={() => cambiar(o.id)} />
-            <span><strong>{o.nombre}</strong>{o.efecto && <span className="peq suave">{o.efecto}</span>}</span>
+            {dibujoOpcion[o.id] && <img className="opcion-3d" alt="" src={`${import.meta.env.BASE_URL}volumen/${dibujoOpcion[o.id]}.png`}/>}
+            <span><strong>{o.nombre}</strong>{o.efecto && (!dibujoOpcion[o.id] || valor === o.id) && <span className="peq suave">{o.efecto}</span>}</span>
           </label>
         ))}
       </div>

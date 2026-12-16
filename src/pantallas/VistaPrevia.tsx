@@ -1,3 +1,6 @@
+import type { FormularioFit } from '../ui/borrador.ts'
+import { AvisosPlatos, Criterios, SemanaPlatos } from '../ui/semana.tsx'
+import { Plato } from '../ui/plato.tsx'
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { COCINA } from '../contenido/cocina.ts'
@@ -22,7 +25,9 @@ const SEMANAS_MENU = 4
 export function VistaPrevia() {
   const { almacen, datos, yo } = useFit()
   const ir = useNavigate()
-  const r = datos.borrador?.respuestas ?? datos.confirmadas
+  const borrador: FormularioFit | undefined = datos.borrador?.respuestas
+  const pendiente = borrador?.entreno.sinElegir?.[0]
+  const r = pendiente ? null : borrador ?? datos.confirmadas
   const dia = hoy()
   const porDefecto = dia < datos.hogar.inicio ? datos.hogar.inicio : aplicarDesde(dia)
   const [desde, setDesde] = useState(porDefecto)
@@ -37,7 +42,7 @@ export function VistaPrevia() {
   const fallos = r ? validarRespuestas(r) : []
   const previa = useMemo(() => (r && !validarRespuestas(r).length ? previsualizarPlan(datos, yo.id, r, desde, new Set(mantener)) : null), [r, datos, yo.id, desde, mantener])
   const menu = useMemo(() => (r ? previsualizarMenu(datos, yo.id, r.nutricion, desde, SEMANAS_MENU) : null), [r, datos, yo.id, desde])
-  if (!r) return <Navigate to="/cuestionario" replace />
+  if (!r) return <Navigate to={pendiente ? `/cuestionario?paso=${pendiente}` : '/cuestionario'} replace />
   if (!previa || !menu) return <Navigate to={`/cuestionario?paso=${fallos[0]?.paso ?? 'objetivo'}`} replace />
 
   const { plan, fusion } = previa
@@ -68,30 +73,38 @@ export function VistaPrevia() {
 
   return (
     <>
-      <Cabecera titulo="Tu propuesta" sub="Revísala con calma. Nada se aplica hasta que la confirmes." volver="/cuestionario?paso=modalidad" />
-      <main className="contenido">
+      <Cabecera titulo="Tu propuesta" volver="/cuestionario?paso=modalidad" />
+      <main className="contenido propuesta">
         <section className="pila" aria-labelledby="t1">
           <h2 id="t1">Primera semana de entreno</h2>
-          <p className="suave">{semanaTexto(semana)}</p>
+          <div className="resumen-plan">
+            <div><strong>{primera.length} {primera.length === 1 ? 'sesión' : 'sesiones'}</strong>
+            <p>{semanaTexto(semana)}</p></div>
+            <img src={`${import.meta.env.BASE_URL}volumen/fuerza.png`} alt="" />
+          </div>
+          <details className="ficha"><summary>Cómo se adapta el plan</summary>
           <ul className="pila g6">{plan.explicaciones.map((x) => <li key={x}>{x}</li>)}</ul>
+          </details>
           {plan.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
           {primera.map((s) => <ResumenSesion key={s.id} s={s} />)}
           {!primera.length && <p className="nota">Esta semana no hay sesiones a partir de la fecha elegida.</p>}
           <p className="peq suave">Son cuatro semanas, del {formatear(desde, 'corto')} al {formatear(sumarDias(plan.semanas.at(-1)!.semana, 6), 'corto')}.</p>
         </section>
 
-        <section className="pila" aria-labelledby="t2">
-          <h2 id="t2">Si la semana se complica</h2>
+        <details className="ficha"><summary>Si la semana se complica</summary>
           {complicada.sesiones.length === 0 ? <p className="nota">Semana de descanso. La siguiente retomas el plan normal.</p> : complicada.sesiones.map((s) => <ResumenSesion key={s.id} s={s} corta />)}
-        </section>
+        </details>
 
         <section className="pila" aria-labelledby="t3">
           <h2 id="t3">Propuesta de comidas</h2>
-          <ul className="pila g6">{menu.criterios.map((x) => <li key={x}>{x}</li>)}</ul>
+          <SemanaPlatos menu={menu.menu} semana={semana} usuario={yo.id}/>
+          <AvisosPlatos menu={menu.menu} fechas={dias} usuario={yo.id}/>
+          <Criterios textos={menu.criterios}/>
           {menu.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
+          <details className="ficha"><summary>Ver platos y ajustar raciones</summary>
           <CargaCocina menu={menu.menu} semana={semana} yo={yo.id} />
           {dias.map((f) => (
-            <div key={f} className="dia-menu"><h3>{formatear(f, 'largo')}</h3>
+            <details key={f}><summary>{mayuscula(formatear(f, 'largo'))}</summary>
               {TIPOS_COMIDA.map((t) => {
                 const c = menu.menu.comidas.find((x) => x.fecha === f && x.tipo === t)
                 const a = c && menu.menu.asignaciones.find((x) => x.comida === c.id && x.para === yo.id)
@@ -100,7 +113,7 @@ export function VistaPrevia() {
                 const prep = menu.menu.preparaciones.find((p) => p.id === a.preparacion)
                 return (
                   <div key={t} className="pila g6" style={{ padding: '10px 0', borderBottom: '1px solid var(--linea)' }}>
-                    <div><span className="peq suave">{NOMBRE_TIPO[t]}</span><br /><strong>{a.come === 'fuera' ? 'Comes fuera' : receta?.nombre ?? 'Sin opción compatible'}</strong></div>
+                    <div className="resumen-plato">{receta && <Plato id={receta.id} />}<span className="peq suave">{NOMBRE_TIPO[t]}</span><br /><strong>{a.come === 'fuera' ? 'Comes fuera' : receta?.nombre ?? 'Sin opción compatible'}</strong></div>
                     {prep && prep.fecha !== f && <span className="peq">Aprovechas lo cocinado el {formatear(prep.fecha, 'medio')}.</span>}
                     {a.estado === 'por-verificar' && <span className="etiqueta ambar" style={{ justifySelf: 'start' }}>Por verificar: mira las etiquetas</span>}
                     {a.estado === 'revisar' && <span className="etiqueta roja" style={{ justifySelf: 'start' }}>Por revisar</span>}
@@ -108,16 +121,17 @@ export function VistaPrevia() {
                   </div>
                 )
               })}
-            </div>
+            </details>
           ))}
+          </details>
         </section>
 
         <section className="ficha pila" aria-labelledby="t4">
-          <h2 id="t4">Qué verá {otra?.nombre ?? 'tu hogar'}</h2>
-          <p>Al publicar el menú se comparten tus platos, raciones, sustituciones y los días que comes fuera. También tu tiempo de cocina, presupuesto y forma de cocinar, para poder acordarlos.</p>
-          <p><strong>No se comparten</strong> tus respuestas de entreno, tus notas ni el motivo de ninguna restricción.</p>
+          <h2 id="t4">Menú con {otra?.nombre ?? 'tu hogar'}</h2>
+          <details><summary>Datos compartidos</summary><p>Al publicar el menú se comparten tus platos, raciones, sustituciones y los días que comes fuera. También tu tiempo de cocina, presupuesto y forma de cocinar, para poder acordarlos.</p>
+          <p><strong>No se comparten</strong> tus respuestas de entreno, tus notas ni el motivo de ninguna restricción.</p></details>
           {evitados.length > 0 && <label className="opcion"><input type="checkbox" checked={compartir} onChange={(e) => setCompartir(e.target.checked)} /><span><strong>Compartir la lista de ingredientes que evito</strong><span className="peq suave">Solo los nombres, sin el motivo. Así las propuestas de {otra?.nombre ?? 'la otra persona'} también los evitan.</span></span></label>}
-          <p className="peq suave">El menú no cambia todavía: lo publicarás tú desde Menú. Hasta entonces, la compra sigue igual.</p>
+          <p className="peq suave">Publicarás el menú después. Hasta entonces, la compra sigue igual.</p>
         </section>
 
         <section className="pila" aria-labelledby="t5">
@@ -131,7 +145,7 @@ export function VistaPrevia() {
           {esCambio && <p className="peq suave">Se conservan tus registros, las sesiones empezadas y las que moviste a mano.</p>}
         </section>
 
-        <div className="pila g6">
+        <div className="pila g6 confirmar-plan">
           <Boton primario ancho disabled={enviando} aria-busy={enviando} onClick={() => void confirmar()}>{enviando ? 'Guardando…' : 'Confirmar mi plan'}</Boton>
           <Link to="/cuestionario?paso=objetivo" className="boton ancho">Cambiar respuestas</Link>
         </div>
@@ -145,8 +159,9 @@ function ResumenSesion({ s, corta }: { s: SesionGenerada; corta?: boolean }) {
   const v = s.contenido.habitual
   return (
     <details className="ficha" style={{ padding: '10px 14px' }}>
-      <summary style={{ gap: 12 }}><Letra clase={s.contenido.clase} mini /><span className="crece"><strong>{mayuscula(formatear(s.fecha, 'largo'))}</strong><br /><span className="peq suave">{NOMBRE_CLASE[s.contenido.clase]}: {s.contenido.titulo.toLowerCase()}. {v.minutos} min{!corta && `, o ${s.contenido.corta.minutos} con prisa`}</span></span></summary>
-      <ul className="pila g6" style={{ padding: '8px 0 4px 46px' }}>{v.principal.map((i) => <li key={i.clave}>{ejercicioPorId[i.ejercicioId]!.nombre} <span className="suave num">{dosisTexto(i, ejercicioPorId[i.ejercicioId]!)}</span></li>)}</ul>
+      <summary style={{ gap: 12 }}><Letra clase={s.contenido.clase} mini /><span className="crece"><strong>{mayuscula(formatear(s.fecha, 'largo'))}</strong><br /><span className="peq suave">{s.contenido.titulo} · {v.minutos} min</span></span></summary>
+      <p className="peq suave">{NOMBRE_CLASE[s.contenido.clase]}{!corta && ` · Con prisa, ${s.contenido.corta.minutos} min`}</p>
+      <ul className="pila g6">{v.principal.map((i) => <li className="fila" key={i.clave}><img width="66" alt="" src={`${import.meta.env.BASE_URL}volumen/ej-${i.ejercicioId}.png`} /><span>{ejercicioPorId[i.ejercicioId]!.nombre}<br /><span className="suave num">{dosisTexto(i, ejercicioPorId[i.ejercicioId]!)}</span></span></li>)}</ul>
     </details>
   )
 }

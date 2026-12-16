@@ -24,14 +24,14 @@ export function Marco({ children }: { children: ReactNode }) {
     document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
   }, [pathname])
   return (
-    <div className="app">
-      {ES_DEMO && <BarraDemo />}
+    <div className="app movil">
       <div aria-live="polite">
         {(!conexion || carga === 'copia') && <p className="aviso-red"><Icono n="red" t={20} />Sin conexión. Ves lo último guardado en este móvil.</p>}
         {normales > 0 && (!conexion || !sincronizando) && <p className="aviso-red"><Icono n="reloj" t={20} />Pendiente de sincronizar: {normales} {normales === 1 ? 'cambio guardado' : 'cambios guardados'} solo en este móvil.{conexion && <Boton chico onClick={() => void almacen.sincronizar()}>Sincronizar</Boton>}</p>}
         {fallidas > 0 && <p className="aviso-red"><Icono n="aviso" t={20} />{fallidas === 1 ? 'Un cambio no se ha podido guardar.' : `${fallidas} cambios no se han podido guardar.`} <Link to="/ajustes">Ver en Ajustes</Link></p>}
       </div>
       {children}
+      {ES_DEMO && <details className="panel-demo"><summary>Demo · Fecha de prueba</summary><BarraDemo /></details>}
       {datos.confirmadas && (
         <nav className="nav" aria-label="Principal"><ul>
           {PESTANAS.map((p) => {
@@ -59,7 +59,7 @@ export function useConexion(): boolean {
 }
 
 type Color = 'entreno' | 'menu' | 'progreso' | 'compra' | 'neutro'
-export function Cabecera({ titulo, sub, color = 'neutro', volver, children }: { titulo: string; sub?: ReactNode; color?: Color; volver?: string | true; children?: ReactNode }) {
+export function Cabecera({ titulo, destacado, sub, color = 'neutro', volver, children }: { titulo: string; destacado?: string; sub?: ReactNode; color?: Color; volver?: string | true; children?: ReactNode }) {
   const { yo } = useFit()
   const ir = useNavigate()
   useEffect(() => { document.title = `${titulo} · FIT` }, [titulo])
@@ -69,7 +69,7 @@ export function Cabecera({ titulo, sub, color = 'neutro', volver, children }: { 
         {volver ? <button type="button" className="volver" onClick={() => (volver === true ? (window.history.length > 1 ? ir(-1) : ir('/hoy')) : ir(volver))}><Icono n="izq" />Volver</button> : <span className="titular" style={{ fontWeight: 900, fontSize: '1.6rem' }}>FIT</span>}
         <Link to="/ajustes" className="avatar" aria-label={`Ajustes de ${yo.nombre}`}><span aria-hidden="true">{yo.nombre[0]}</span>Ajustes</Link>
       </div>
-      <h1 tabIndex={-1}>{titulo}</h1>
+      {destacado ? <div className="fecha-hoy"><h1 tabIndex={-1}>{titulo}</h1><strong>{destacado}</strong></div> : <h1 tabIndex={-1}>{titulo}</h1>}
       {sub && <p>{sub}</p>}
       {children}
     </div></header>
@@ -80,7 +80,7 @@ export function BarraDemo() {
   const [f, setF] = useState(fechaSimulada() ?? hoy())
   return (
     <div className="demo" role="note">
-      <strong>DEMO, datos ficticios</strong>
+      <strong>DEMO<span>, datos ficticios</span></strong>
       <input type="date" aria-label="Fecha simulada" value={f} style={{ width: 138 }} onChange={(e) => { if (!e.target.value) return; setF(e.target.value); simularFecha(e.target.value); location.reload() }} />
       {fechaSimulada() && <button type="button" onClick={() => { simularFecha(null); location.reload() }}>Hoy real</button>}
     </div>

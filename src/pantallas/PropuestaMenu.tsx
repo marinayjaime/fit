@@ -1,10 +1,12 @@
+import { AvisosPlatos, Criterios, SemanaPlatos } from '../ui/semana.tsx'
+import { Plato } from '../ui/plato.tsx'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { COCINA } from '../contenido/cocina.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { MODALIDADES, NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
-import { esFechaCivil, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
+import { diasDeSemana, esFechaCivil, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import * as M from '../dominio/menu.ts'
 import type { Modalidad, Presupuesto } from '../dominio/tipos.ts'
 import { Boton, Contador, Opciones } from '../ui/base.tsx'
@@ -52,27 +54,34 @@ export function PropuestaMenu() {
       <Cabecera titulo="Propuesta de menú" color="menu" volver="/menu" sub={semanas > 1 ? `${semanas} semanas desde el ${formatear(desde, 'largo')}` : `Semana del ${semanaTexto(lunesDe(desde))}`} />
       <main className="contenido" style={{ ['--carton' as string]: 'var(--c-menu)' }}>
         {hayDif && <Acuerdo key={JSON.stringify(datos.acuerdo)} mias={mias} suyas={suyas!} otra={otra!.nombre} dif={dif} />}
-        <ul className="pila g6">{entera.criterios.map((x) => <li key={x}>{x}</li>)}</ul>
+        <Criterios textos={entera.criterios}/>
         {entera.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
         {otra && !otraLista && (
           <label className="opcion"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} /><span><strong>Añadir una ración provisional para {otra.nombre}</strong><span className="peq suave">Aún no ha respondido. Se compraría también su parte y la confirmará al entrar.</span></span></label>
         )}
         {filas.length === 0 ? <p className="nota verde">El menú publicado ya coincide con tu propuesta.</p> : <p><strong>{filas.length - excluidas.length}</strong> {filas.length - excluidas.length === 1 ? 'comida cambiará' : 'comidas cambiarán'}. Desmarca las que quieras dejar como están.</p>}
-        {lunes.map((l, i) => (
-          <details key={l} className="pila" open={i === 0}><summary><h2 style={{ fontSize: '1.45rem' }}>{semanaTexto(l)}</h2></summary>
+        {lunes.map(l => (
+          <section key={l} className="pila ficha semana-propuesta">
+            <h2>{semanaTexto(l)}</h2>
+            <SemanaPlatos menu={final} semana={l} usuario={yo.id} />
+            <AvisosPlatos menu={entera.menu} fechas={diasDeSemana(l)} usuario={yo.id}/>
+            <details><summary>Elegir qué comidas cambiar</summary>
             <div className="pila"><CargaCocina menu={final} semana={l} />
               <div className="opciones">{filas.filter((c) => lunesDe(c.fecha) === l).map((c) => {
                 const antes = [yo, ...(otra ? [otra] : [])].map((p) => firma(datos.menu, c.id, p.id)).filter(Boolean)
-                const estado = entera.menu.asignaciones.find((a) => a.comida === c.id && a.para === yo.id)?.estado
-                return <label key={c.id} className="opcion"><input type="checkbox" checked={!excluidas.includes(c.id)} onChange={(e) => setExcluidas(e.target.checked ? excluidas.filter((x) => x !== c.id) : [...excluidas, c.id])} /><span><span className="peq suave">{mayuscula(formatear(c.fecha, 'medio'))}, {NOMBRE_TIPO[c.tipo].toLowerCase()}</span><br />
+                const asignacion = entera.menu.asignaciones.find(a => a.comida === c.id && a.para === yo.id)
+                const estado = asignacion?.estado
+                const plato = asignacion && M.recetaDe(entera.menu, asignacion, COCINA)
+                return <label key={c.id} className="opcion"><input type="checkbox" checked={!excluidas.includes(c.id)} onChange={(e) => setExcluidas(e.target.checked ? excluidas.filter((x) => x !== c.id) : [...excluidas, c.id])} /><span className="resumen-plato">{plato && <Plato id={plato.id}/>}<span className="peq suave">{mayuscula(formatear(c.fecha, 'medio'))}, {NOMBRE_TIPO[c.tipo].toLowerCase()}</span><br />
                   {[yo, ...(otra ? [otra] : [])].map((p) => { const t = firma(entera.menu, c.id, p.id); return t && <span key={p.id} style={{ display: 'block' }}><b>{p.nombre}:</b> {t}</span> })}
                   {antes.length > 0 && <span className="peq suave">Ahora: {[...new Set(antes)].join(' / ')}</span>}
                   {estado === 'por-verificar' && <span className="etiqueta ambar">Por verificar</span>}{estado === 'revisar' && <span className="etiqueta roja">Por revisar</span>}</span></label>
               })}</div></div>
-          </details>
+            </details>
+          </section>
         ))}
         <p className="nota">Al publicar, {otra?.nombre ?? 'tu hogar'} verá estos platos, raciones y cambios de ingrediente. Nunca el motivo.</p>
-        <Boton primario ancho disabled={ocupado || (hayDif && !datos.acuerdo)} aria-busy={ocupado} onClick={() => void publicar()}>{ocupado ? 'Publicando…' : 'Publicar en el menú'}</Boton>
+        <Boton className="publicar-menu" primario ancho disabled={ocupado || (hayDif && !datos.acuerdo)} aria-busy={ocupado} onClick={() => void publicar()}>{ocupado ? 'Publicando…' : 'Publicar en el menú'}</Boton>
         {hayDif && !datos.acuerdo && <p className="peq">Antes de publicar, acordad los criterios de cocina de arriba.</p>}
         {propuesta && <Boton texto onClick={() => void almacen.hacer((b) => b.actualizar('propuestas_menu', { estado: 'descartada' }, { id: propuesta.id }), ['propuesta'], 'Propuesta descartada.').then((ok) => { if (ok) void ir('/menu') })}>Descartar la propuesta</Boton>}
         <p className="peq suave">Propuesta hasta el {formatear(sumarDias(lunesDe(desde), semanas * 7 - 1), 'dia-mes')}. Comprobad etiquetas y trazas de los productos que compréis.</p>

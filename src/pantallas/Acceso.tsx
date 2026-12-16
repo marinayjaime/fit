@@ -4,7 +4,6 @@ import type { Slug } from '../dominio/tipos.ts'
 import { pendientesDe } from '../datos/cola.ts'
 import { ES_DEMO, NOMBRES } from '../datos/entorno.ts'
 import { useAcceso } from '../datos/sesion.tsx'
-import { Icono } from '../ui/base.tsx'
 import { BarraDemo } from '../ui/marco.tsx'
 
 export function Portada() {
@@ -17,15 +16,20 @@ export function Portada() {
     void ir(state?.destino ?? '/hoy')
   }
   return (
-    <>
+    <div className="movil bienvenida">
       {ES_DEMO && <BarraDemo />}
       <main className="portada">
-        <div className="pila g6"><h1 className="marca">FIT</h1><p className="peq">Entreno, menú y compra de casa.</p></div>
-        <div className="pila">
-          {(['marina', 'jaime'] as const).map((p) => <button key={p} type="button" className="entrar" onClick={() => abrir(p)}>Entrar con {NOMBRES[p]}<Icono n="der" t={30} /></button>)}
+        <h1 className="marca"><img src={`${import.meta.env.BASE_URL}volumen/fit.png`} width="900" height="650" alt="FIT" /></h1>
+        <div className="perfiles">
+          <h2>¿Quién entrena hoy?</h2>
+          {(['marina', 'jaime'] as const).map((p) => (
+            <button key={p} type="button" className="entrar" onClick={() => abrir(p)}>
+              Entrar con {NOMBRES[p]}
+            </button>
+          ))}
         </div>
         {(['marina', 'jaime'] as const).filter((p) => pendientesDe(p) > 0).map((p) => <p key={p} className="peq suave">{NOMBRES[p]} tiene cambios sin enviar en este móvil. Se enviarán cuando entre con conexión.</p>)}
       </main>
-    </>
+    </div>
   )
 }

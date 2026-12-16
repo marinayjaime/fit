@@ -5,7 +5,8 @@ import { TENTEMPIES } from '../contenido/tentempies.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
-import { diasDeSemana, festivo, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
+import { Plato } from '../ui/plato.tsx'
+import { LETRA_DIA, diasDeSemana, festivo, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import * as M from '../dominio/menu.ts'
 import type { Receta, TipoComida } from '../dominio/tipos.ts'
 import { formatearCantidad } from '../dominio/compra.ts'
@@ -26,29 +27,40 @@ export function PantallaMenu() {
   const conexion = useConexion()
   const m = datos.menu
   const fin = sumarDias(semana, 6)
+  const elegido = q.get('dia') ?? f
+  const d = diasDeSemana(semana).includes(elegido) ? elegido : semana
   const deSemana = m.comidas.filter((c) => c.fecha >= semana && c.fecha <= fin && m.asignaciones.some((a) => a.comida === c.id))
   const visibles = TIPOS_COMIDA.filter((t) => todas || deSemana.some((c) => c.tipo === t))
   const conf = M.conflictos(m, COCINA).filter((c) => deSemana.some((x) => x.id === c.comida))
+  const pendientes = deSemana.filter(c => c.fecha !== d && m.asignaciones.some(a => a.comida === c.id && a.estado === 'por-verificar'))
   const mias = new Set(m.asignaciones.filter((a) => a.para === yo.id).map((a) => a.id))
   const preps = m.preparaciones.filter((p) => p.fecha >= semana && p.fecha <= fin).sort((a, b) => a.fecha.localeCompare(b.fecha) || TIPOS_COMIDA.indexOf(a.tipo) - TIPOS_COMIDA.indexOf(b.tipo))
   const lotes = preps.filter((p) => m.asignaciones.some((a) => a.preparacion === p.id && m.comidas.find((c) => c.id === a.comida)?.fecha !== p.fecha) || p.raciones !== M.consumo(m, p.id))
   return (
     <>
-      <Cabecera titulo="Menú" color="menu"><Link to={`/compra?semana=${semana}`} className="boton ancho" style={{ marginTop: 12 }}><Icono n="compra" />Ver lista de la compra</Link></Cabecera>
-      <main className="contenido" style={{ ['--carton' as string]: 'var(--c-menu)' }}>
+      <Cabecera titulo="Menú" color="menu" />
+      <main className="contenido cocina-dia" style={{ ['--carton' as string]: 'var(--c-menu)' }}>
         {datos.propuesta && <div className="nota verde pila"><p><strong>Tienes una propuesta sin publicar.</strong> La compra no cambia hasta que la aceptes.</p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Revisar propuesta</Link></div>}
         <NavSemana texto={semanaTexto(semana)} antes={() => ir(sumarDias(semana, -7))} despues={() => ir(sumarDias(semana, 7))} />
         {!conexion && <p className="nota ambar">Para cambiar el menú hace falta conexión.</p>}
-        {conf.filter((c) => c.tipo !== 'revisar' || mias.has(c.asignacion ?? '')).length > 0 && <div className="nota roja"><p className="etq">Hay algo que ajustar</p><ul>{[...new Set(conf.filter((c) => c.tipo !== 'revisar' || mias.has(c.asignacion ?? '')).map((c) => { const x = m.comidas.find((y) => y.id === c.comida)!; return `${mayuscula(formatear(x.fecha, 'medio'))}, ${NOMBRE_TIPO[x.tipo].toLowerCase()}: ${c.texto}` }))].slice(0, 5).map((t) => <li key={t}>{t}</li>)}</ul></div>}
+        {conf.filter((c) => c.tipo !== 'revisar' || mias.has(c.asignacion ?? '')).length > 0 && <div className="nota roja"><p className="etq">Hay algo que ajustar</p><ul>{[...new Set(conf.filter((c) => c.tipo !== 'revisar' || mias.has(c.asignacion ?? '')).map((c) => { const x = m.comidas.find((y) => y.id === c.comida)!; return `${mayuscula(formatear(x.fecha, 'medio'))}, ${NOMBRE_TIPO[x.tipo].toLowerCase()}: ${c.texto}` }))].map((t) => <li key={t}>{t}</li>)}</ul></div>}
         {deSemana.length === 0 ? (
           <Vacio titulo="Semana sin menú"><p>Parte de vuestras respuestas o copia una semana anterior.</p><div className="pila g6"><Link className="boton primario" to={`/menu/propuesta?semana=${semana}`}>Proponer esta semana</Link><Boton onClick={() => setDuplicar(true)}>Copiar otra semana</Boton></div></Vacio>
-        ) : diasDeSemana(semana).map((d) => (
+        ) : <>
+          <div className="dias-menu" role="group" aria-label="Día del menú">
+            {diasDeSemana(semana).map((dia,k) => <button key={dia} type="button" aria-label={formatear(dia,'largo')} aria-pressed={dia === d} aria-current={dia === f ? 'date' : undefined} onClick={() => setQ({ semana, dia }, { replace: true })}>
+              {LETRA_DIA[k]}<b>{Number(dia.slice(-2))}</b>
+            </button>)}
+          </div>
+          {pendientes.length > 0 && <p className="nota ambar">Por verificar · {[...new Set(pendientes.map(c => formatear(c.fecha, 'medio')))].join(', ')}</p>}
           <section key={d} className="dia-menu" aria-label={formatear(d, 'largo')}>
-            <div className="fila entre envuelve"><h3>{formatear(d, 'largo')}</h3>{festivo(d) ? <span className="etiqueta">{festivo(d)}</span> : d === f && <span className="etiqueta verde">Hoy</span>}</div>
+            {festivo(d) && <span className="etiqueta">{festivo(d)}</span>}
             {visibles.map((t) => <FilaComida key={t} fecha={d} tipo={t} abrir={() => setAbierta({ fecha: d, tipo: t })} />)}
           </section>
-        ))}
+        </>}
+        <Link to={`/compra?semana=${semana}`} className="boton primario ancho"><Icono n="compra" />Ver lista de la compra</Link>
         {deSemana.length > 0 && visibles.length < 3 && <Boton onClick={() => setTodas(true)}>Añadir {TIPOS_COMIDA.filter((t) => !visibles.includes(t)).map((t) => `${NOMBRE_TIPO[t].toLowerCase()}s`).join(' y ')}</Boton>}
+        <details className="ficha"><summary>Organizar semana y recetas</summary><div className="pila">
         {lotes.length > 0 && (
           <section className="pila" aria-labelledby="lotes"><h2 id="lotes">Se cocina de más</h2>
             {lotes.map((p) => {
@@ -66,6 +78,7 @@ export function PantallaMenu() {
         <Link className="boton" to="/recetas"><Icono n="estrella" />Recetas y favoritas</Link>
         <details className="ficha"><summary>Ideas de tentempié</summary><p className="peq suave">Opcionales, para una persona. No entran en la compra automática.</p><ul className="pila">{TENTEMPIES.map((t) => <li key={t.id}><strong>{t.nombre}</strong><br /><span className="peq suave">{t.ingredientes.map((l) => { const i = COCINA.ingredientes[l.ingrediente]!; return `${i.nombre} (${formatearCantidad(l.cantidad, i.unidad)})` }).join(', ')}</span></li>)}</ul></details>
         <p className="peq suave">Base mediterránea con las recomendaciones de AESAN: más verdura, fruta y legumbre. Las cantidades son de cocina, no una pauta individual.</p>
+      </div></details>
       </main>
       {abierta && <HojaComida key={`${abierta.fecha}${abierta.tipo}`} {...abierta} cerrar={() => setAbierta(null)} />}
       {duplicar && <Duplicar semana={semana} cerrar={() => setDuplicar(false)} />}
@@ -90,10 +103,15 @@ function FilaComida({ fecha, tipo, abrir }: { fecha: string; tipo: TipoComida; a
     grupos.set(texto, g)
   }
   return (
-    <button type="button" className="plato" onClick={abrir}>
-      <span>{NOMBRE_TIPO[tipo]}</span>
-      <span className="que">{grupos.size === 0 ? <span className="suave">Añadir</span> : [...grupos.values()].map((g) => (
-        <span key={g.texto}><b>{g.texto}</b><br /><span className="peq suave">{g.quienes.join(' y ')}{g.sobras && ', de lo ya cocinado'}</span> {g.a.filter((a, i, xs) => xs.findIndex((y) => y.estado === a.estado) === i).map((a) => <EtiquetaAsignacion key={a.id} a={a} />)}</span>))}</span>
+    <button type="button" className="plato-dia" onClick={abrir}>
+      <span className="rotulo">{NOMBRE_TIPO[tipo]}</span>
+      <span className="que">{grupos.size === 0 ? <span className="suave">Añadir</span> : [...grupos.values()].map((g) => {
+        const receta = m.preparaciones.find((p) => p.id === g.a[0]?.preparacion)?.receta
+        const minutos = receta && COCINA.recetas[receta]?.minutosTotales
+        return <span className="racion" key={g.texto}>
+          {receta && <Plato id={receta}/>}
+          <span><b>{g.texto}</b><br /><span className="peq suave">{g.quienes.join(' y ')}{g.sobras ? ', de lo ya cocinado' : minutos ? ` · ${minutos} min` : ''}</span> {g.a.filter((a, i, xs) => xs.findIndex((y) => y.estado === a.estado) === i).map((a) => <EtiquetaAsignacion key={a.id} a={a} />)}</span></span>
+      })}</span>
       <Icono n="der" t={18} />
     </button>
   )

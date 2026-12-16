@@ -95,7 +95,7 @@ function Formulario() {
         <h2 ref={cab} tabIndex={-1}>{p.titulo}</h2>
         <Pregunta paso={paso} r={r} e={e} n={n} />
         {errores.length > 0 && <div className="nota roja" role="alert">{errores.map((x) => <p key={x}>{x}</p>)}</div>}
-        <div className="fila avanzar">
+        <div className={`fila avanzar${paso === 'evitar' || paso === 'comidas' ? ' fija' : ''}`}>
           {i > 0 && <Boton aria-label="Anterior" onClick={() => void mover(i - 1)}><Icono n="izq" /></Boton>}
           <Boton primario className="crece" disabled={guardando && i === PASOS.length - 1} onClick={() => void mover(i + 1)}>{i === PASOS.length - 1 ? 'Ver mi propuesta' : 'Siguiente'}</Boton>
         </div>

@@ -2,20 +2,21 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { ejercicioPorId } from '../../src/contenido/ejercicios.ts'
 import { recetaPorId } from '../../src/contenido/recetas.ts'
-import { abrir, cambiarPersona, cambiarFecha, preparar, publicarMenu, sinDesborde } from './ayudas.ts'
+import { abrir, cambiarPersona, cambiarFecha, preparar, abrirMenu, sinDesborde } from './ayudas.ts'
 
 /** Ruta, título de la pantalla y un texto que solo aparece en ella. */
 const PANTALLAS: [ruta: string, titulo: string | RegExp, propio: string | RegExp][] = [
   ['hoy', 'Lunes, 21 de diciembre', /de 3 sesiones/],
-  ['entreno', 'Entreno', 'Diciembre de 2026'],
-  ['entreno?vista=historial', 'Entreno', /2 series/],
+  ['entreno', 'Entreno', '21-27 de diciembre'],
+  ['entreno?vista=mes', 'Entreno', 'Diciembre de 2026'],
   ['entreno?vista=catalogo', 'Entreno', ejercicioPorId['prensa-piernas']!.nombre],
   ['ejercicio/prensa-piernas', ejercicioPorId['prensa-piernas']!.nombre, /Errores/],
   ['menu', 'Menú', 'Ver lista de la compra'],
   ['compra', 'Compra', /Faltan \d+ de \d+/],
   ['recetas', 'Recetas', recetaPorId['guiso-pollo-patata']!.nombre],
   ['receta/guiso-pollo-patata', recetaPorId['guiso-pollo-patata']!.nombre, 'Preparación'],
-  ['progreso', 'Progreso', 'Visitas al gimnasio'],
+  ['menu?semana=2026-12-21&dia=2026-12-22&comida=cena', 'Menú', 'Elegir otra receta'],
+  ['progreso', 'Progreso', /2 series/],
   ['ajustes', 'Jaime', 'Borrar datos'],
   ['cuestionario?paso=peso', 'Tu entreno', 'Pregunta 2 de 11'],
   ['cuestionario?paso=evitar', 'Tu entreno', 'Pregunta 6 de 11'],
@@ -23,7 +24,7 @@ const PANTALLAS: [ruta: string, titulo: string | RegExp, propio: string | RegExp
   ['cuestionario?paso=restricciones', 'Tu menú', 'Pregunta 9 de 11'],
   ['cuestionario?paso=cocina', 'Tu menú', 'Pregunta 10 de 11'],
   ['vista-previa', 'Tu propuesta', 'Confirmar mi plan'],
-  ['menu/propuesta?semana=2027-01-25', 'Propuesta de menú', 'Publicar en el menú'],
+  ['menu/propuesta?semana=2027-01-25', 'Menú propuesto', 'Usar este menú'],
 ]
 
 test('Criterio 11: sin desbordes ni fallos de accesibilidad', async ({ page }, info) => {
@@ -38,7 +39,7 @@ test('Criterio 11: sin desbordes ni fallos de accesibilidad', async ({ page }, i
   await abrir(page, '2026-12-16')
   await revisar('portada')
   await preparar(page, 'jaime')
-  await publicarMenu(page)
+  await abrirMenu(page)
   await cambiarFecha(page, '2026-12-21')
   await page.goto('./#/hoy')
   await page.getByRole('link', { name: 'Empezar entrenamiento' }).click()

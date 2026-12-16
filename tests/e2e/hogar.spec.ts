@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { abrir, abrirPasillos, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, publicarMenu, responder } from './ayudas.ts'
+import { abrir, abrirPasillos, cambiarFecha, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
 
 const articulo = (page: Page, nombre: RegExp) => page.getByRole('checkbox', { name: nombre })
 const cantidad = async (page: Page, nombre: RegExp) => Number.parseFloat((await articulo(page, nombre).first().locator('.num').innerText()).replace(',', '.'))
@@ -8,33 +8,31 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
   test('borrador sin efecto, comer fuera, raciones distintas, sustitución y estados de compra', async ({ page }) => {
     await abrir(page, '2026-12-16')
     await preparar(page, 'marina')
-    // La propuesta sin publicar no alimenta la compra.
-    await page.goto('./#/compra')
-    await expect(page.getByText('No hay nada en la lista')).toBeVisible()
-    await publicarMenu(page)
+    // Una sola confirmación deja hechos el menú y la compra.
+    await expect(page.getByText('Todo listo: entreno, menú y compra.')).toBeVisible()
+    await page.getByRole('link', { name: /^Ver lista de la compra/ }).click()
+    await expect(page.getByText(/Faltan \d+ de \d+/)).toBeVisible()
     await cambiarPersona(page, 'jaime')
     await responder(page, JAIME_FICTICIO)
+    // Preferencias distintas: se parte de un punto medio, a la vista y editable.
+    const pacto = page.getByRole('region', { name: 'Punto medio con Marina' })
+    await pacto.getByRole('button', { name: 'Cambiar' }).click()
+    await pacto.getByRole('button', { name: 'Usar estos criterios' }).click()
     await confirmar(page)
-    // Preferencias distintas: hay que acordarlas antes de publicar.
-    await page.goto('./#/menu/propuesta')
-    await expect(page.getByRole('heading', { name: 'Poneos de acuerdo' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Publicar en el menú' })).toBeDisabled()
-    await page.getByRole('button', { name: 'Usar estos criterios' }).click()
-    await page.getByRole('button', { name: 'Publicar en el menú' }).click()
-    await expect(page).toHaveURL(/#\/menu\?semana=/)
+    await abrirMenu(page)
 
     // Martes: Marina come fuera y Jaime en casa.
     await page.getByRole('button', { name: 'martes, 22 de diciembre' }).click()
     const martes = page.getByRole('region', { name: 'martes, 22 de diciembre' })
-    await expect(martes.getByRole('button', { name: /^Comida/ })).toContainText('Come fuera')
-    await martes.getByRole('button', { name: /^Comida/ }).click()
+    await expect(martes.getByRole('article', { name: 'Comida' })).toContainText('Come fuera')
+    await martes.getByRole('button', { name: 'Cambiar comida' }).click()
     const hoja = page.getByRole('dialog')
     await expect(hoja.getByRole('region', { name: 'Marina' }).getByRole('radio', { name: 'Fuera' })).toBeChecked()
     await expect(hoja.getByRole('region', { name: 'Jaime' }).getByRole('radio', { name: 'En casa' })).toBeChecked()
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
 
     // Cambiar ese plato para los dos no devuelve a casa a quien come fuera ni añade su ración.
-    await martes.getByRole('button', { name: /^Comida/ }).click()
+    await martes.getByRole('button', { name: 'Cambiar comida' }).click()
     await hoja.getByRole('button', { name: 'Elegir otra receta' }).click()
     await expect(hoja.getByText(/Marina come fuera: sigue así/)).toBeVisible()
     await hoja.getByLabel('Buscar').fill('guiso de pollo')
@@ -47,7 +45,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     // Lunes: mismo plato con pollo para ambos, raciones distintas y una sustitución de Jaime.
     await page.getByRole('button', { name: 'lunes, 21 de diciembre' }).click()
     const lunes = page.getByRole('region', { name: 'lunes, 21 de diciembre' })
-    await lunes.getByRole('button', { name: /^Comida/ }).click()
+    await lunes.getByRole('button', { name: 'Cambiar comida' }).click()
     await hoja.getByRole('button', { name: 'Elegir otra receta' }).click()
     await hoja.getByLabel('Buscar').fill('guiso de pollo')
     await hoja.locator('.enlace-fila').first().click()
@@ -76,7 +74,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await articulo(page, /Papel de cocina/).click()
     await expect(articulo(page, /Papel de cocina/)).toHaveAttribute('aria-checked', 'true')
     await page.goto('./#/menu')
-    await page.getByRole('region', { name: 'lunes, 21 de diciembre' }).getByRole('button', { name: /^Comida/ }).click()
+    await page.getByRole('region', { name: 'lunes, 21 de diciembre' }).getByRole('button', { name: 'Cambiar comida' }).click()
     await hoja.getByRole('region', { name: 'Marina' }).getByRole('button', { name: 'Más: Raciones de Marina' }).click()
     await expect(hoja.getByRole('region', { name: 'Marina' }).locator('output')).toHaveText('1,5')
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
@@ -90,9 +88,9 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
   test('una sustitución cambia la compra de esa ración', async ({ page }) => {
     await abrir(page, '2026-12-16')
     await preparar(page, 'jaime')
-    await publicarMenu(page)
+    await abrirMenu(page)
     const lunes = page.getByRole('region', { name: 'lunes, 21 de diciembre' })
-    await lunes.getByRole('button', { name: /^Cena/ }).click()
+    await lunes.getByRole('button', { name: 'Cambiar cena' }).click()
     const hoja = page.getByRole('dialog')
     await hoja.getByRole('button', { name: 'Elegir otra receta' }).click()
     await poner(hoja.getByRole('radio', { name: 'Solo para mí' }))
@@ -115,10 +113,29 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
   })
 })
 
+test('de un plato a su receta, de ahí a cambiarlo, y de la compra a la receta', async ({ page }) => {
+  await abrir(page, '2026-12-16')
+  await preparar(page, 'jaime')
+  await cambiarFecha(page, '2026-12-21')
+  await page.goto('./#/hoy')
+  await page.locator('.comidas-hoy').getByRole('link', { name: /Guiso de pollo/ }).click()
+  await expect(page.getByText('Comida, lun, 21 dic')).toBeVisible()
+  await page.getByRole('link', { name: 'Cambiar plato' }).click()
+  await expect(page.getByRole('dialog', { name: 'Comida, lun, 21 dic' })).toBeVisible()
+  await page.getByRole('button', { name: 'Elegir otra receta' }).click()
+  await page.getByRole('dialog').locator('.enlace-fila').first().click()
+  await expect(page.getByText('Receta cambiada.')).toBeVisible()
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Compra' }).click()
+  await page.getByRole('button', { name: /^Opciones de/ }).first().click()
+  await page.getByRole('dialog').getByRole('link').first().click()
+  await expect(page.getByRole('heading', { name: 'Ingredientes' })).toBeVisible()
+})
+
 test('Criterio 9: lo personal de Marina no sale en el perfil de Jaime ni en lo compartido', async ({ page }) => {
   await abrir(page, '2026-12-16')
   await preparar(page, 'marina')
-  await publicarMenu(page)
+  await abrirMenu(page)
   await cambiarPersona(page, 'jaime')
   await expect(page.getByText('Pregunta 1 de 11')).toBeVisible()
   // Lo que recibe el perfil de Jaime y las tablas de casa.
@@ -133,13 +150,13 @@ test('se puede descartar la propuesta, copiar una semana y guardar favoritas', a
   await entrar(page, 'marina')
   await responder(page, MARINA_FICTICIA)
   await confirmar(page)
-  await publicarMenu(page)
-  await page.getByText('Organizar semana y recetas').click()
+  await abrirMenu(page)
+  await page.getByText('Organizar la semana').click()
   await page.getByRole('button', { name: 'Copiar una semana' }).click()
   await page.getByRole('button', { name: 'Copiar semana' }).click()
   await expect(page.getByText('Semana copiada.')).toBeVisible()
   await page.goto('./#/menu?semana=2027-01-18')
-  await expect(page.getByRole('region', { name: 'lunes, 18 de enero' }).getByRole('button', { name: /^Comida/ })).not.toContainText('Añadir')
+  await expect(page.getByRole('region', { name: 'lunes, 18 de enero' }).getByRole('article', { name: 'Comida' }).getByRole('link')).toBeVisible()
   await page.goto('./#/recetas')
   await page.locator('main .enlace-fila').first().click()
   await page.getByRole('button', { name: 'Guardar en favoritas' }).click()
@@ -149,13 +166,13 @@ test('se puede descartar la propuesta, copiar una semana y guardar favoritas', a
 test('vista semanal, pasos de cocina y artículos cubiertos en la demo móvil', async ({ page }) => {
   await abrir(page, '2026-12-21')
   await preparar(page, 'jaime')
-  await page.goto('./#/menu/propuesta')
+  await page.goto('./#/menu/propuesta?semana=2027-01-18')
   const semana = page.getByRole('group', { name: 'Comidas de la semana' }).first()
   await semana.getByRole('button', { name: 'Cena' }).click()
   await expect(semana.getByRole('button', { name: 'Cena' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByText('Elegir qué comidas cambiar').first().click()
   await expect(page.locator('.semana-propuesta').first().getByRole('checkbox').first()).toBeChecked()
-  await publicarMenu(page)
+  await abrirMenu(page)
   await page.goto('./#/compra')
   await abrirPasillos(page)
   const articulo = page.locator('.marcar').first()

@@ -106,10 +106,10 @@ export async function preparar(page: Page, quien: Perfil): Promise<void> {
   await responder(page, RESPUESTAS[quien])
   await confirmar(page)
 }
-export async function publicarMenu(page: Page): Promise<void> {
-  await page.goto('./#/menu/propuesta')
-  await page.getByRole('button', { name: 'Publicar en el menú' }).click()
-  await expect(page).toHaveURL(/#\/menu\?semana=/)
+/** Confirmar el plan ya deja puesto el menú: solo hay que abrirlo. */
+export async function abrirMenu(page: Page): Promise<void> {
+  await page.goto('./#/menu')
+  await expect(page.getByRole('article', { name: 'Comida' })).toBeVisible()
 }
 /** Ningún elemento puede ensanchar la página. */
 export async function sinDesborde(page: Page): Promise<void> {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { abrir, abrirPasillos, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, publicarMenu, responder } from './ayudas.ts'
+import { abrir, abrirPasillos, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
 
 test.describe('Criterio 1: acceso', () => {
   test('dos botones, sin correo ni contraseña, y cada cual ve lo suyo', async ({ page }) => {
@@ -32,7 +32,7 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   test.setTimeout(120_000)
   await abrir(page, '2026-12-16')
   await preparar(page, 'jaime')
-  await publicarMenu(page)
+  await abrirMenu(page)
   await cambiarPersona(page, 'marina')
   await responder(page, MARINA_FICTICIA)
   await confirmar(page)
@@ -130,7 +130,7 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await expect(page.getByText('0 de 2 sesiones')).toBeVisible()
     // Antes del inicio se prepara, pero no se registra.
     await expect(page.getByRole('button', { name: 'Marcar asistencia' })).toHaveCount(0)
-    await page.getByRole('link', { name: 'Ver la ficha' }).click()
+    await page.getByRole('link', { name: 'Ver los ejercicios' }).click()
     await expect(page.getByText(/Podrás registrarla a partir del/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Empezar entrenamiento' })).toHaveCount(0)
   })
@@ -146,6 +146,7 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await expect(page.getByText('1 de 2 sesiones')).toBeVisible()
     await page.goto('./#/cuestionario?paso=objetivo')
     await responder(page, { ...MARINA_FICTICIA, entreno: { ...MARINA_FICTICIA.entreno, diasPorSemana: 3, dias: [0, 2, 4] } })
+    await expect(page.getByText('Tu menú y la compra se quedan como están.')).toBeVisible()
     await confirmar(page)
     await expect(page.getByText('1 de 2 sesiones'), 'la semana en curso no cambia').toBeVisible()
     await page.goto('./#/entreno')

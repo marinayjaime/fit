@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { GoogleFalso } from '../datos/google-falso.ts'
-import { abrirPasillos, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, publicarMenu, responder, type Perfil } from './ayudas.ts'
+import { abrirPasillos, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, abrirMenu, responder, type Perfil } from './ayudas.ts'
 
 /** Compilación de producción contra el google-apps-script.gs real, con una hoja de cálculo simulada. */
 interface Enviado { persona: string; tipo: string; nombre?: string }
@@ -9,6 +9,7 @@ class Red {
   readonly enviado: Enviado[] = []
   estado: 'bien' | 'cortada' | 'error-de-google' = 'bien'
   esperaMs = 0
+  sinMenu = false
   fallos = 0
   async conectar(c: BrowserContext): Promise<void> {
     await c.route('https://script.google.com/**', async (r) => {
@@ -17,6 +18,7 @@ class Red {
       if (this.estado === 'error-de-google') return r.fulfill({ status: 200, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>Se ha producido un error</html>' })
       const cuerpo = r.request().postData()!
       const { persona, peticion } = JSON.parse(cuerpo) as { persona: string; peticion: { tipo: string; nombre?: string } }
+      if (this.sinMenu && peticion.nombre === 'aplicar_menu') return r.fulfill({ status: 200, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>Se ha producido un error</html>' })
       this.enviado.push({ persona, tipo: peticion.tipo, ...(peticion.nombre ? { nombre: peticion.nombre } : {}) })
       const texto = this.google.post(cuerpo)
       if (this.esperaMs) await new Promise((s) => setTimeout(s, this.esperaMs))
@@ -33,8 +35,8 @@ async function movil(c: BrowserContext, red: Red, instante: string): Promise<Pag
 }
 const entrar = async (p: Page, quien: Perfil) => { await p.goto('./'); await p.getByRole('button', { name: `Entrar con ${NOMBRE[quien]}` }).click() }
 const visitaLibre = async (page: Page, dia: string) => {
-  await page.getByRole('table').first().getByRole('button', { name: new RegExp(`${dia}:`, 'i') }).click()
-  await page.getByRole('button', { name: 'Añadir visita libre' }).click()
+  await page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${dia}:`, 'i') }).click()
+  await page.getByRole('button', { name: 'Apuntar un entreno' }).click()
   await page.getByRole('button', { name: 'Guardar visita' }).click()
 }
 const ANTES = '2026-12-16T10:00:00Z', DIA = '2026-12-22T11:00:00Z'
@@ -57,7 +59,7 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   await entrar(m, 'marina')
   await responder(m, MARINA_FICTICIA)
   await confirmar(m)
-  await publicarMenu(m)
+  await abrirMenu(m)
   await entrar(j, 'jaime')
   await expect(j.getByText('Pregunta 1 de 11'), 'cada persona empieza por sus preguntas').toBeVisible()
   await responder(j, JAIME_FICTICIO)
@@ -95,9 +97,27 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   const n = await movil(cn, red, DIA)
   await entrar(n, 'marina')
   await expect(n.getByText('1 de 2 sesiones')).toBeVisible()
-  await n.goto('./#/entreno?vista=historial')
-  await expect(n.locator('main li')).toHaveCount(1)
+  await n.goto('./#/progreso')
+  await expect(n.getByRole('region', { name: 'Entrenos hechos' }).locator('li')).toHaveCount(1)
   for (const c of [cm, cj, cn]) await c.close()
+})
+
+test('si al confirmar falla solo el menú, el plan queda hecho y el menú se guarda después', async ({ context }) => {
+  const red = new Red()
+  red.sinMenu = true
+  await red.conectar(context)
+  const p = await movil(context, red, ANTES)
+  await entrar(p, 'marina')
+  await responder(p, MARINA_FICTICIA)
+  await confirmar(p)
+  await expect(p.getByText('Falta guardar tu menú.')).toBeVisible()
+  await expect(p.getByText('Aún no hay nada en la lista')).toBeVisible()
+  red.sinMenu = false
+  await p.getByRole('link', { name: 'Ver el menú propuesto' }).click()
+  await p.getByRole('button', { name: 'Usar este menú' }).click()
+  await expect(p.getByRole('article', { name: 'Comida' })).toBeVisible()
+  await p.getByRole('link', { name: /^Ver lista de la compra/ }).click()
+  await expect(p.getByText(/Faltan \d+ de \d+/)).toBeVisible()
 })
 
 test.describe('con el plan de Marina hecho', () => {

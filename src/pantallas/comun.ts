@@ -1,7 +1,9 @@
 import { COCINA } from '../contenido/cocina.ts'
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { Datos, Entreno } from '../datos/almacen.ts'
-import { proponerMenu, type Menu, type PreferenciasCocina, type Propuesta } from '../dominio/menu.ts'
+import { listaCompra, necesidades, type LineaCompra } from '../dominio/compra.ts'
+import { TIPOS_COMIDA } from '../dominio/cuestionario.ts'
+import { acuerdoSugerido, divergencias, proponerMenu, type Menu, type PreferenciasCocina, type Propuesta } from '../dominio/menu.ts'
 import { fusionar, type Contexto, type Fusion } from '../dominio/planificacion.ts'
 import { generarPlan, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
 import { ajustarSemana } from '../dominio/semana.ts'
@@ -39,11 +41,27 @@ export function preferenciasDe(d: Datos, usuario: string, n: RespuestasNutricion
   return d.cocina.some((c) => c.usuario !== usuario) && d.acuerdo ? d.acuerdo : propias
 }
 
+/** Los criterios de cocina de casa: si las dos personas respondieron distinto, lo acordado o un punto medio. */
+export function acuerdoDe(d: Datos, usuario: string, n: RespuestasNutricion): { mias: PreferenciasCocina; suyas: PreferenciasCocina; valor: PreferenciasCocina } | null {
+  const mias = { minutos: n.minutosCocina, presupuesto: n.presupuesto, modalidad: n.modalidad }
+  const suyas = d.cocina.find((c) => c.usuario !== usuario)
+  if (!suyas) return null
+  const dif = divergencias(mias, suyas)
+  return dif.minutos || dif.presupuesto || dif.modalidad ? { mias, suyas, valor: d.acuerdo ?? acuerdoSugerido(mias, suyas) } : null
+}
+
 export function previsualizarMenu(d: Datos, usuario: string, n: RespuestasNutricion, desde: FechaCivil, semanas: number, provisional = false, actual: Menu = d.menu): Propuesta {
   return proponerMenu({
     hogar: d.hogar.id, usuario, otros: d.miembros.filter((m) => m.id !== usuario).map((m) => ({ id: m.id, evitar: d.cocina.find((c) => c.usuario === m.id)?.evitar ?? null })),
     desde, semanas: Array.from({ length: semanas }, (_, i) => sumarDias(lunesDe(desde), i * 7)), respuestas: n, preferencias: preferenciasDe(d, usuario, n), actual, cocina: COCINA, racionProvisional: provisional,
   })
+}
+
+/** La lista de una semana y lo que falta por coger. La usan Compra, Menú y Hoy, para que digan lo mismo. */
+export function compraDe(d: Datos, semana: FechaCivil): { lineas: LineaCompra[]; pendientes: LineaCompra[]; texto: string } {
+  const lineas = listaCompra(necesidades(d.menu, semana, d.tiposCompra[semana] ?? TIPOS_COMIDA, COCINA), d.articulos, semana)
+  const pendientes = lineas.filter((l) => l.estado === 'pendiente' || l.falta)
+  return { lineas, pendientes, texto: !lineas.length ? 'Aún no hay nada en la lista' : pendientes.length ? `Faltan ${pendientes.length} de ${lineas.length}` : 'Lo tenéis todo' }
 }
 
 export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {

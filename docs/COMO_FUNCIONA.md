@@ -1,6 +1,6 @@
 # Cómo cada respuesta cambia el plan
 
-La propuesta se calcula con reglas fijas, sin IA: las mismas respuestas, con el mismo contenido y la misma fecha, dan siempre el mismo resultado. Nada cambia en el plan activo hasta pulsar «Confirmar mi plan». Hay dos casos completos en [EJEMPLOS.md](EJEMPLOS.md).
+La propuesta se calcula con reglas fijas, sin IA: las mismas respuestas, con el mismo contenido y la misma fecha, dan siempre el mismo resultado. Nada cambia hasta pulsar «Confirmar mi plan». Entonces quedan hechos el entreno, el menú y la compra. Hay dos casos completos en [EJEMPLOS.md](EJEMPLOS.md).
 
 ## Entrenamiento
 
@@ -102,9 +102,9 @@ Entre las recetas compatibles y que caben en el tiempo, se ordena por: coste den
 
 ### Cuando las dos personas no coinciden
 
-Quien confirma primero publica su menú sin esperar. La segunda persona se suma a los mismos platos si son compatibles, con una sustitución si hace falta, o recibe otro plato.
+Quien confirma primero pone su menú sin esperar. Si quiere, cuenta ya con la ración de la otra persona. La segunda persona se suma a los mismos platos si son compatibles, con una sustitución si hace falta, o recibe otro plato.
 
-Para los criterios de cocina, la app propone un punto de acuerdo: el menor tiempo, el rango de presupuesto que encaja con ambos y «Combinar ambas». Se puede editar antes de aceptar.
+Para los criterios de cocina, la app propone un punto de acuerdo: el menor tiempo, el rango de presupuesto que encaja con ambos y «Combinar ambas». Se ve antes de confirmar y se puede cambiar.
 
 ## Cambiar de opinión más tarde
 
@@ -113,7 +113,8 @@ Al confirmar unas respuestas nuevas se conserva:
 - todo lo anterior a la fecha elegida;
 - las sesiones hechas, empezadas u omitidas;
 - las sesiones movidas a mano y las semanas ajustadas a mano;
-- el plan de la otra persona.
+- el plan de la otra persona;
+- el menú y la compra, si las respuestas de comidas son las mismas. Si cambian, se rehace el menú menos lo que se cambió a mano.
 
 Una sesión que no se hizo no se acumula para la semana siguiente. Confirmar dos veces lo mismo no duplica nada.
 
@@ -133,4 +134,4 @@ Una sesión que no se hizo no se acumula para la semana siguiente. Confirmar dos
 | Visitas al gimnasio | Veces que se ha ido, con sesión o libres |
 | Entrenos en casa | Asistencias marcadas en casa |
 
-Marcar asistencia y finalizar el entrenamiento son la misma visita. También lo son los reintentos y dos sesiones hechas el mismo día en el mismo sitio. Si de verdad se fue dos veces, se suma con «Añadir otra visita» o «Fui dos veces».
+Marcar asistencia y finalizar el entrenamiento son la misma visita. También lo son los reintentos y dos sesiones hechas el mismo día en el mismo sitio. Si de verdad se fue dos veces, se suma con «Apuntar otro entreno» o «Fui dos veces».

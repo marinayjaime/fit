@@ -4,7 +4,7 @@ import { COCINA } from '../contenido/cocina.ts'
 import { NOMBRE_SECCION } from '../contenido/ingredientes.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
-import { listaCompra, necesidades, ORDEN_SECCIONES, textoCompra, type LineaCompra } from '../dominio/compra.ts'
+import { ORDEN_SECCIONES, textoCompra, type LineaCompra } from '../dominio/compra.ts'
 import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
 import { lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { uuidNuevo } from '../dominio/ids.ts'
@@ -12,7 +12,7 @@ import { conflictos } from '../dominio/menu.ts'
 import type { Seccion } from '../dominio/tipos.ts'
 import { Boton, Campo, Chips, Hoja, Icono, NavSemana, Vacio } from '../ui/base.tsx'
 import { Cabecera, useConexion } from '../ui/marco.tsx'
-import { mayuscula, semanaTexto } from './comun.ts'
+import { compraDe, mayuscula, semanaTexto } from './comun.ts'
 
 export function Compra() {
   const { datos, almacen } = useFit()
@@ -26,8 +26,7 @@ export function Compra() {
   const [manual, setManual] = useState<string | null>(null)
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({})
   const [todo, setTodo] = useState(false)
-  const lineas = useMemo(() => listaCompra(necesidades(datos.menu, semana, tipos, COCINA), datos.articulos, semana), [datos.menu, datos.articulos, semana, tipos])
-  const pendientes = lineas.filter(l => l.estado === 'pendiente' || l.falta)
+  const { lineas, pendientes, texto: estado } = useMemo(() => compraDe(datos, semana), [datos, semana])
   const faltan = pendientes.length
   const avisos = conflictos(datos.menu, COCINA).filter((c) => c.tipo === 'falta-racion' && datos.menu.preparaciones.some((p) => p.id === c.preparacion && p.fecha >= semana && p.fecha <= sumarDias(semana, 6)))
   // Mientras se compra entre dos, la lista se pone al día sola.
@@ -59,14 +58,14 @@ export function Compra() {
   }
   return (
     <>
-      <Cabecera titulo="Compra" color="compra" volver={`/menu?semana=${semana}`} sub={lineas.length ? (faltan ? `Faltan ${faltan} de ${lineas.length}` : 'Lo tenéis todo') : undefined} />
+      <Cabecera titulo="Compra" color="compra" sub={lineas.length ? estado : undefined} />
       <main className="contenido" style={{ ['--carton' as string]: 'var(--c-compra)' }}>
         {lineas.length > 0 && <progress aria-label="Artículos cubiertos" value={cubiertos.length} max={lineas.length} />}
         <NavSemana texto={semanaTexto(semana)} antes={() => setQ({ semana: sumarDias(semana, -7) }, { replace: true })} despues={() => setQ({ semana: sumarDias(semana, 7) }, { replace: true })} />
         {!conexion && <p className="nota ambar">Puedes consultar la última lista guardada. Para marcar artículos hace falta conexión.</p>}
         <div className="fila envuelve acciones-compra"><Boton chico aria-label="Actualizar" onClick={() => void almacen.refrescar().then(() => almacen.avisar('Lista actualizada.', 'info'))} disabled={!conexion}><Icono n="refrescar" t={20} /></Boton><Boton chico onClick={() => void copiar()} disabled={!faltan}>Copiar lista</Boton><Boton chico primario onClick={() => setNuevo(true)} disabled={!conexion}>Añadir artículo</Boton></div>
         {avisos.map((a) => <p key={a.preparacion} className="nota roja">{a.texto} <Link to={`/menu?semana=${semana}`}>Ajustar en el menú</Link></p>)}
-        {lineas.length === 0 && <Vacio titulo="No hay nada en la lista"><p>{datos.propuesta ? 'Tu propuesta de menú todavía no está publicada. Al publicarla, aquí aparecerán las cantidades.' : 'La lista sale del menú publicado. También puedes añadir artículos sueltos.'}</p><Link className="boton primario" to={datos.propuesta ? '/menu/propuesta' : `/menu?semana=${semana}`}>{datos.propuesta ? 'Revisar propuesta' : 'Ir al menú'}</Link></Vacio>}
+        {lineas.length === 0 && <Vacio titulo="No hay nada en la lista"><p>{datos.propuesta ? 'Falta guardar tu menú. Al hacerlo, la lista se llena sola.' : 'La lista se llena sola con lo que pongáis en el menú de esta semana. También puedes añadir cosas sueltas.'}</p><Link className="boton primario" to={datos.propuesta ? '/menu/propuesta' : `/menu?semana=${semana}`}>{datos.propuesta ? 'Ver el menú propuesto' : 'Ir al menú'}</Link></Vacio>}
         {pasillos.map(({ id, nombre, lineas: xs }, k) => {
           const abierto = abiertos[id] ?? (todo || (k === 0 && id !== 'listos'))
           return <details key={id} aria-label={nombre} className="pasillo" open={abierto}>
@@ -83,7 +82,7 @@ export function Compra() {
       {detalle && (
         <Hoja titulo={mayuscula(detalle.nombre)} abierta cerrar={() => setDetalle(null)}>
           {detalle.cantidad && <p><strong className="num">{detalle.cantidad}</strong>{detalle.notaPeso && `. ${detalle.notaPeso}`}{detalle.envase && <><br /><span className="suave">Envase orientativo: {detalle.envase}</span></>}</p>}
-          {detalle.recetas.length > 0 && <p className="peq">Para: {detalle.recetas.join(', ')}.</p>}
+          {detalle.recetas.length > 0 && <div className="pila g6"><h3>Es para</h3><ul>{detalle.recetas.map((n) => { const r = Object.values(COCINA.recetas).find((x) => x.nombre === n); return <li key={n}>{r ? <Link className="enlace-fila" to={`/receta/${r.id}`}>{n}<Icono n="der" t={18} /></Link> : n}</li> })}</ul></div>}
           <div className="pila g6">
             <Boton primario={detalle.estado === 'pendiente' || !!detalle.falta} disabled={!conexion} onClick={() => { marcar(detalle, 'tenemos'); setDetalle(null) }}>Ya lo tenemos</Boton>
             <Boton disabled={!conexion} onClick={() => { marcar(detalle, 'carro'); setDetalle(null) }}>En el carro</Boton>

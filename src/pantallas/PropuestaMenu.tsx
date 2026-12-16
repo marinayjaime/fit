@@ -5,16 +5,16 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { COCINA } from '../contenido/cocina.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
-import { MODALIDADES, NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
+import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
 import { diasDeSemana, esFechaCivil, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import * as M from '../dominio/menu.ts'
-import type { Modalidad, Presupuesto } from '../dominio/tipos.ts'
-import { Boton, Contador, Opciones } from '../ui/base.tsx'
+import { Boton } from '../ui/base.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { mayuscula, previsualizarMenu, semanaTexto } from './comun.ts'
+import { Acuerdo } from './Acuerdo.tsx'
+import { acuerdoDe, mayuscula, previsualizarMenu, semanaTexto } from './comun.ts'
 import { CargaCocina } from './VistaPrevia.tsx'
 
-/** Compara la propuesta con lo publicado. Solo al aceptar cambia el menú del hogar y, con él, la compra. */
+/** Compara un menú nuevo con el que hay. Solo al aceptarlo cambian el menú de casa y la compra. */
 export function PropuestaMenu() {
   const { datos, yo, almacen } = useFit()
   const ir = useNavigate()
@@ -31,12 +31,12 @@ export function PropuestaMenu() {
   const [excluidas, setExcluidas] = useState<string[]>([])
   const [ocupado, setOcupado] = useState(false)
   const n = datos.confirmadas!.nutricion
-  const mias: M.PreferenciasCocina = { minutos: n.minutosCocina, presupuesto: n.presupuesto, modalidad: n.modalidad }
-  const suyas = datos.cocina.find((c) => c.usuario === otra?.id)
-  const dif = suyas ? M.divergencias(mias, suyas) : null
-  const hayDif = !!dif && (dif.minutos || dif.presupuesto || dif.modalidad)
+  const pacto = acuerdoDe(datos, yo.id, n)
+  const [elegido, setElegido] = useState<M.PreferenciasCocina | null>(null)
+  const acuerdo = pacto && (elegido ?? pacto.valor)
+  const conAcuerdo = useMemo(() => ({ ...datos, acuerdo: acuerdo ?? datos.acuerdo }), [datos, acuerdo])
 
-  const entera = useMemo(() => { const p = previsualizarMenu(datos, yo.id, n, desde, semanas, provisional); return { ...p, menu: M.conRaciones(p.menu, yo.id, propuesta?.contenido.raciones ?? {}) } }, [datos, yo.id, n, desde, semanas, provisional, propuesta])
+  const entera = useMemo(() => { const p = previsualizarMenu(conAcuerdo, yo.id, n, desde, semanas, provisional); return { ...p, menu: M.conRaciones(p.menu, yo.id, propuesta?.contenido.raciones ?? {}) } }, [conAcuerdo, yo.id, n, desde, semanas, provisional, propuesta])
   const final = useMemo(() => M.excluirDePropuesta(datos.menu, entera.menu, yo.id, new Set(excluidas)), [datos.menu, entera, yo.id, excluidas])
   if (!suelta && !propuesta) return <Navigate to="/menu" replace />
 
@@ -45,21 +45,21 @@ export function PropuestaMenu() {
   const lunes = [...new Set(filas.map((c) => lunesDe(c.fecha)))]
   const publicar = async () => {
     setOcupado(true)
-    const ok = await almacen.aplicarMenu(final, 'Menú publicado. La compra ya está al día.', propuesta?.id ?? null)
+    const ok = await almacen.guardarAcuerdo(acuerdo) && await almacen.aplicarMenu(final, 'Menú guardado. La compra ya está al día.', propuesta?.id ?? null)
     setOcupado(false)
     if (ok) void ir(`/menu?semana=${lunesDe(desde)}`, { replace: true })
   }
   return (
     <>
-      <Cabecera titulo="Propuesta de menú" color="menu" volver="/menu" sub={semanas > 1 ? `${semanas} semanas desde el ${formatear(desde, 'largo')}` : `Semana del ${semanaTexto(lunesDe(desde))}`} />
+      <Cabecera titulo="Menú propuesto" color="menu" volver="/menu" sub={semanas > 1 ? `${semanas} semanas desde el ${formatear(desde, 'largo')}` : `Semana del ${semanaTexto(lunesDe(desde))}`} />
       <main className="contenido" style={{ ['--carton' as string]: 'var(--c-menu)' }}>
-        {hayDif && <Acuerdo key={JSON.stringify(datos.acuerdo)} mias={mias} suyas={suyas!} otra={otra!.nombre} dif={dif} />}
+        {pacto && <Acuerdo {...pacto} valor={acuerdo!} otra={otra!.nombre} elegir={setElegido} />}
         <Criterios textos={entera.criterios}/>
         {entera.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
         {otra && !otraLista && (
-          <label className="opcion"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} /><span><strong>Añadir una ración provisional para {otra.nombre}</strong><span className="peq suave">Aún no ha respondido. Se compraría también su parte y la confirmará al entrar.</span></span></label>
+          <label className="opcion"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} /><span><strong>Contar también con {otra.nombre}</strong><span className="peq suave">Aún no ha respondido. Se compra también su parte.</span></span></label>
         )}
-        {filas.length === 0 ? <p className="nota verde">El menú publicado ya coincide con tu propuesta.</p> : <p><strong>{filas.length - excluidas.length}</strong> {filas.length - excluidas.length === 1 ? 'comida cambiará' : 'comidas cambiarán'}. Desmarca las que quieras dejar como están.</p>}
+        {filas.length === 0 ? <p className="nota verde">El menú ya es así: no hay nada que cambiar.</p> : <p><strong>{filas.length - excluidas.length}</strong> {filas.length - excluidas.length === 1 ? 'comida cambiará' : 'comidas cambiarán'}. Desmarca las que quieras dejar como están.</p>}
         {lunes.map(l => (
           <section key={l} className="pila ficha semana-propuesta">
             <h2>{semanaTexto(l)}</h2>
@@ -80,31 +80,11 @@ export function PropuestaMenu() {
             </details>
           </section>
         ))}
-        <p className="nota">Al publicar, {otra?.nombre ?? 'tu hogar'} verá estos platos, raciones y cambios de ingrediente. Nunca el motivo.</p>
-        <Boton className="publicar-menu" primario ancho disabled={ocupado || (hayDif && !datos.acuerdo)} aria-busy={ocupado} onClick={() => void publicar()}>{ocupado ? 'Publicando…' : 'Publicar en el menú'}</Boton>
-        {hayDif && !datos.acuerdo && <p className="peq">Antes de publicar, acordad los criterios de cocina de arriba.</p>}
-        {propuesta && <Boton texto onClick={() => void almacen.hacer((b) => b.actualizar('propuestas_menu', { estado: 'descartada' }, { id: propuesta.id }), ['propuesta'], 'Propuesta descartada.').then((ok) => { if (ok) void ir('/menu') })}>Descartar la propuesta</Boton>}
-        <p className="peq suave">Propuesta hasta el {formatear(sumarDias(lunesDe(desde), semanas * 7 - 1), 'dia-mes')}. Comprobad etiquetas y trazas de los productos que compréis.</p>
+        <p className="nota">Al guardarlo, {otra?.nombre ?? 'la otra persona'} verá estos platos, raciones y cambios de ingrediente. Nunca el motivo.</p>
+        <Boton className="publicar-menu" primario ancho disabled={ocupado} aria-busy={ocupado} onClick={() => void publicar()}>{ocupado ? 'Guardando…' : 'Usar este menú'}</Boton>
+        {propuesta && <Boton texto onClick={() => void almacen.hacer((b) => b.actualizar('propuestas_menu', { estado: 'descartada' }, { id: propuesta.id }), ['propuesta'], 'Menú propuesto descartado.').then((ok) => { if (ok) void ir('/menu') })}>Descartar este menú</Boton>}
+        <p className="peq suave">Hasta el {formatear(sumarDias(lunesDe(desde), semanas * 7 - 1), 'dia-mes')}. Comprobad etiquetas y trazas de los productos que compréis.</p>
       </main>
     </>
-  )
-}
-
-const presTexto = (p: Presupuesto) => (p.estado === 'rango' ? `${p.min}-${p.max} €` : 'Por decidir')
-
-function Acuerdo({ mias, suyas, otra, dif }: { mias: M.PreferenciasCocina; suyas: M.PreferenciasCocina; otra: string; dif: M.Divergencia }) {
-  const { datos, almacen } = useFit()
-  const [x, setX] = useState<M.PreferenciasCocina>(datos.acuerdo ?? M.acuerdoSugerido(mias, suyas))
-  const [abierto, setAbierto] = useState(!datos.acuerdo)
-  if (!abierto) return <div className="nota fila entre envuelve"><span>Acordado: {x.minutos} min, {presTexto(x.presupuesto).toLowerCase()}, {MODALIDADES.find((m) => m.id === x.modalidad)!.nombre.toLowerCase()}.</span><Boton chico onClick={() => setAbierto(true)}>Cambiar</Boton></div>
-  const presupuestos = [mias.presupuesto, suyas.presupuesto, M.acuerdoSugerido(mias, suyas).presupuesto].filter((p, i, xs) => xs.findIndex((y) => JSON.stringify(y) === JSON.stringify(p)) === i)
-  return (
-    <section className="ficha carton pila" aria-labelledby="acuerdo">
-      <h2 id="acuerdo">Poneos de acuerdo</h2><p>Habéis respondido distinto. Te sugerimos un punto que encaja con ambos. Cada respuesta se conserva.</p>
-      {dif.minutos && <div className="pila g6"><span><strong>Tiempo por receta.</strong> Tú: {mias.minutos} min. {otra}: {suyas.minutos} min.</span><Contador etiqueta="Tiempo acordado" valor={x.minutos} min={10} max={180} paso={5} texto={`${x.minutos} min`} cambiar={(minutos) => setX({ ...x, minutos })} /></div>}
-      {dif.presupuesto && <Opciones etiqueta={`Presupuesto. Tú: ${presTexto(mias.presupuesto)}. ${otra}: ${presTexto(suyas.presupuesto)}.`} valor={JSON.stringify(x.presupuesto)} opciones={presupuestos.map((p) => ({ id: JSON.stringify(p), nombre: presTexto(p) }))} cambiar={(p) => setX({ ...x, presupuesto: JSON.parse(p) as Presupuesto })} />}
-      {dif.modalidad && <Opciones<Modalidad> etiqueta={`Forma de cocinar. Tú: ${MODALIDADES.find((m) => m.id === mias.modalidad)!.nombre.toLowerCase()}. ${otra}: ${MODALIDADES.find((m) => m.id === suyas.modalidad)!.nombre.toLowerCase()}.`} valor={x.modalidad} opciones={MODALIDADES} cambiar={(modalidad) => setX({ ...x, modalidad })} />}
-      <Boton primario ancho onClick={() => void almacen.hacer((b) => b.guardar('cocina_acuerdo', { minutos: x.minutos, presupuesto: x.presupuesto, modalidad: x.modalidad }), ['cocina'], 'Acuerdo guardado.').then((ok) => { if (ok) setAbierto(false) })}>Usar estos criterios</Boton>
-    </section>
   )
 }

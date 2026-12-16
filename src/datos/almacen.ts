@@ -332,10 +332,10 @@ export class Almacen {
   confirmarPlan(x: {
     solicitud: string; desde: FechaCivil; respuestas: Respuestas; fusion: Fusion
     cocina: (PreferenciasCocina & { evitar: string[] | null }) | null; propuesta: { id: string; desde: FechaCivil; contenido: ContenidoPropuesta } | null
-  }): Promise<boolean> {
+  }, ok = 'Plan confirmado.'): Promise<boolean> {
     return this.hacer((b) => b.rpc('confirmar_plan', {
       p_solicitud: x.solicitud, p_desde: x.desde, p_respuestas: x.respuestas, p_semanas: x.fusion.semanas, p_escribir: x.fusion.escribir, p_quitar: x.fusion.quitar.map((q) => q.id), p_cocina: x.cocina, p_propuesta: x.propuesta,
-    }), ['cuestionario', 'planes', 'semanas', 'sesiones', 'propuesta', 'cocina'], 'Plan confirmado.')
+    }), ['cuestionario', 'planes', 'semanas', 'sesiones', 'propuesta', 'cocina'], ok)
   }
   aplicarSemana(f: Fusion, ok: string): Promise<boolean> {
     return this.hacer((b) => b.rpc('aplicar_semana', { p_semanas: f.semanas, p_escribir: f.escribir, p_quitar: f.quitar.map((q) => q.id) }), ['semanas', 'sesiones'], ok)
@@ -358,6 +358,11 @@ export class Almacen {
 
   // ───────────── Menú y compra ─────────────
 
+  /** Criterios de cocina de casa. Sin acuerdo, o si es el que ya había, no hay nada que guardar. */
+  async guardarAcuerdo(x: PreferenciasCocina | null): Promise<boolean> {
+    if (!x || JSON.stringify(x) === JSON.stringify(this.vista.datos.acuerdo)) return true
+    return this.hacer((b) => b.guardar('cocina_acuerdo', { minutos: x.minutos, presupuesto: x.presupuesto, modalidad: x.modalidad }), ['cocina'])
+  }
   async aplicarMenu(nuevo: Menu, ok: string, propuesta: string | null = null): Promise<boolean> {
     const cambios = diferencias(this.remoto.menu, nuevo)
     if (sinCambios(cambios) && !propuesta) return true

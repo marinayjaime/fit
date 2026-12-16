@@ -7,7 +7,8 @@ import { Boton, Icono, type NombreIcono } from './base.tsx'
 const PESTANAS: { a: string; nombre: string; icono: NombreIcono; color: string; tambien: string[] }[] = [
   { a: '/hoy', nombre: 'Hoy', icono: 'hoy', color: 'var(--c-neutro)', tambien: [] },
   { a: '/entreno', nombre: 'Entreno', icono: 'entreno', color: 'var(--c-entreno)', tambien: ['/sesion', '/ejercicio'] },
-  { a: '/menu', nombre: 'Menú', icono: 'menu', color: 'var(--c-menu)', tambien: ['/receta', '/compra'] },
+  { a: '/menu', nombre: 'Menú', icono: 'menu', color: 'var(--c-menu)', tambien: ['/receta'] },
+  { a: '/compra', nombre: 'Compra', icono: 'compra', color: 'var(--c-compra)', tambien: [] },
   { a: '/progreso', nombre: 'Progreso', icono: 'progreso', color: 'var(--c-progreso)', tambien: [] },
 ]
 

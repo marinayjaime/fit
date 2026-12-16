@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { abrir, entrar, MARINA_FICTICIA, responder, confirmar, sinDesborde, cambiarFecha, publicarMenu } from './ayudas.ts'
+import { abrir, entrar, MARINA_FICTICIA, responder, confirmar, sinDesborde, cambiarFecha, abrirMenu } from './ayudas.ts'
 
 test('de la portada al entreno, la asistencia y la compra', async ({ page }, info) => {
   const foto = async (n: string) => { await sinDesborde(page); if (process.env['FOTOS']) await page.screenshot({ path: `${process.env['FOTOS']}/${info.project.name}-${n}.png`, fullPage: true }) }
@@ -17,8 +17,8 @@ test('de la portada al entreno, la asistencia y la compra', async ({ page }, inf
   await confirmar(page)
   await expect(page.getByText('faltan 5 días')).toBeVisible()
   await foto('05-hoy-antes')
-  await page.goto('./#/menu/propuesta'); await foto('06-propuesta-menu')
-  await publicarMenu(page); await foto('07-menu')
+  await page.goto('./#/menu/propuesta?semana=2027-01-18'); await foto('06-propuesta-menu')
+  await abrirMenu(page); await foto('07-menu')
   await page.goto('./#/compra'); await foto('08-compra')
 
   await cambiarFecha(page, '2026-12-22')

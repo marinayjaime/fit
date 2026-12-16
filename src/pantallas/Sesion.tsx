@@ -137,7 +137,7 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
         {e.estado === 'en-curso' ? (
           <div className="pila g6"><Boton primario={indice + 1 >= ficha.principal.length} ancho onClick={() => (series.some((x) => x.hecha) ? fin() : setPreguntar('fin'))}>Finalizar entrenamiento</Boton>
             <Link className="boton ancho" to="/hoy">Seguir más tarde</Link><p className="peq suave">Lo que apuntas queda guardado aunque salgas.</p></div>
-        ) : <Link className="boton" to={`/progreso`}>Ver mi progreso</Link>}
+        ) : <div className="pila g6"><Link className="boton primario ancho" to="/hoy">Volver a Hoy</Link><Link className="boton ancho" to="/progreso">Ver mi progreso</Link></div>}
         <Boton texto peligro style={{ justifySelf: 'start' }} onClick={() => setPreguntar('borrar')}>Borrar entrenamiento</Boton>
       </main>
       {t.estado && <Temporizador t={t} sonido={datos.ajustes.sonido === true} vibracion={datos.ajustes.vibracion !== false} />}

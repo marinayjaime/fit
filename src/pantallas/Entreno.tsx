@@ -1,56 +1,101 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { EJERCICIOS, NOMBRE_PATRON } from '../contenido/ejercicios.ts'
+import type { Datos } from '../datos/almacen.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { EXPERIENCIAS } from '../dominio/cuestionario.ts'
 import { NOMBRE_CLASE } from '../dominio/entreno.ts'
-import { diasDeSemana, diaSemana, formatear, LETRA_DIA, lunesDe, mesVecino, semanasDelMes, sumarDias } from '../dominio/fechas.ts'
+import { diasDeSemana, diaSemana, esFechaCivil, formatear, LETRA_DIA, lunesDe, mesVecino, semanasDelMes, sumarDias } from '../dominio/fechas.ts'
 import { uuidNuevo } from '../dominio/ids.ts'
 import { estadoSesion, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
 import type { Experiencia, FechaCivil, Patron } from '../dominio/tipos.ts'
-import { Boton, Campo, Contador, Hoja, Icono, Segmento, Vacio } from '../ui/base.tsx'
+import { Boton, Campo, Contador, Hoja, Icono, NavSemana, Segmento, Vacio } from '../ui/base.tsx'
 import { MiniFigura, rutaFoto } from '../ui/figura.tsx'
 import { Letra, letraDe } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { mayuscula, previsualizarPlan, previsualizarSemana, semanaTexto } from './comun.ts'
 import { EtiquetaEstado, HojaDia } from './HojaDia.tsx'
 
-type Vista = 'calendario' | 'historial' | 'catalogo'
+type Vista = 'semana' | 'mes' | 'catalogo'
+const VISTAS: [Vista, string][] = [['semana', 'Mi semana'], ['mes', 'Mes'], ['catalogo', 'Ejercicios']]
 
 export function PantallaEntreno() {
   const [q, setQ] = useSearchParams()
-  const vista = (q.get('vista') as Vista | null) ?? 'calendario'
+  // El historial vive en Progreso, con el resto de lo ya hecho.
+  if (q.get('vista') === 'historial') return <Navigate to="/progreso" replace />
+  const vista = VISTAS.find(([id]) => id === q.get('vista'))?.[0] ?? 'semana'
   return (
     <>
       <Cabecera titulo="Entreno" color="entreno" />
       <main className="contenido" style={{ ['--carton' as string]: 'var(--c-entreno)' }}>
         <div className="segmento" role="group" aria-label="Sección de Entreno">
-          {([['calendario', 'Calendario'], ['historial', 'Historial'], ['catalogo', 'Ejercicios']] as const).map(([id, nombre]) => <label key={id}><input type="radio" name="vista" checked={vista === id} onChange={() => setQ({ vista: id }, { replace: true })} /><span>{nombre}</span></label>)}
+          {VISTAS.map(([id, nombre]) => <label key={id}><input type="radio" name="vista" checked={vista === id} onChange={() => setQ({ vista: id }, { replace: true })} /><span>{nombre}</span></label>)}
         </div>
-        {vista === 'calendario' ? <Calendario /> : vista === 'historial' ? <Historial /> : <Catalogo />}
+        {vista === 'semana' ? <MiSemana /> : vista === 'mes' ? <Mes /> : <Catalogo />}
       </main>
     </>
   )
 }
 
-function Calendario() {
+const inicioVisible = (inicio: FechaCivil): FechaCivil => (hoy() < inicio ? inicio : hoy())
+const enCursoDe = (datos: Datos) => new Set(datos.entrenos.filter((e) => e.estado === 'en-curso' && e.sesionId).map((e) => e.sesionId!))
+
+/** Qué hay un día, en una frase para lectores de pantalla. */
+function textoDia(datos: Datos, d: FechaCivil): string {
+  const s = datos.sesiones.find((x) => x.fecha === d)
+  const v = datos.visitas.find((x) => x.fecha === d)
+  return [s && `${NOMBRE_CLASE[s.contenido.clase]}, ${estadoSesion(s, hoy(), datos.visitas, enCursoDe(datos)).replace('-', ' ')}`, v && !(s && v.sesionId === s.id) && 'visita registrada'].filter(Boolean).join('. ') || 'sin sesión'
+}
+
+function MiSemana() {
   const { datos } = useFit()
-  const f = hoy()
-  const inicial = f < datos.hogar.inicio ? datos.hogar.inicio : f
-  const [mes, setMes] = useState(inicial.slice(0, 7))
-  const [semana, setSemana] = useState(lunesDe(inicial))
+  const [q, setQ] = useSearchParams()
+  const pedida = q.get('semana')
+  const semana = lunesDe(pedida && esFechaCivil(pedida) ? pedida : inicioVisible(datos.hogar.inicio))
+  const ir = (s: FechaCivil) => setQ({ semana: s }, { replace: true })
   const [dia, setDia] = useState<FechaCivil | null>(null)
-  const enCurso = new Set(datos.entrenos.filter((e) => e.estado === 'en-curso' && e.sesionId).map((e) => e.sesionId!))
-  const proxima = datos.sesiones.filter((s) => s.fecha >= f && !datos.visitas.some((v) => v.sesionId === s.id)).sort((a, b) => a.fecha.localeCompare(b.fecha))[0]
+  const [ajuste, setAjuste] = useState(false)
+  const f = hoy()
+  const res = resumenSemana(semana, datos.sesiones, datos.semanas, datos.visitas)
+  const enCurso = enCursoDe(datos)
+  const planificada = datos.semanas.some((s) => s.semana === semana)
+  const ultima = datos.semanas.map((s) => s.semana).sort().at(-1)
+  const seAcaba = !ultima || ultima <= lunesDe(f)
   return (
     <>
-      {proxima && <Link className="proxima" to={`/sesion/${proxima.id}`}>
-        <img src={rutaFoto(proxima.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet', 2)} alt="" width={640} height={480} />
-        <span className="rotulo">{proxima.fecha === f ? 'Hoy' : mayuscula(formatear(proxima.fecha, 'medio'))}</span>
-        <strong>{proxima.contenido.titulo}</strong>
-        <span className="fila peq"><Icono n="reloj" t={18} />{proxima.contenido.habitual.minutos} min · {proxima.contenido.habitual.principal.length} ejercicios</span>
-      </Link>}
+      <NavSemana texto={semanaTexto(semana)} sub={[planificada ? res.texto : 'Sin planificar', res.gimnasio + res.casa > 0 && textoVisitas(res)].filter(Boolean).join(' · ')} antes={() => ir(sumarDias(semana, -7))} despues={() => ir(sumarDias(semana, 7))} />
+      {res.modo === 'complicada' && <p className="nota ambar">Versión de semana complicada.</p>}
+      <ul className="semana-dias" aria-label="Días de la semana">
+        {diasDeSemana(semana).map((d) => {
+          const s = datos.sesiones.find((x) => x.fecha === d)
+          const v = s && datos.visitas.find((x) => x.sesionId === s.id)
+          const sueltas = datos.visitas.filter((x) => x.fecha === d && x.sesionId !== (s?.id ?? ''))
+          return <li key={d}><button type="button" className={`${s ? 'con-sesion' : ''}${d === f ? ' es-hoy' : ''}`} aria-current={d === f ? 'date' : undefined} aria-label={`${formatear(d, 'largo')}: ${textoDia(datos, d)}`} onClick={() => setDia(d)}>
+            <span className="cuando"><b>{mayuscula(formatear(d, 'medio').slice(0, 3))}</b>{Number(d.slice(8))}</span>
+            {s && <MiniFigura id={s.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet'} />}
+            <span className="crece">{s ? <><strong>{s.contenido.titulo}</strong><span className="peq suave">{s.contenido.habitual.minutos} min{v && v.fecha !== d && ` · Hecha el ${formatear(v.fecha, 'medio')}`}</span><EtiquetaEstado estado={estadoSesion(s, f, datos.visitas, enCurso)} /></> : !sueltas.length && <span className="suave">{planificada ? 'Descanso' : '–'}</span>}
+              {sueltas.map((x) => <span key={x.id} className="peq visita-suelta"><Icono n="ok" t={16} />{x.extra ? 'Otra visita' : 'Visita'} {x.lugar === 'casa' ? 'en casa' : 'al gimnasio'}</span>)}</span>
+            <Icono n="der" t={18} />
+          </button></li>
+        })}
+      </ul>
+      {planificada && sumarDias(semana, 6) >= f && <Boton onClick={() => setAjuste(true)}>{res.modo === 'complicada' ? 'Cambiar esta semana' : 'Es una semana complicada'}</Boton>}
+      {seAcaba ? <SiguienteBloque /> : <details className="ficha"><summary>Cambiar mi plan</summary><div className="pila"><Link className="boton" to="/cuestionario?paso=dias">Cambiar días o tiempos</Link><SiguienteBloque dentro /></div></details>}
+      {ajuste && <AjusteSemana key={semana} semana={semana} cerrar={() => setAjuste(false)} />}
+      <HojaDia fecha={dia} cerrar={() => setDia(null)} />
+    </>
+  )
+}
+
+function Mes() {
+  const { datos } = useFit()
+  const f = hoy()
+  const [mes, setMes] = useState(inicioVisible(datos.hogar.inicio).slice(0, 7))
+  const [dia, setDia] = useState<FechaCivil | null>(null)
+  const enCurso = enCursoDe(datos)
+  return (
+    <>
       <section className="pila" aria-label="Calendario mensual">
         <div className="semana-nav">
           <button type="button" aria-label="Mes anterior" onClick={() => setMes(mesVecino(mes, -1))}><Icono n="izq" /></button>
@@ -63,52 +108,18 @@ function Calendario() {
             {semanasDelMes(mes).map((l) => (
               <tr key={l}>{diasDeSemana(l).map((d) => {
                 const s = datos.sesiones.find((x) => x.fecha === d)
-                const v = datos.visitas.find((x) => x.fecha === d)
                 const est = s && estadoSesion(s, f, datos.visitas, enCurso)
-                const texto = [s && `${NOMBRE_CLASE[s.contenido.clase]}, ${est!.replace('-', ' ')}`, v && !(s && v.sesionId === s.id) && 'visita registrada'].filter(Boolean).join('. ') || 'sin sesión'
-                return <td key={d}><button type="button" aria-label={`${formatear(d, 'largo')}: ${texto}`} aria-current={d === f ? 'date' : undefined} className={`dia${d.slice(0, 7) !== mes ? ' otro-mes' : ''}${d === f ? ' hoy' : ''}${l === semana ? ' elegida' : ''}`} onClick={() => { setSemana(l); setDia(d) }}>
-                  <span>{Number(d.slice(8))}</span>{s ? <span className={`marca ${est}`}>{est === 'realizada' ? <Icono n="ok" t={14} /> : letraDe(s.contenido.clase)}</span> : v ? <span className="marca realizada"><Icono n="ok" t={14} /></span> : <span style={{ height: 24 }} />}</button></td>
+                return <td key={d}><button type="button" aria-label={`${formatear(d, 'largo')}: ${textoDia(datos, d)}`} aria-current={d === f ? 'date' : undefined} className={`dia${d.slice(0, 7) !== mes ? ' otro-mes' : ''}${d === f ? ' hoy' : ''}`} onClick={() => setDia(d)}>
+                  <span>{Number(d.slice(8))}</span>{s ? <span className={`marca ${est}`}>{est === 'realizada' ? <Icono n="ok" t={14} /> : letraDe(s.contenido.clase)}</span> : datos.visitas.some((x) => x.fecha === d) ? <span className="marca realizada"><Icono n="ok" t={14} /></span> : <span style={{ height: 24 }} />}</button></td>
               })}</tr>
             ))}
           </tbody>
         </table>
         <div className="leyenda peq"><span><i />Planificada</span><span><i className="r" />Hecha</span><span><i className="s" />Omitida o sin registrar</span></div>
-        {mes !== f.slice(0, 7) && <Boton chico style={{ justifySelf: 'start' }} onClick={() => { setMes(f.slice(0, 7)); setSemana(lunesDe(f)) }}>Ir a hoy</Boton>}
+        {mes !== f.slice(0, 7) && <Boton chico style={{ justifySelf: 'start' }} onClick={() => setMes(f.slice(0, 7))}>Ir a hoy</Boton>}
       </section>
-      <DetalleSemana semana={semana} abrir={setDia} mover={(n) => { const s = sumarDias(semana, n * 7); setSemana(s); setMes(sumarDias(s, 3).slice(0, 7)) }} />
-      <SiguienteBloque />
       <HojaDia fecha={dia} cerrar={() => setDia(null)} />
     </>
-  )
-}
-
-function DetalleSemana({ semana, abrir, mover }: { semana: FechaCivil; abrir: (f: FechaCivil) => void; mover: (n: number) => void }) {
-  const { datos } = useFit()
-  const [ajuste, setAjuste] = useState(false)
-  const f = hoy()
-  const res = resumenSemana(semana, datos.sesiones, datos.semanas, datos.visitas)
-  const enCurso = new Set(datos.entrenos.filter((e) => e.estado === 'en-curso' && e.sesionId).map((e) => e.sesionId!))
-  const sesiones = datos.sesiones.filter((s) => s.semana === semana)
-  const planificada = datos.semanas.some((s) => s.semana === semana)
-  const sueltas = datos.visitas.filter((v) => v.fecha >= semana && v.fecha <= sumarDias(semana, 6) && !sesiones.some((s) => s.id === v.sesionId))
-  return (
-    <section className="pila" aria-label="Semana elegida">
-      <div className="semana-nav">
-        <button type="button" aria-label="Semana anterior" onClick={() => mover(-1)}><Icono n="izq" /></button>
-        <div aria-live="polite"><h2 style={{ fontSize: '1.45rem' }}>{semanaTexto(semana)}</h2><p className="peq">{planificada ? <><strong>{res.texto}</strong></> : 'Sin planificar'}</p>{res.gimnasio + res.casa > 0 && <p className="peq suave">{textoVisitas(res)}</p>}</div>
-        <button type="button" aria-label="Semana siguiente" onClick={() => mover(1)}><Icono n="der" /></button>
-      </div>
-      {res.modo === 'complicada' && <p className="nota ambar">Versión de semana complicada.</p>}
-      {(sesiones.length > 0 || sueltas.length > 0) && <div className="ficha" style={{ paddingBlock: 4 }}>
-        {sesiones.map((s) => {
-          const v = datos.visitas.find((x) => x.sesionId === s.id)
-          return <button key={s.id} type="button" className="enlace-fila" onClick={() => abrir(s.fecha)}><span className="con-letra"><MiniFigura id={s.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet'} /><Letra clase={s.contenido.clase} mini /></span><span className="crece">{mayuscula(formatear(s.fecha, 'medio'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{s.contenido.titulo}, {s.contenido.habitual.minutos} min{v && v.fecha !== s.fecha && `. Hecha el ${formatear(v.fecha, 'medio')}`}</span></span><EtiquetaEstado estado={estadoSesion(s, f, datos.visitas, enCurso)} /></button>
-        })}
-        {sueltas.map((v) => <button key={v.id} type="button" className="enlace-fila" onClick={() => abrir(v.fecha)}><span className="crece">{mayuscula(formatear(v.fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{v.extra ? 'Otra visita' : 'Visita'} {v.lugar === 'casa' ? 'en casa' : 'al gimnasio'}{v.sesionId ? ', de otra semana' : ' libre'}</span></span><EtiquetaEstado estado="realizada" /></button>)}
-      </div>}
-      {planificada && sumarDias(semana, 6) >= f && <Boton onClick={() => setAjuste(true)}>{res.modo === 'complicada' ? 'Cambiar esta semana' : 'Es una semana complicada'}</Boton>}
-      {ajuste && <AjusteSemana semana={semana} cerrar={() => setAjuste(false)} />}
-    </section>
   )
 }
 
@@ -141,7 +152,7 @@ function AjusteSemana({ semana, cerrar }: { semana: FechaCivil; cerrar: () => vo
   )
 }
 
-function SiguienteBloque() {
+function SiguienteBloque({ dentro = false }: { dentro?: boolean }) {
   const { datos, yo, almacen } = useFit()
   const [abierto, setAbierto] = useState(false)
   const [nivel, setNivel] = useState<Experiencia>(datos.confirmadas!.entreno.experiencia)
@@ -153,33 +164,18 @@ function SiguienteBloque() {
   const r = { ...datos.confirmadas!, entreno: { ...datos.confirmadas!.entreno, experiencia: nivel } }
   const previa = abierto ? previsualizarPlan(datos, yo.id, r, desde, new Set()) : null
   return (
-    <section className="ficha pila" aria-labelledby="bloque">
-      <h2 id="bloque">Siguiente bloque</h2>
+    <section className={dentro ? 'pila g6' : 'ficha pila'} aria-label="Próximas semanas">
+      {!dentro && <h2>Prepara las próximas semanas</h2>}
       <p>{ultima ? `Tienes plan hasta el ${formatear(sumarDias(ultima, 6), 'dia-mes')}.` : 'Aún no hay semanas planificadas.'}</p>
-      <Boton onClick={() => setAbierto(true)}>Planificar siguiente bloque</Boton>
-      <Hoja titulo="Siguiente bloque" abierta={abierto} cerrar={() => setAbierto(false)}>
+      <Boton onClick={() => setAbierto(true)}>Añadir cuatro semanas más</Boton>
+      <Hoja titulo="Cuatro semanas más" abierta={abierto} cerrar={() => setAbierto(false)}>
         <p>Cuatro semanas desde el <strong>{formatear(desde, 'largo')}</strong>. Tu historial no cambia y no subimos cargas por ti: los pesos los decides en cada sesión.</p>
-        <Campo etiqueta="Nivel del bloque">{(p) => <select {...p} value={nivel} onChange={(e) => setNivel(e.target.value as Experiencia)}>{EXPERIENCIAS.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}</Campo>
+        <Campo etiqueta="Nivel">{(p) => <select {...p} value={nivel} onChange={(e) => setNivel(e.target.value as Experiencia)}>{EXPERIENCIAS.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}</Campo>
         {previa && <ul className="pila g6">{previa.fusion.escribir.filter((s) => s.semana === lunesDe(desde)).map((s) => <li key={s.id} className="fila"><Letra clase={s.contenido.clase} mini /><span>{mayuscula(formatear(s.fecha, 'largo'))}: {s.contenido.titulo.toLowerCase()}, {s.contenido.habitual.minutos} min</span></li>)}</ul>}
         <Boton primario ancho disabled={ocupado} onClick={() => void (async () => { setOcupado(true); const ok = await almacen.confirmarPlan({ solicitud, desde, respuestas: r, fusion: previa!.fusion, cocina: null, propuesta: null }); setOcupado(false); if (ok) { setSolicitud(uuidNuevo()); setAbierto(false) } })()}>Añadir estas cuatro semanas</Boton>
         <Link to="/cuestionario" className="boton ancho">Cambiar más respuestas antes</Link>
       </Hoja>
     </section>
-  )
-}
-
-function Historial() {
-  const { datos } = useFit()
-  const filas = [...datos.visitas.map((v) => ({ fecha: v.fecha, v, e: datos.entrenos.find((x) => v.sesionId && x.sesionId === v.sesionId) })),
-    ...datos.entrenos.filter((e) => !datos.visitas.some((v) => v.sesionId && v.sesionId === e.sesionId)).map((e) => ({ fecha: e.fecha, v: null, e }))].sort((a, b) => b.fecha.localeCompare(a.fecha))
-  if (!filas.length) return <Vacio titulo="Aquí verás tus entrenos"><p>Cuando marques tu primera visita aparecerá en esta lista.</p></Vacio>
-  return (
-    <ul className="ficha" style={{ paddingBlock: 4 }}>{filas.map(({ fecha, v, e }) => {
-      const s = datos.sesiones.find((x) => x.id === (v?.sesionId ?? e?.sesionId))
-      const n = e ? datos.series.filter((x) => x.entreno === e.id && x.hecha).length : 0
-      const cuerpo = <><span className="crece">{mayuscula(formatear(fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{e?.contenido.titulo ?? s?.contenido.titulo ?? 'Visita libre'}{(v ?? e)!.lugar === 'casa' && ', en casa'}{v?.extra && ', otra visita del día'}{e && `. Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${n} ${n === 1 ? 'serie' : 'series'}`}</span></span>{!v ? <EtiquetaEstado estado={e!.estado === 'en-curso' ? 'en-curso' : 'sin-registrar'} /> : s && <Icono n="der" />}</>
-      return <li key={v?.id ?? e!.id}>{s ? <Link className="enlace-fila" to={`/sesion/${s.id}`}>{cuerpo}</Link> : <div className="enlace-fila">{cuerpo}</div>}</li>
-    })}</ul>
   )
 }
 

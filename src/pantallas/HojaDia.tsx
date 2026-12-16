@@ -74,14 +74,14 @@ function Contenido({ fecha, cerrar }: { fecha: FechaCivil; cerrar: () => void })
           const que = `${v.extra ? 'Otra visita' : 'Visita'} ${v.lugar === 'casa' ? 'en casa' : 'al gimnasio'}`
           return (
             <section key={v.id} className="pila g6" aria-label={que}>
-              {(visitas.length > 1 || !s || s.id !== sesion?.id) && <div><h3>{que}</h3><p className="peq suave">{s ? `Completa ${NOMBRE_CLASE[s.contenido.clase]} del ${formatear(s.fecha, 'medio')}.` : 'Libre. Cuenta como asistencia, pero no completa ninguna sesión si no la vinculas.'}</p></div>}
+              {(visitas.length > 1 || !s || s.id !== sesion?.id) && <div><h3>{que}</h3><p className="peq suave">{s ? `Completa ${NOMBRE_CLASE[s.contenido.clase]} del ${formatear(s.fecha, 'medio')}.` : 'Por tu cuenta. Cuenta como asistencia, pero no completa ninguna sesión del plan si no la eliges.'}</p></div>}
               <MismaVisita v={v} />
-              <div className="fila envuelve"><Boton className="crece" onClick={() => { setElegida(v); setModo('corregir') }}>{v.sesionId ? 'Corregir visita' : 'Corregir o vincular'}</Boton><Boton className="crece" onClick={() => setQuitar(v)}>Desmarcar visita</Boton></div>
+              <div className="fila envuelve"><Boton className="crece" onClick={() => { setElegida(v); setModo('corregir') }}>{v.sesionId ? 'Corregir visita' : 'Corregir o elegir sesión'}</Boton><Boton className="crece" onClick={() => setQuitar(v)}>Desmarcar visita</Boton></div>
             </section>
           )
         })}
       </div>}
-      {registrable && <Boton onClick={() => setModo('visita')}>{delDia.length ? 'Añadir otra visita' : 'Añadir visita libre'}</Boton>}
+      {registrable && <Boton onClick={() => setModo('visita')}>{delDia.length ? 'Apuntar otro entreno' : 'Apuntar un entreno'}</Boton>}
       {!sesion && !visitas.length && !registrable && <p>{fecha > f ? 'No hay sesión. Las visitas se registran el mismo día o después.' : 'El registro empieza con el programa, el 21 de diciembre de 2026.'}</p>}
     </Hoja>
   )
@@ -105,7 +105,7 @@ function Mover({ sesion, cerrar, volver }: { sesion: SesionGuardada; cerrar: () 
             <span>{mayuscula(formatear(d, 'largo'))}</span><span className="peq">{d < f ? 'Ya ha pasado' : otra ? (bloqueada ? 'Ocupado' : `Intercambiar con ${NOMBRE_CLASE[otra.contenido.clase]}`) : 'Libre'}</span></Boton>
         })}
       </div>
-      <p className="peq suave">Si entrenaste un día sin querer cambiar el plan, usa «Añadir visita libre» y vincúlala a la sesión.</p>
+      <p className="peq suave">Si entrenaste un día sin querer cambiar el plan, usa «Apuntar un entreno» y elige qué sesión era.</p>
       <Boton texto onClick={volver}>Volver</Boton>
     </Hoja>
   )
@@ -116,7 +116,7 @@ function SelectorSesion({ valor, cambiar, fecha, actual }: { valor: string; camb
   const libres = datos.sesiones.filter((s) => s.id === actual || (!datos.visitas.some((v) => v.sesionId === s.id) && s.fecha >= sumarDias(fecha, -14) && s.fecha <= sumarDias(fecha, 7)))
   return (
     <Campo etiqueta="¿Completa alguna sesión del plan?" ayuda="Cada sesión se cuenta una sola vez, con la fecha real de la visita.">{(p) => (
-      <select {...p} value={valor} onChange={(e) => cambiar(e.target.value)}><option value="">No, es una visita libre</option>{libres.map((s) => <option key={s.id} value={s.id}>{NOMBRE_CLASE[s.contenido.clase]} del {formatear(s.fecha, 'medio')}</option>)}</select>)}</Campo>
+      <select {...p} value={valor} onChange={(e) => cambiar(e.target.value)}><option value="">No, fui por mi cuenta</option>{libres.map((s) => <option key={s.id} value={s.id}>{NOMBRE_CLASE[s.contenido.clase]} del {formatear(s.fecha, 'medio')}</option>)}</select>)}</Campo>
   )
 }
 const LUGARES = [{ id: 'gimnasio' as const, nombre: 'Gimnasio' }, { id: 'casa' as const, nombre: 'En casa' }]
@@ -137,7 +137,7 @@ function VisitaLibre({ fecha, cerrar }: { fecha: FechaCivil; cerrar: () => void 
   const [sesion, setSesion] = useState('')
   const extra = enElMismoSitio(datos.visitas, fecha, lugar).length > 0
   return (
-    <Hoja titulo={datos.visitas.some((v) => v.fecha === fecha) ? 'Añadir otra visita' : 'Añadir visita libre'} abierta cerrar={cerrar}>
+    <Hoja titulo={datos.visitas.some((v) => v.fecha === fecha) ? 'Apuntar otro entreno' : 'Apuntar un entreno'} abierta cerrar={cerrar}>
       <p>{mayuscula(formatear(fecha, 'largo'))}</p>
       <Segmento etiqueta="Dónde" valor={lugar} opciones={LUGARES} cambiar={setLugar} />
       {extra && <p className="nota ambar">Este día ya tiene {lugar === 'casa' ? 'un entreno en casa' : 'una visita al gimnasio'}. Guarda otra solo si fueron dos veces distintas: sumará una más.</p>}

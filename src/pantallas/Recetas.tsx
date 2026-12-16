@@ -7,6 +7,7 @@ import { useFit } from '../datos/sesion.tsx'
 import { formatearCantidad } from '../dominio/compra.ts'
 import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
 import * as M from '../dominio/menu.ts'
+import { formatear, lunesDe } from '../dominio/fechas.ts'
 import type { TipoComida } from '../dominio/tipos.ts'
 import { Boton, Campo, Contador, Icono, Vacio } from '../ui/base.tsx'
 import { Cabecera } from '../ui/marco.tsx'
@@ -53,10 +54,11 @@ export function FichaReceta() {
 
 function RecetaConPasos({ id }: { id: string }) {
   const [q] = useSearchParams()
-  const { datos, almacen } = useFit()
+  const { datos, yo, almacen } = useFit()
   const r = COCINA.recetas[id]
   const a = datos.menu.asignaciones.find((x) => x.id === q.get('asignacion'))
   const prep = a && datos.menu.preparaciones.find((p) => p.id === a.preparacion && p.receta === id)
+  const comida = prep && datos.menu.comidas.find((c) => c.id === a.comida)
   const [paso, setPaso] = useState(0)
   const [raciones, setRaciones] = useState(() => prep?.raciones ?? r?.racionesBase ?? 2)
   if (!r) return <Navigate to="/recetas" replace />
@@ -72,8 +74,10 @@ function RecetaConPasos({ id }: { id: string }) {
       <Cabecera titulo={r.nombre} color="menu" volver sub={`${horas(r.minutosActivos)} de trabajo${r.minutosTotales !== r.minutosActivos ? `, ${horas(r.minutosTotales)} en total` : ''}. ${COSTE[r.coste - 1]}.`} />
       <main className="contenido">
         <div className="receta-cab"><Plato id={id} /><div className="chips">{(cambios.length ? [] : r.etiquetas).map((e) => <span key={e} className="etiqueta verde">{ETIQUETA[e]}</span>)}{r.tipos.map((t) => <span key={t} className="etiqueta">{NOMBRE_TIPO[t]}</span>)}</div></div>
+        {comida && <div className="ficha fila entre"><span><strong>{NOMBRE_TIPO[comida.tipo]}, {formatear(comida.fecha, 'medio')}</strong><br /><span className="peq suave">{datos.miembros.filter((p) => datos.menu.asignaciones.some((x) => x.preparacion === prep.id && x.comida === comida.id && x.para === p.id)).map((p) => p.nombre).join(' y ')}</span></span><Link className="boton chico" to={`/menu?semana=${lunesDe(comida.fecha)}&dia=${comida.fecha}&comida=${comida.tipo}`}>Cambiar plato</Link></div>}
         {rev.conflictos.length > 0 && <p className="nota roja">Lleva algo que evitas: {nombres(rev.conflictos)}.</p>}
         {rev.verificar.length > 0 && <p className="nota ambar">Por verificar para ti: {nombres(rev.verificar)}. Mira etiquetas y trazas.</p>}
+        {prep && a.para === yo.id && a.estado === 'por-verificar' && !rev.conflictos.length && <Boton onClick={() => void almacen.aplicarMenu({ ...datos.menu, asignaciones: datos.menu.asignaciones.map((x) => (x.id === a.id ? { ...x, estado: 'confirmada' } : x)) }, 'Plato confirmado.')}>He comprobado las etiquetas</Boton>}
         <section className="pila" aria-labelledby="ing">
           <div className="fila entre envuelve"><h2 id="ing">Ingredientes</h2><Contador etiqueta="Raciones" valor={raciones} min={0.5} max={12} paso={0.5} cambiar={setRaciones} texto={`${M.num(raciones)} ${raciones === 1 ? 'ración' : 'raciones'}`} /></div>
           {prep && <p className="peq suave">En el menú se cocinan {M.num(prep.raciones)} raciones. Cambiarlas aquí solo recalcula la receta.</p>}
@@ -95,7 +99,7 @@ function RecetaConPasos({ id }: { id: string }) {
           <p><strong>Contiene:</strong> {al.contiene.length ? al.contiene.map((x) => NOMBRE_ALERGENO[x]).join(', ') : 'ningún alérgeno declarado según sus ingredientes genéricos'}.</p>
           {al.porVerificar.length > 0 && <p><strong>Por verificar en el producto:</strong> {al.porVerificar.map((x) => NOMBRE_ALERGENO[x]).join(', ')}.</p>}
           <p className="peq suave">Comprueba siempre la etiqueta y las trazas de lo que compres. Esta ficha no garantiza que sea apta para una alergia.</p></section>
-        {r.sustituciones.length > 0 && <details className="ficha"><summary>Sustituciones</summary><ul className="pila g6">{r.sustituciones.map((s) => <li key={s.de + s.a}>{COCINA.ingredientes[s.de]!.nombre} → <strong>{COCINA.ingredientes[s.a]!.nombre}</strong>{s.nota && <span className="peq suave">. {s.nota}</span>}</li>)}</ul><p className="peq suave">Para aplicarlas a tu ración y a la compra, ábrelo desde el menú.</p></details>}
+        {r.sustituciones.length > 0 && <details className="ficha"><summary>Sustituciones</summary><ul className="pila g6">{r.sustituciones.map((s) => <li key={s.de + s.a}>{COCINA.ingredientes[s.de]!.nombre} → <strong>{COCINA.ingredientes[s.a]!.nombre}</strong>{s.nota && <span className="peq suave">. {s.nota}</span>}</li>)}</ul><p className="peq suave">Para aplicarlas a tu ración y a la compra, pulsa «Cambiar plato» desde el menú.</p></details>}
         <Boton aria-pressed={fav} onClick={() => void almacen.hacer((b) => (fav ? b.borrar('recetas_favoritas', { receta_id: id }) : b.guardar('recetas_favoritas', { receta_id: id })), ['favoritas'], fav ? 'Quitada de favoritas.' : 'Guardada en favoritas.')}><Icono n="estrella" lleno={fav} />{fav ? 'Quitar de favoritas' : 'Guardar en favoritas'}</Boton>
         <p className="peq suave">Las favoritas son de casa.</p>
       </main>

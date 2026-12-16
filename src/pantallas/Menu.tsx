@@ -12,7 +12,8 @@ import type { Receta, TipoComida } from '../dominio/tipos.ts'
 import { formatearCantidad } from '../dominio/compra.ts'
 import { Boton, Campo, Contador, Hoja, Icono, NavSemana, Segmento, Vacio } from '../ui/base.tsx'
 import { Cabecera, useConexion } from '../ui/marco.tsx'
-import { mayuscula, semanaTexto } from './comun.ts'
+import { FilaEnlace } from '../ui/fila.tsx'
+import { compraDe, mayuscula, semanaTexto } from './comun.ts'
 
 export function PantallaMenu() {
   const { datos, yo, almacen } = useFit()
@@ -21,7 +22,6 @@ export function PantallaMenu() {
   const inicial = lunesDe(f < datos.hogar.inicio ? datos.hogar.inicio : f)
   const semana = lunesDe(q.get('semana') ?? inicial)
   const ir = (s: string) => setQ({ semana: s }, { replace: true })
-  const [abierta, setAbierta] = useState<{ fecha: string; tipo: TipoComida } | null>(null)
   const [duplicar, setDuplicar] = useState(false)
   const [todas, setTodas] = useState(false)
   const conexion = useConexion()
@@ -29,6 +29,9 @@ export function PantallaMenu() {
   const fin = sumarDias(semana, 6)
   const elegido = q.get('dia') ?? f
   const d = diasDeSemana(semana).includes(elegido) ? elegido : semana
+  // La comida que se está cambiando va en la dirección: así se puede abrir desde Hoy y desde la receta.
+  const cambiando = TIPOS_COMIDA.find((t) => t === q.get('comida'))
+  const abrir = (tipo: TipoComida | null) => setQ({ semana, dia: d, ...(tipo ? { comida: tipo } : {}) }, { replace: true })
   const deSemana = m.comidas.filter((c) => c.fecha >= semana && c.fecha <= fin && m.asignaciones.some((a) => a.comida === c.id))
   const visibles = TIPOS_COMIDA.filter((t) => todas || deSemana.some((c) => c.tipo === t))
   const conf = M.conflictos(m, COCINA).filter((c) => deSemana.some((x) => x.id === c.comida))
@@ -40,12 +43,12 @@ export function PantallaMenu() {
     <>
       <Cabecera titulo="Menú" color="menu" />
       <main className="contenido cocina-dia" style={{ ['--carton' as string]: 'var(--c-menu)' }}>
-        {datos.propuesta && <div className="nota verde pila"><p><strong>Tienes una propuesta sin publicar.</strong> La compra no cambia hasta que la aceptes.</p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Revisar propuesta</Link></div>}
+        {datos.propuesta && <div className="nota verde pila"><p><strong>Falta guardar tu menú.</strong> Hasta entonces, la compra no cambia.</p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Ver el menú propuesto</Link></div>}
         <NavSemana texto={semanaTexto(semana)} antes={() => ir(sumarDias(semana, -7))} despues={() => ir(sumarDias(semana, 7))} />
         {!conexion && <p className="nota ambar">Para cambiar el menú hace falta conexión.</p>}
         {conf.filter((c) => c.tipo !== 'revisar' || mias.has(c.asignacion ?? '')).length > 0 && <div className="nota roja"><p className="etq">Hay algo que ajustar</p><ul>{[...new Set(conf.filter((c) => c.tipo !== 'revisar' || mias.has(c.asignacion ?? '')).map((c) => { const x = m.comidas.find((y) => y.id === c.comida)!; return `${mayuscula(formatear(x.fecha, 'medio'))}, ${NOMBRE_TIPO[x.tipo].toLowerCase()}: ${c.texto}` }))].map((t) => <li key={t}>{t}</li>)}</ul></div>}
-        {deSemana.length === 0 ? (
-          <Vacio titulo="Semana sin menú"><p>Parte de vuestras respuestas o copia una semana anterior.</p><div className="pila g6"><Link className="boton primario" to={`/menu/propuesta?semana=${semana}`}>Proponer esta semana</Link><Boton onClick={() => setDuplicar(true)}>Copiar otra semana</Boton></div></Vacio>
+        {deSemana.length === 0 ? !datos.propuesta && (
+          <Vacio titulo="Semana sin menú"><p>Te lo preparamos con vuestras respuestas, o copia otra semana.</p><div className="pila g6"><Link className="boton primario" to={`/menu/propuesta?semana=${semana}`}>Hacer el menú de esta semana</Link><Boton onClick={() => setDuplicar(true)}>Copiar otra semana</Boton></div></Vacio>
         ) : <>
           <div className="dias-menu" role="group" aria-label="Día del menú">
             {diasDeSemana(semana).map((dia,k) => <button key={dia} type="button" aria-label={formatear(dia,'largo')} aria-pressed={dia === d} aria-current={dia === f ? 'date' : undefined} onClick={() => setQ({ semana, dia }, { replace: true })}>
@@ -55,12 +58,13 @@ export function PantallaMenu() {
           {pendientes.length > 0 && <p className="nota ambar">Por verificar · {[...new Set(pendientes.map(c => formatear(c.fecha, 'medio')))].join(', ')}</p>}
           <section key={d} className="dia-menu" aria-label={formatear(d, 'largo')}>
             {festivo(d) && <span className="etiqueta">{festivo(d)}</span>}
-            {visibles.map((t) => <FilaComida key={t} fecha={d} tipo={t} abrir={() => setAbierta({ fecha: d, tipo: t })} />)}
+            {visibles.map((t) => <FilaComida key={t} fecha={d} tipo={t} abrir={() => abrir(t)} />)}
           </section>
         </>}
-        <Link to={`/compra?semana=${semana}`} className="boton primario ancho"><Icono n="compra" />Ver lista de la compra</Link>
         {deSemana.length > 0 && visibles.length < 3 && <Boton onClick={() => setTodas(true)}>Añadir {TIPOS_COMIDA.filter((t) => !visibles.includes(t)).map((t) => `${NOMBRE_TIPO[t].toLowerCase()}s`).join(' y ')}</Boton>}
-        <details className="ficha"><summary>Organizar semana y recetas</summary><div className="pila">
+        {deSemana.length > 0 && <FilaEnlace a={`/compra?semana=${semana}`} icono="compra" titulo="Ver lista de la compra" sub={compraDe(datos, semana).texto} />}
+        <FilaEnlace a="/recetas" icono="estrella" titulo="Todas las recetas" sub="Busca y guarda favoritas" />
+        <details className="ficha"><summary>Organizar la semana</summary><div className="pila">
         {lotes.length > 0 && (
           <section className="pila" aria-labelledby="lotes"><h2 id="lotes">Se cocina de más</h2>
             {lotes.map((p) => {
@@ -74,13 +78,12 @@ export function PantallaMenu() {
             })}
           </section>
         )}
-        {deSemana.length > 0 && <div className="pila g6"><Boton onClick={() => setDuplicar(true)}>Copiar una semana</Boton><Link className="boton" to={`/menu/propuesta?semana=${semana}`}>Volver a proponer esta semana</Link></div>}
-        <Link className="boton" to="/recetas"><Icono n="estrella" />Recetas y favoritas</Link>
+        {deSemana.length > 0 && <div className="pila g6"><Boton onClick={() => setDuplicar(true)}>Copiar una semana</Boton><Link className="boton" to={`/menu/propuesta?semana=${semana}`}>Rehacer el menú de esta semana</Link></div>}
         <details className="ficha"><summary>Ideas de tentempié</summary><p className="peq suave">Opcionales, para una persona. No entran en la compra automática.</p><ul className="pila">{TENTEMPIES.map((t) => <li key={t.id}><strong>{t.nombre}</strong><br /><span className="peq suave">{t.ingredientes.map((l) => { const i = COCINA.ingredientes[l.ingrediente]!; return `${i.nombre} (${formatearCantidad(l.cantidad, i.unidad)})` }).join(', ')}</span></li>)}</ul></details>
-        <p className="peq suave">Base mediterránea: verdura, fruta, pescado y huevo, sin legumbres. Las cantidades son de cocina, no una pauta individual.</p>
+        <p className="peq suave">Base mediterránea: verdura, fruta, pescado y huevo, sin legumbres ni judías verdes. Las cantidades son de cocina, no una pauta individual.</p>
       </div></details>
       </main>
-      {abierta && <HojaComida key={`${abierta.fecha}${abierta.tipo}`} {...abierta} cerrar={() => setAbierta(null)} />}
+      {cambiando && <HojaComida key={`${d}${cambiando}`} fecha={d} tipo={cambiando} cerrar={() => abrir(null)} />}
       {duplicar && <Duplicar semana={semana} cerrar={() => setDuplicar(false)} />}
     </>
   )
@@ -90,7 +93,7 @@ const ESTADO: Record<M.EstadoAsignacion, [string, string] | null> = { confirmada
 const EtiquetaAsignacion = ({ a }: { a: M.Asignacion }) => (ESTADO[a.estado] ? <span className={`etiqueta ${ESTADO[a.estado]![1]}`}>{ESTADO[a.estado]![0]}</span> : null)
 
 function FilaComida({ fecha, tipo, abrir }: { fecha: string; tipo: TipoComida; abrir: () => void }) {
-  const { datos } = useFit()
+  const { datos, yo } = useFit()
   const m = datos.menu
   const c = m.comidas.find((x) => x.fecha === fecha && x.tipo === tipo)
   const as = c ? datos.miembros.flatMap((p) => { const a = m.asignaciones.find((x) => x.comida === c.id && x.para === p.id); return a ? [{ p, a }] : [] }) : []
@@ -103,17 +106,20 @@ function FilaComida({ fecha, tipo, abrir }: { fecha: string; tipo: TipoComida; a
     grupos.set(texto, g)
   }
   return (
-    <button type="button" className="plato-dia" onClick={abrir}>
-      <span className="rotulo">{NOMBRE_TIPO[tipo]}</span>
-      <span className="que">{grupos.size === 0 ? <span className="suave">Añadir</span> : [...grupos.values()].map((g) => {
+    <article className="plato-dia" aria-label={NOMBRE_TIPO[tipo]}>
+      <div className="fila entre"><h3 className="rotulo">{NOMBRE_TIPO[tipo]}</h3><Boton chico texto aria-label={`${grupos.size ? 'Cambiar' : 'Añadir'} ${NOMBRE_TIPO[tipo].toLowerCase()}`} onClick={abrir}>{grupos.size ? 'Cambiar' : 'Añadir'}</Boton></div>
+      <div className="que">{[...grupos.values()].map((g) => {
         const receta = m.preparaciones.find((p) => p.id === g.a[0]?.preparacion)?.receta
         const minutos = receta && COCINA.recetas[receta]?.minutosTotales
-        return <span className="racion" key={g.texto}>
+        const a = g.a.find((x) => x.para === yo.id) ?? g.a[0]!
+        const cuerpo = <>
           {receta && <Plato id={receta}/>}
-          <span><b>{g.texto}</b><br /><span className="peq suave">{g.quienes.join(' y ')}{g.sobras ? ', de lo ya cocinado' : minutos ? ` · ${minutos} min` : ''}</span> {g.a.filter((a, i, xs) => xs.findIndex((y) => y.estado === a.estado) === i).map((a) => <EtiquetaAsignacion key={a.id} a={a} />)}</span></span>
-      })}</span>
-      <Icono n="der" t={18} />
-    </button>
+          <span><b>{g.texto}</b><br /><span className="peq suave">{g.quienes.join(' y ')}{g.sobras ? ', de lo ya cocinado' : minutos ? ` · ${minutos} min` : ''}</span> {g.a.filter((a, i, xs) => xs.findIndex((y) => y.estado === a.estado) === i).map((a) => <EtiquetaAsignacion key={a.id} a={a} />)}</span>
+        </>
+        // Tocar un plato abre siempre su receta; para cambiarlo está el botón.
+        return receta && COCINA.recetas[receta] ? <Link className="racion" key={g.texto} to={`/receta/${receta}?asignacion=${a.id}`}>{cuerpo}<Icono n="der" t={18} /></Link> : <div className="racion" key={g.texto}>{cuerpo}</div>
+      })}</div>
+    </article>
   )
 }
 
@@ -132,6 +138,7 @@ function HojaComida({ fecha, tipo, cerrar }: { fecha: string; tipo: TipoComida; 
   if (elegir) return <ElegirReceta tipo={tipo} fuera={fuera.map((p) => p.id)} cerrar={() => setElegir(false)} elegir={(receta, para) => void aplicar(M.cambiarReceta(m, datos.hogar.id, id, receta, para), 'Receta cambiada.').then((ok) => { if (ok) setElegir(false) })} />
   return (
     <Hoja titulo={titulo} abierta cerrar={cerrar}>
+      <Boton primario ancho onClick={() => setElegir(true)}>Elegir otra receta</Boton>
       {datos.miembros.map((p) => {
         const a = m.asignaciones.find((x) => x.comida === id && x.para === p.id)
         const r = a && M.recetaDe(m, a, COCINA)
@@ -162,7 +169,6 @@ function HojaComida({ fecha, tipo, cerrar }: { fecha: string; tipo: TipoComida; 
           </section>
         )
       })}
-      <Boton primario ancho onClick={() => setElegir(true)}>Elegir otra receta</Boton>
     </Hoja>
   )
   async function aplicarEstado(a: M.Asignacion) {

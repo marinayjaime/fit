@@ -6,6 +6,7 @@ La aplicación da pautas generales para personas adultas. No sustituye a un prof
 
 | Quiero… | Documento |
 | --- | --- |
+| Entender las secciones y cómo se conectan | [docs/NAVEGACION.md](docs/NAVEGACION.md) |
 | Publicarla con una hoja de Google | [docs/PUBLICAR.md](docs/PUBLICAR.md) |
 | Saber qué cambia cada respuesta | [docs/COMO_FUNCIONA.md](docs/COMO_FUNCIONA.md) |
 | Ver dos ejemplos del cuestionario a la compra | [docs/EJEMPLOS.md](docs/EJEMPLOS.md) |

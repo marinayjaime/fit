@@ -9,10 +9,11 @@ import { formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { uuidNuevo } from '../dominio/ids.ts'
 import { contarVisitas, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
 import { evolucion, MINIMO_TENDENCIA, tendencia } from '../dominio/progreso.ts'
-import { Boton, Campo, Confirmar, Segmento, Vacio } from '../ui/base.tsx'
+import { Boton, Campo, Confirmar, Icono, Segmento, Vacio } from '../ui/base.tsx'
 import { GraficoLinea } from '../ui/grafico.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { semanaTexto } from './comun.ts'
+import { mayuscula, semanaTexto } from './comun.ts'
+import { EtiquetaEstado } from './HojaDia.tsx'
 
 export function Progreso() {
   const { datos } = useFit()
@@ -37,7 +38,7 @@ export function Progreso() {
             </dl>
             <img src={`${import.meta.env.BASE_URL}volumen/medalla.png`} alt="" />
           </div>
-          <details><summary>Cómo se cuentan las sesiones</summary><p className="peq suave">Incluye el plan hasta esta semana. Una visita libre suma asistencia, pero no cumple el plan. Una sesión en casa cumple el plan, pero no es una visita al gimnasio.</p></details></section>}
+          <details><summary>Cómo se cuentan las sesiones</summary><p className="peq suave">Incluye el plan hasta esta semana. Un entreno por tu cuenta suma asistencia, pero no cumple el plan. Una sesión en casa cumple el plan, pero no es una visita al gimnasio.</p></details></section>}
         {datos.ajustes.ocultarMedidas ? <p className="peq suave">Peso y medidas están ocultos. Puedes mostrarlos en <Link to="/ajustes">Ajustes</Link>.</p> : <Peso />}
         <section className="pila" aria-labelledby="sem"><h2 id="sem">Semanas</h2>
           {semanas.length === 0 ? <Vacio titulo="Empieza el 21 de diciembre"><p>Aquí verás cada semana con sus sesiones y visitas.</p></Vacio> : (
@@ -46,12 +47,32 @@ export function Progreso() {
               return <div key={s} className="pila g6"><div className="fila entre envuelve"><strong>{semanaTexto(s)}</strong><span className="num">{datos.semanas.some((x) => x.semana === s) ? r.texto : 'Sin planificar'}</span></div>{r.gimnasio + r.casa > 0 && <p className="peq suave">{textoVisitas(r)}</p>}{r.objetivo > 0 && <div className="barra-sem" aria-hidden="true"><i style={{ width: `${Math.min(100, (r.hechas / r.objetivo) * 100)}%` }} /></div>}</div>
             })}</div>)}
         </section>
+        <Hechos />
         <Evolucion />
         <details className="ficha" open={hash === '#revision'}><summary>Revisión de la semana</summary>
           <Revision semana={f < primera ? primera : actual} />
         </details>
       </main>
     </>
+  )
+}
+
+/** Lo ya hecho, de lo último a lo primero. */
+function Hechos() {
+  const { datos } = useFit()
+  const [todos, setTodos] = useState(false)
+  const filas = [...datos.visitas.map((v) => ({ fecha: v.fecha, v, e: datos.entrenos.find((x) => v.sesionId && x.sesionId === v.sesionId) })),
+    ...datos.entrenos.filter((e) => !datos.visitas.some((v) => v.sesionId && v.sesionId === e.sesionId)).map((e) => ({ fecha: e.fecha, v: null, e }))].sort((a, b) => b.fecha.localeCompare(a.fecha))
+  return (
+    <section className="pila" aria-labelledby="hechos"><h2 id="hechos">Entrenos hechos</h2>
+      {!filas.length ? <p className="peq suave">Cuando termines el primero, aparecerá aquí.</p> : <ul className="ficha" style={{ paddingBlock: 4 }}>{(todos ? filas : filas.slice(0, 5)).map(({ fecha, v, e }) => {
+        const s = datos.sesiones.find((x) => x.id === (v?.sesionId ?? e?.sesionId))
+        const n = e ? datos.series.filter((x) => x.entreno === e.id && x.hecha).length : 0
+        const cuerpo = <><span className="crece">{mayuscula(formatear(fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{e?.contenido.titulo ?? s?.contenido.titulo ?? 'Por tu cuenta'}{(v ?? e)!.lugar === 'casa' && ', en casa'}{v?.extra && ', otra visita del día'}{e && `. Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${n} ${n === 1 ? 'serie' : 'series'}`}</span></span>{!v ? <EtiquetaEstado estado={e!.estado === 'en-curso' ? 'en-curso' : 'sin-registrar'} /> : s && <Icono n="der" />}</>
+        return <li key={v?.id ?? e!.id}>{s ? <Link className="enlace-fila" to={`/sesion/${s.id}`}>{cuerpo}</Link> : <div className="enlace-fila">{cuerpo}</div>}</li>
+      })}</ul>}
+      {!todos && filas.length > 5 && <Boton onClick={() => setTodos(true)}>Ver los {filas.length}</Boton>}
+    </section>
   )
 }
 
@@ -62,12 +83,12 @@ function Evolucion() {
   const [elegido, setElegido] = useState<string | null>(null)
   const id = elegido ?? ids.sort((a, b) => datos.series.filter((s) => s.ejercicio === b).length - datos.series.filter((s) => s.ejercicio === a).length)[0]
   const nombre = (x: string) => ejercicioPorId[x]?.nombre ?? datos.entrenos.map((e) => e.contenido.nombres[x]).find(Boolean) ?? x
-  if (!id) return <section className="pila" aria-labelledby="evo"><h2 id="evo">Ejercicios</h2><p className="peq suave">Registra una serie para ver tu evolución.</p></section>
+  if (!id) return <section className="pila" aria-labelledby="evo"><h2 id="evo">Tu evolución</h2><p className="peq suave">Registra una serie para ver tu evolución.</p></section>
   const e = evolucion(datos.series, (x) => fecha.get(x), id)
   const j = ejercicioPorId[id]
   const unidad = e.medida === 'carga' ? (j?.modoCarga === 'por-mano' ? 'kg por mano' : 'kg') : j?.medida === 'segundos' ? 's' : j?.medida === 'minutos' ? 'min' : 'rep.'
   return (
-    <section className="pila" aria-labelledby="evo"><h2 id="evo">Ejercicios</h2>
+    <section className="pila" aria-labelledby="evo"><h2 id="evo">Tu evolución</h2>
       <div className="ficha pila">
         <Campo etiqueta="Ejercicio">{(p) => <select {...p} value={id} onChange={(x) => setElegido(x.target.value)}>{[...ids].sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')).map((x) => <option key={x} value={x}>{nombre(x)}</option>)}</select>}</Campo>
         {e.puntos.length >= 2 ? <GraficoLinea key={id} puntos={e.puntos} unidad={unidad} titulo={nombre(id)} /> : e.puntos[0] && <p>Un registro: <strong className="num">{e.puntos[0].etiqueta}{e.medida === 'cantidad' && ` ${unidad}`}</strong>, el {formatear(e.puntos[0].fecha, 'largo')}. Con dos verás la evolución.</p>}

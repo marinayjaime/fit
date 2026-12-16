@@ -143,9 +143,9 @@ export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
 export function NavSemana({ texto, sub, antes, despues }: { texto: string; sub?: string; antes?: (() => void) | undefined; despues?: (() => void) | undefined }) {
   return (
     <div className="semana-nav">
-      <button type="button" aria-label="Anterior" disabled={!antes} onClick={antes}><Icono n="izq" /></button>
+      <button type="button" aria-label="Semana anterior" disabled={!antes} onClick={antes}><Icono n="izq" /></button>
       <div aria-live="polite"><h2 style={{ fontSize: '1.45rem' }}>{texto}</h2>{sub && <p className="peq suave">{sub}</p>}</div>
-      <button type="button" aria-label="Siguiente" disabled={!despues} onClick={despues}><Icono n="der" /></button>
+      <button type="button" aria-label="Semana siguiente" disabled={!despues} onClick={despues}><Icono n="der" /></button>
     </div>
   )
 }

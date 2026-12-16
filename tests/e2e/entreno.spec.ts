@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { abrir, cambiarFecha, poner, preparar } from './ayudas.ts'
 
-const dia = (page: import('@playwright/test').Page, d: string) => page.getByRole('table').first().getByRole('button', { name: new RegExp(`${d}:`, 'i') })
+const dia = (page: import('@playwright/test').Page, d: string) => page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${d}:`, 'i') })
 
 test.describe('Criterio 5: asistencia', () => {
   test('marcar sin series, desmarcar, mover, intercambiar, ayer, futuro y visita libre', async ({ page }) => {
@@ -25,13 +25,13 @@ test.describe('Criterio 5: asistencia', () => {
     await expect(dia(page, 'domingo, 27 de diciembre')).toHaveAccessibleName(/planificada/)
     // Visita libre hoy: suma asistencia, no completa sesiones.
     await dia(page, 'martes, 22 de diciembre').click()
-    await page.getByRole('button', { name: 'Añadir visita libre' }).click()
+    await page.getByRole('button', { name: 'Apuntar un entreno' }).click()
     await page.getByRole('button', { name: 'Guardar visita' }).click()
     await expect(page.getByText('2 visitas al gimnasio').first()).toBeVisible()
     await expect(page.getByText('1 de 3 sesiones').first()).toBeVisible()
     // Al vincularla, completa esa sesión.
     await dia(page, 'martes, 22 de diciembre').click()
-    await page.getByRole('button', { name: 'Corregir o vincular' }).click()
+    await page.getByRole('button', { name: 'Corregir o elegir sesión' }).click()
     await page.getByLabel('¿Completa alguna sesión del plan?').selectOption({ index: 1 })
     await page.getByRole('button', { name: 'Guardar', exact: true }).click()
     await expect(page.getByText('2 de 3 sesiones').first()).toBeVisible()
@@ -60,7 +60,7 @@ test('visitas: marcar y finalizar es una, otra visita real suma, y casa va apart
   await expect(page.getByText('1 visita al gimnasio').first(), 'marcar y finalizar es la misma visita').toBeVisible()
   const anadir = async (casa: boolean) => {
     await dia(page, 'lunes, 21 de diciembre').click()
-    await page.getByRole('button', { name: 'Añadir otra visita' }).click()
+    await page.getByRole('button', { name: 'Apuntar otro entreno' }).click()
     if (casa) await poner(page.getByRole('radio', { name: /casa/i }))
     else await expect(page.getByRole('dialog')).toContainText('solo si fueron dos veces distintas')
     await page.getByRole('button', { name: /^Guardar/ }).click()
@@ -152,9 +152,9 @@ test.describe('Criterio 6: entrenamiento', () => {
 
     await page.getByRole('button', { name: 'Finalizar entrenamiento' }).click()
     await expect(page.getByRole('heading', { name: 'Asistencia marcada' })).toBeVisible()
-    await page.goto('./#/entreno?vista=historial')
-    await expect(page.locator('main li')).toHaveCount(1)
-    await expect(page.locator('main li')).toContainText('Versión con prisa, 1 serie')
+    await page.goto('./#/progreso')
+    await expect(page.getByRole('region', { name: 'Entrenos hechos' }).locator('li')).toHaveCount(1)
+    await expect(page.getByRole('region', { name: 'Entrenos hechos' }).locator('li')).toContainText('Versión con prisa, 1 serie')
     // Desmarcar la visita conserva las series.
     await page.goto('./#/entreno')
     await dia(page, 'lunes, 21 de diciembre').click()

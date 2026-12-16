@@ -37,7 +37,7 @@ El acceso por correo y la privacidad entre cuentas del encargo original se susti
 ## Qué no está comprobado
 
 - **Uso diario con Google.** El ensayo real cubre guardar y leer una visita. El resto (menú, compra, entreno) solo se ha probado con la hoja simulada.
-- **GitHub.** No existen todavía el repositorio ni el sitio. Los flujos están escritos, pero no ejecutados.
+- **Publicación.** Las comprobaciones pasan en GitHub, pero el despliegue en Pages no se ha ejecutado todavía.
 - **Móviles reales.** Faltan la instalación en la pantalla de inicio, la vibración, el sonido y el paso real a segundo plano.
 - **Lector de pantalla.** Solo hay comprobaciones automáticas.
 - **Técnica de los ejercicios.** Ningún profesional la ha validado y 16 de 38 movimientos no tienen referencia externa abierta.

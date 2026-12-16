@@ -15,3 +15,4 @@ playwright-report/
 # Encargo original: contiene objetivos personales, no debe publicarse.
 PROMPT_CLAUDE_CODE_FIT.md
 archivo/
+__pycache__/

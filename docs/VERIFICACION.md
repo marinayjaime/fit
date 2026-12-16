@@ -10,6 +10,7 @@
 | Compilación de producción | Correcta. Falla con un mensaje claro si falta la dirección del script |
 | Contenido de `dist/` | Rutas bajo `/fit/`, 76 ilustraciones, sin demo ni correos |
 | Ensayo con Google Sheets real | 6 de 6 pasos, el 16-12-2026 con datos ficticios: la visita pasó de un navegador a otro y la hoja quedó limpia |
+| Web publicada | Desplegada el 16-12-2026. En Chromium y en WebKit con perfil de iPhone salen los dos botones y, al entrar con Marina, el cuestionario. No se guardó nada |
 | `npm audit` | 0 avisos en lo que llega al navegador. 4 moderados en herramientas de compilación |
 
 ## Criterios de aceptación
@@ -37,7 +38,6 @@ El acceso por correo y la privacidad entre cuentas del encargo original se susti
 ## Qué no está comprobado
 
 - **Uso diario con Google.** El ensayo real cubre guardar y leer una visita. El resto (menú, compra, entreno) solo se ha probado con la hoja simulada.
-- **Publicación.** Las comprobaciones pasan en GitHub, pero el despliegue en Pages no se ha ejecutado todavía.
 - **Móviles reales.** Faltan la instalación en la pantalla de inicio, la vibración, el sonido y el paso real a segundo plano.
 - **Lector de pantalla.** Solo hay comprobaciones automáticas.
 - **Técnica de los ejercicios.** Ningún profesional la ha validado y 16 de 38 movimientos no tienen referencia externa abierta.

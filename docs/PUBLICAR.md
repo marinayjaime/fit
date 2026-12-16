@@ -36,7 +36,7 @@ Si falta `FECHA_DE_PRUEBA` o la hoja tiene datos, se detiene sin escribir nada.
 
 ## 3. Publicar la web
 
-1. El proyecto está en el repositorio privado `marinayjaime/fit`. `PROMPT_CLAUDE_CODE_FIT.md`, `archivo/` y los archivos `.env` no se suben. Con una cuenta gratuita, para usar Pages hay que hacerlo público: **Settings → General → Danger Zone → Change visibility**.
+1. El proyecto está en el repositorio público `marinayjaime/fit` y la web en <https://marinayjaime.github.io/fit/>. `PROMPT_CLAUDE_CODE_FIT.md`, `archivo/` y los archivos `.env` no se suben.
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 3. **Settings → Secrets and variables → Actions → Variables:**
 

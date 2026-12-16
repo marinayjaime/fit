@@ -82,8 +82,8 @@ Criterios aplicados a Jaime: Recetas de hasta 20 min de trabajo activo. Primero 
 | miércoles, 23 de diciembre | Jaime: Yogur natural con kiwi, avena y nueces | Marina: Guiso de pollo con patata y zanahoria (cocinado el 21 dic)<br>Jaime: Guiso de pollo con patata y zanahoria (cocinado el 21 dic) | Marina: Crema de calabaza con queso fresco y pipas · Por verificar<br>Jaime: Crema de calabaza con queso fresco y pipas |
 | jueves, 24 de diciembre | Jaime: Tostada de queso fresco con pera y canela | Marina: Pisto de verduras con arroz integral<br>Jaime: Pisto de verduras con arroz integral | Marina: Ensalada de arroz integral con atún y manzana<br>Jaime: Ensalada de arroz integral con atún y manzana |
 | viernes, 25 de diciembre | Jaime: Tortitas de avena y plátano con frutos rojos | Marina: Arroz con pollo y verduras<br>Jaime: Arroz con pollo y verduras | Marina: Ensalada de arroz integral con atún y manzana (cocinado el 24 dic)<br>Jaime: fuera |
-| sábado, 26 de diciembre | Jaime: Tostada de crema de cacahuete y plátano | Marina: Pasta integral con berenjena, tomate y queso<br>Jaime: Pasta integral con berenjena, tomate y queso | Marina: Ensalada de patata, judías verdes y atún<br>Jaime: Ensalada de patata, judías verdes y atún |
-| domingo, 27 de diciembre | Jaime: Tostada de huevo y espinacas, y mandarinas | Marina: Pasta integral con berenjena, tomate y queso (cocinado el 26 dic)<br>Jaime: Pasta integral con berenjena, tomate y queso (cocinado el 26 dic) | Marina: Ensalada de patata, judías verdes y atún (cocinado el 26 dic)<br>Jaime: Ensalada de patata, judías verdes y atún (cocinado el 26 dic) |
+| sábado, 26 de diciembre | Jaime: Tostada de crema de cacahuete y plátano | Marina: Pasta integral con berenjena, tomate y queso<br>Jaime: Pasta integral con berenjena, tomate y queso | Marina: Ensalada de patata, pepino y atún<br>Jaime: Ensalada de patata, pepino y atún |
+| domingo, 27 de diciembre | Jaime: Tostada de huevo y espinacas, y mandarinas | Marina: Pasta integral con berenjena, tomate y queso (cocinado el 26 dic)<br>Jaime: Pasta integral con berenjena, tomate y queso (cocinado el 26 dic) | Marina: Ensalada de patata, pepino y atún (cocinado el 26 dic)<br>Jaime: Ensalada de patata, pepino y atún (cocinado el 26 dic) |
 
 «Por verificar» aparece donde hay que mirar las etiquetas y trazas del producto concreto por la alergia de Marina. Jaime ve ese aviso en el plato, pero no el motivo ni la nota privada.
 
@@ -95,7 +95,7 @@ Una sola lista para 33 raciones cocinadas. Las sobras no se compran dos veces y 
 
 - ajo (dientes): 13 ud
 - berenjenas: 800 g
-- calabacines: 1,25 kg
+- calabacines: 1,4 kg
 - calabaza: 450 g
 - cebollas: 380 g
 - espinacas frescas: 50 g
@@ -105,6 +105,7 @@ Una sola lista para 33 raciones cocinadas. Las sobras no se compran dos veces y 
 - manzanas: 375 g
 - naranjas: 200 g
 - patatas: 1,6 kg
+- pepinos: 500 g
 - peras: 160 g
 - pimientos rojos: 300 g
 - plátanos: 250 g
@@ -146,4 +147,3 @@ Una sola lista para 33 raciones cocinadas. Las sobras no se compran dos veces y 
 **Congelados**
 
 - frutos rojos congelados: 75 g
-- judías verdes congeladas: 650 g

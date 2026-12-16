@@ -139,8 +139,6 @@ export const INGREDIENTES: Ingrediente[] = [
   ing('merluza-congelada', 'filetes de merluza congelados', CON, 'pescado', 'g', { contiene: ['pescado'], porVerificar: ['crustaceos', 'moluscos', 'sulfitos'], notaPeso: 'Peso descongelado y escurrido.' }),
   ing('bacalao-congelado', 'lomos de bacalao congelados (no salado)', CON, 'pescado', 'g', { contiene: ['pescado'], porVerificar: ['crustaceos', 'moluscos', 'sulfitos'], notaPeso: 'Peso descongelado y escurrido.' }),
   ing('gambas-congeladas', 'gambas peladas congeladas', CON, 'pescado', 'g', { contiene: ['crustaceos'], porVerificar: ['sulfitos', 'pescado', 'moluscos'], notaPeso: 'Peso descongelado y escurrido.' }),
-  ing('judias-verdes', 'judías verdes congeladas', CON, 'hortaliza', 'g', { envase: 'bolsa de 400-1000 g' }),
-  ing('verdura-congelada', 'verdura congelada para menestra', CON, 'hortaliza', 'g', { porVerificar: ['apio'], envase: 'bolsa de 400-1000 g' }),
   ing('frutos-rojos', 'frutos rojos congelados', CON, 'fruta', 'g', { envase: 'bolsa de 300-400 g' }),
 ]
 

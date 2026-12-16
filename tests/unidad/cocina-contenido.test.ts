@@ -179,8 +179,8 @@ describe('menús base', () => {
   })
 })
 
-it('no hay legumbres en ningún ingrediente, receta, menú ni tentempié', () => {
-  const patron = /lentej|garbanz|alubia|jud[ií]as? (blanca|pinta|roja)|guisante|haba|soja texturizada|tofu|tempeh|hummus|edamame|altramuz/i
+it('no hay legumbres ni judías verdes en ningún ingrediente, receta, menú ni tentempié', () => {
+  const patron = /lentej|garbanz|alubia|jud[ií]a|menestra|guisante|haba|soja texturizada|tofu|tempeh|hummus|edamame|altramuz/i
   const textos = [...INGREDIENTES.flatMap((i) => [i.id, i.nombre]), ...TENTEMPIES.flatMap((t) => [t.nombre, t.nota ?? '']), ...MENUS_BASE.map((m) => m.descripcion),
     ...RECETAS.flatMap((r) => [r.id, r.nombre, ...r.pasos, r.aprovechamiento ?? '', ...r.ingredientes.map((l) => l.nota ?? ''), ...r.sustituciones.map((s) => s.nota ?? '')])]
   expect(textos.filter((t) => patron.test(t))).toEqual([])

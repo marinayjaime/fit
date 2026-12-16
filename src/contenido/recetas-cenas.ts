@@ -31,12 +31,12 @@ export const CENAS: Receta[] = [
     sustituciones: [PAN_SG],
   }),
   receta({
-    id: 'merluza-judias-verdes', nombre: 'Merluza a la plancha con judías verdes y patata', tipos: ['cena'],
+    id: 'merluza-brocoli-patata', nombre: 'Merluza a la plancha con brócoli y patata', tipos: ['cena'],
     minutosActivos: 12, minutosTotales: 20, coste: 2, diasConserva: 1,
-    ingredientes: [l('merluza-congelada', 280, 'descongelada en la nevera'), l('judias-verdes', 350), l('patata', 200, 'en dados pequeños'), l('ajo', 2), l('limon', 0.5), l('aceite-oliva', 20)],
+    ingredientes: [l('merluza-congelada', 280, 'descongelada en la nevera'), l('brocoli', 350, 'en ramitos'), l('patata', 200, 'en dados pequeños'), l('ajo', 2), l('limon', 0.5), l('aceite-oliva', 20)],
     pasos: [
       'Descongela la merluza en la nevera desde la noche anterior y sécala.',
-      'Cuece la patata y las judías unos 12 minutos. Escúrrelas.',
+      'Cuece la patata unos 12 minutos. Añade el brócoli en los últimos 5 y escurre todo.',
       'Haz la merluza a la plancha unos 3 minutos por lado, hasta que esté opaca y se separe en lascas.',
       'Dora el ajo con el aceite, viértelo sobre las verduras y sirve con limón.',
     ],
@@ -78,10 +78,10 @@ export const CENAS: Receta[] = [
     sustituciones: [PAN_SG],
   }),
   receta({
-    id: 'ensalada-patata-atun', nombre: 'Ensalada de patata, judías verdes y atún', tipos: ['cena', 'comida'],
+    id: 'ensalada-patata-atun', nombre: 'Ensalada de patata, pepino y atún', tipos: ['cena', 'comida'],
     minutosActivos: 12, minutosTotales: 25, coste: 1, diasConserva: 1,
-    ingredientes: [l('patata', 300), l('judias-verdes', 250), l('atun-lata', 200, 'escurrido'), l('tomate', 200), l('aceitunas', 30), l('aceite-oliva', 20), l('limon', 0.5)],
-    pasos: ['Cuece la patata en dados unos 15 minutos. Añade las judías verdes en los últimos 8 minutos.', 'Escurre y deja templar.', 'Mezcla con el tomate troceado, el atún y las aceitunas.', 'Aliña con el aceite y el limón.'],
+    ingredientes: [l('patata', 300), l('pepino', 250, 'en dados'), l('atun-lata', 200, 'escurrido'), l('tomate', 200), l('aceitunas', 30), l('aceite-oliva', 20), l('limon', 0.5)],
+    pasos: ['Cuece la patata en dados unos 15 minutos.', 'Escurre y deja templar.', 'Mezcla con el tomate troceado, el pepino, el atún y las aceitunas.', 'Aliña con el aceite y el limón.'],
     sustituciones: [s('atun-lata', 'huevos', 0.01, 'Un huevo cocido por ración.')],
     aprovechamiento: 'Guárdala tapada en la nevera hasta el día siguiente.',
   }),
@@ -118,9 +118,9 @@ export const CENAS: Receta[] = [
   }),
   receta({
     id: 'sopa-verduras-arroz', nombre: 'Sopa de verduras con arroz y huevo', tipos: ['cena'],
-    minutosActivos: 8, minutosTotales: 25, coste: 1, diasConserva: 1,
-    ingredientes: [l('verdura-congelada', 400), l('arroz-largo', 80), l('huevos', 2), l('tomate-triturado', 100), l('caldo-verduras', 700), l('ajo', 1), l('aceite-oliva', 15)],
-    pasos: ['Dora el ajo picado con el aceite, añade el tomate y cocina 2 minutos.', 'Agrega el caldo, la verdura y el arroz y cuece 18 minutos.', 'Mientras, cuece los huevos 10 minutos. Sirve la sopa con el huevo troceado.', ENFRIAR],
+    minutosActivos: 10, minutosTotales: 30, coste: 1, diasConserva: 1,
+    ingredientes: [l('zanahoria', 150), l('calabacin', 200), l('puerro', 100), l('arroz-largo', 80), l('huevos', 2), l('tomate-triturado', 100), l('caldo-verduras', 700), l('ajo', 1), l('aceite-oliva', 15)],
+    pasos: ['Trocea la verdura en dados pequeños. Rehoga el puerro y el ajo con el aceite 4 minutos, añade el tomate y cocina 2 más.', 'Agrega el caldo, la zanahoria, el calabacín y el arroz y cuece 18 minutos.', 'Mientras, cuece los huevos 10 minutos. Sirve la sopa con el huevo troceado.', ENFRIAR],
     sustituciones: [s('huevos', 'pechuga-pollo', 80, 'En tiras finas, cocidas en la sopa hasta que no queden rosadas.')],
   }),
   receta({

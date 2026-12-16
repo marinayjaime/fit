@@ -15,7 +15,7 @@ export const MENUS_BASE: MenuBase[] = [
     nombre: 'Semana 1 · Arranque sencillo',
     descripcion: 'Pensada para la semana del 21 de diciembre: platos conocidos y dos comidas festivas fáciles de mover o marcar fuera.',
     dias: [
-      dia('gachas-manzana-nueces', 'guiso-pollo-patata', 'merluza-judias-verdes'),
+      dia('gachas-manzana-nueces', 'guiso-pollo-patata', 'merluza-brocoli-patata'),
       dia('tostada-tomate-naranja', 'pasta-atun-calabacin', 'crema-calabacin-huevo'),
       dia('yogur-kiwi-avena', sobras('guiso-pollo-patata', 0), 'coliflor-asada-yogur'),
       dia('tostada-queso-pera', 'pisto-arroz', 'salmon-naranja-verduras'),
@@ -47,7 +47,7 @@ export const MENUS_BASE: MenuBase[] = [
       dia('gachas-manzana-nueces', 'pasta-atun-calabacin', sobras('pisto-arroz', 0)),
       dia('tortitas-avena-platano', 'arroz-gambas-calabacin', 'crema-calabacin-huevo'),
       dia('cuenco-fruta-almendras', 'pavo-boniato-calabacin', 'coliflor-asada-yogur'),
-      dia('tostada-aguacate-tomate', 'quinoa-verduras-queso', 'merluza-judias-verdes'),
+      dia('tostada-aguacate-tomate', 'quinoa-verduras-queso', 'merluza-brocoli-patata'),
       dia('yogur-kiwi-avena', 'guiso-pollo-patata', 'crema-calabaza-queso'),
       dia('tostada-queso-pera', sobras('guiso-pollo-patata', 5), 'revuelto-champinones'),
     ],

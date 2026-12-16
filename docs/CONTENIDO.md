@@ -16,7 +16,7 @@ npm run tipos && npm test && npm run ejemplos
 
 No mezcles en un mismo ingrediente formatos distintos: el atún en lata y el atún fresco serían dos, porque no equivalen en peso.
 
-El recetario no lleva legumbres (tampoco tofu, hummus ni guisantes). Una prueba falla si se cuela alguna.
+El recetario no lleva legumbres (tampoco tofu, hummus ni guisantes) ni judías verdes. Una prueba falla si se cuela alguna.
 
 ## Recetas
 

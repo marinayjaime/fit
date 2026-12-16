@@ -8,10 +8,10 @@ export const COMIDAS: Receta[] = [
   receta({
     id: 'arroz-pollo-verduras', nombre: 'Arroz con pollo y verduras', tipos: ['comida'],
     minutosActivos: 15, minutosTotales: 40, coste: 1, diasConserva: 2,
-    ingredientes: [l('arroz-largo', 150), l('contramuslo-pollo', 240, 'en trozos'), l('pimiento-rojo', 150), l('judias-verdes', 150), l('tomate-triturado', 100), l('ajo', 2), l('pimenton', 2), l('aceite-oliva', 20)],
+    ingredientes: [l('arroz-largo', 150), l('contramuslo-pollo', 240, 'en trozos'), l('pimiento-rojo', 150), l('calabacin', 150, 'en dados'), l('tomate-triturado', 100), l('ajo', 2), l('pimenton', 2), l('aceite-oliva', 20)],
     pasos: [
       'Dora el pollo con el aceite unos 6 minutos. No laves el pollo crudo y limpia bien la tabla y el cuchillo.',
-      'Añade el pimiento en tiras, las judías y el ajo, y rehoga 5 minutos.',
+      'Añade el pimiento en tiras, el calabacín y el ajo, y rehoga 5 minutos.',
       'Agrega el pimentón y el tomate, remueve e incorpora el arroz.',
       'Cubre con 400 ml de agua caliente y cuece unos 18 minutos a fuego suave. El pollo debe quedar sin partes rosadas.',
       ENFRIAR,

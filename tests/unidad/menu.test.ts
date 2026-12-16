@@ -45,6 +45,19 @@ describe('propuesta de menú', () => {
     }
   })
 
+  it('cada semana lleva como mucho tres raciones de carne y al menos dos de pescado, sin comer un plato más de dos veces', () => {
+    for (const minutos of [15, 20, 30, 60]) for (const modalidad of ['diario', 'lotes', 'mixto'] as const) for (const presupuesto of [{ estado: 'por-decidir' }, { estado: 'rango', min: 40, max: 65 }] as const) for (const n of [0, 7, 14, 21]) {
+      const desde = sumarDias(LUN, n)
+      const { menu } = proponer(JA, { ...base, minutosCocina: minutos, modalidad, presupuesto }, M.MENU_VACIO, { desde, semanas: [desde] })
+      const platos = menu.asignaciones.map((a) => M.recetaDe(menu, a, COCINA)!)
+      const usos = platos.filter((r) => !r.tipos.includes('desayuno')).map((r) => r.id)
+      expect(Math.max(...usos.map((id) => usos.filter((x) => x === id).length)), `repite ${n} ${minutos} ${modalidad}`).toBeLessThanOrEqual(2)
+      const de = (e: 'carne' | 'pescado') => platos.filter((r) => r.etiquetas.includes(e)).length
+      expect(de('carne'), `carne ${n} ${minutos} ${modalidad}`).toBeLessThanOrEqual(3)
+      expect(de('pescado'), `pescado ${n} ${minutos} ${modalidad}`).toBeGreaterThanOrEqual(2)
+    }
+  })
+
   it('Marina come fuera el martes y la compra solo lleva la ración de Jaime', () => {
     const marina = proponer(MA, MARINA_FICTICIA.nutricion).menu
     const ambos = proponer(JA, JAIME_FICTICIO.nutricion, marina).menu
@@ -136,9 +149,9 @@ describe('propuesta de menú', () => {
   })
 
   it('evita los ingredientes que la otra persona ha querido compartir', () => {
-    const { menu } = proponer(MA, base, M.MENU_VACIO, { otros: [{ id: JA, evitar: ['garbanzos-bote', 'lentejas-bote', 'alubias-bote'].filter((i) => COCINA.ingredientes[i]) }] })
+    const { menu } = proponer(MA, base, M.MENU_VACIO, { otros: [{ id: JA, evitar: ['contramuslo-pollo', 'calabacin', 'atun-lata'] }] })
     const ids = activas(menu).flatMap((r) => r.ingredientes.map((l) => l.ingrediente))
-    expect(ids.some((i) => ['garbanzos-bote', 'lentejas-bote', 'alubias-bote'].includes(i))).toBe(false)
+    expect(ids.filter((i) => ['contramuslo-pollo', 'calabacin', 'atun-lata'].includes(i))).toEqual([])
   })
 
   it('resuelve preferencias distintas con un punto de partida que encaja con ambos', () => {

@@ -98,7 +98,7 @@ Estos umbrales son una decisión del proyecto, no un dato de mercado. Se cambian
 
 ### Cómo se elige cada plato
 
-Entre las recetas compatibles y que caben en el tiempo, se ordena por: coste dentro del presupuesto; no repetir carne, pescado o legumbre el mismo día; no repetir un plato de los dos días anteriores; que se conserve, si se cocina por lotes; no usarlo más de dos veces en la semana; mantener el tipo de plato del menú base. A igualdad total decide el identificador, para que el resultado sea estable.
+Entre las recetas compatibles y que caben en el tiempo, se ordena por: coste dentro del presupuesto; no repetir carne o pescado el mismo día; no pasar de tres raciones de carne a la semana; no repetir un plato de los dos días anteriores; si se cocina por lotes, no abrir otro lote del mismo plato esa semana y que se conserve; no usarlo más de dos veces en la semana; mantener el tipo de plato del menú base. A igualdad total decide el identificador, para que el resultado sea estable.
 
 ### Cuando las dos personas no coinciden
 
@@ -120,6 +120,8 @@ Una sesión que no se hizo no se acumula para la semana siguiente. Confirmar dos
 ## Progreso
 
 **Evolución de un ejercicio.** Un punto por día con la mejor serie: mayor carga y, a igual carga, más repeticiones. Si el ejercicio no lleva carga, cuenta las repeticiones o los segundos. Solo compara el mismo ejercicio, no sus variantes.
+
+**Peso actual y objetivo.** Se preguntan en el cuestionario y se pueden dejar en blanco. Al confirmar el plan, el peso pasa a tus medidas con la fecha de hoy y el objetivo a tus preferencias; no se quedan en las respuestas. Se ven y se cambian en Progreso, y «Borrar peso y medidas» quita los dos. No cambian el entreno ni las raciones, y la app no calcula plazos.
 
 **Tendencia del peso o las medidas.** Media móvil de las últimas 4 mediciones. Aparece a partir de la cuarta, porque con menos una variación normal parecería una tendencia. Los días sin dato quedan como hueco, nunca como cero.
 

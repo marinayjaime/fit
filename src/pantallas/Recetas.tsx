@@ -13,7 +13,7 @@ import { Cabecera } from '../ui/marco.tsx'
 import { mayuscula } from './comun.ts'
 
 const COSTE = ['Coste bajo', 'Coste medio', 'Coste alto']
-export const ETIQUETA = { vegetariana: 'Vegetariana', vegana: 'Vegana', pescado: 'Pescado', legumbre: 'Legumbre', carne: 'Carne', rapida: 'Rápida', festiva: 'Festiva' } as const
+export const ETIQUETA = { vegetariana: 'Vegetariana', vegana: 'Vegana', pescado: 'Pescado', carne: 'Carne', rapida: 'Rápida', festiva: 'Festiva' } as const
 export const horas = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`)
 
 export function Recetas() {

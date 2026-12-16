@@ -77,7 +77,7 @@ export function PantallaMenu() {
         {deSemana.length > 0 && <div className="pila g6"><Boton onClick={() => setDuplicar(true)}>Copiar una semana</Boton><Link className="boton" to={`/menu/propuesta?semana=${semana}`}>Volver a proponer esta semana</Link></div>}
         <Link className="boton" to="/recetas"><Icono n="estrella" />Recetas y favoritas</Link>
         <details className="ficha"><summary>Ideas de tentempié</summary><p className="peq suave">Opcionales, para una persona. No entran en la compra automática.</p><ul className="pila">{TENTEMPIES.map((t) => <li key={t.id}><strong>{t.nombre}</strong><br /><span className="peq suave">{t.ingredientes.map((l) => { const i = COCINA.ingredientes[l.ingrediente]!; return `${i.nombre} (${formatearCantidad(l.cantidad, i.unidad)})` }).join(', ')}</span></li>)}</ul></details>
-        <p className="peq suave">Base mediterránea con las recomendaciones de AESAN: más verdura, fruta y legumbre. Las cantidades son de cocina, no una pauta individual.</p>
+        <p className="peq suave">Base mediterránea: verdura, fruta, pescado y huevo, sin legumbres. Las cantidades son de cocina, no una pauta individual.</p>
       </div></details>
       </main>
       {abierta && <HojaComida key={`${abierta.fecha}${abierta.tipo}`} {...abierta} cerrar={() => setAbierta(null)} />}

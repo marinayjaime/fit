@@ -10,7 +10,8 @@ const familias: [RegExp, string][] = [
   [/^(tortilla|revuelto)/, 'tortilla'],
   [/^(arroz|quinoa|cuscus)/, 'arroz'],
   [/^pasta/, 'pasta'],
-  [/^(lentejas|garbanzos|alubias|curry)/, 'guiso'],
+  [/^guiso/, 'guiso'],
+  [/^pisto/, 'pisto'],
 ]
 
 export function Plato({ id }: { id: string }) {

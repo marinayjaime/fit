@@ -101,7 +101,6 @@ export type GrupoAlimento =
   | 'fruta'
   | 'tuberculo'
   | 'cereal'
-  | 'legumbre'
   | 'fruto-seco'
   | 'pescado'
   | 'huevo'
@@ -114,7 +113,7 @@ export type GrupoAlimento =
 export interface Ingrediente {
   /** Identificador canónico estable. */
   id: string
-  /** Nombre genérico de compra, p. ej. «garbanzos cocidos en bote». */
+  /** Nombre genérico de compra, p. ej. «atún en conserva al natural». */
   nombre: string
   seccion: Seccion
   grupo: GrupoAlimento
@@ -159,7 +158,7 @@ export interface Receta {
   minutosTotales: number
   ingredientes: LineaReceta[]
   pasos: string[]
-  /** Etiquetas comprobables por ingredientes (hay test): vegetariana, vegana, pescado, legumbre, rapida… */
+  /** Etiquetas comprobables por ingredientes (hay test): vegetariana, vegana, pescado, rapida… */
   etiquetas: EtiquetaReceta[]
   coste: 1 | 2 | 3
   sustituciones: Sustitucion[]
@@ -168,7 +167,7 @@ export interface Receta {
   aprovechamiento?: string
 }
 
-export type EtiquetaReceta = 'vegetariana' | 'vegana' | 'pescado' | 'legumbre' | 'carne' | 'rapida' | 'festiva'
+export type EtiquetaReceta = 'vegetariana' | 'vegana' | 'pescado' | 'carne' | 'rapida' | 'festiva'
 
 export interface Tentempie {
   id: string
@@ -200,6 +199,9 @@ export type Modalidad = 'diario' | 'lotes' | 'mixto'
 export interface RespuestasEntreno {
   objetivo: Objetivo
   objetivo2: Objetivo | null
+  /** En kg. Solo viajan en el borrador: al confirmar, el peso pasa a las medidas y el objetivo a las preferencias. Sin definir, no se ha tocado. */
+  peso?: number | null
+  pesoObjetivo?: number | null
   diasPorSemana: number
   dias: DiaSemana[]
   minutos: number

@@ -13,14 +13,15 @@ const PANTALLAS: [ruta: string, titulo: string | RegExp, propio: string | RegExp
   ['ejercicio/prensa-piernas', ejercicioPorId['prensa-piernas']!.nombre, /Errores/],
   ['menu', 'Menú', 'Ver lista de la compra'],
   ['compra', 'Compra', /Faltan \d+ de \d+/],
-  ['recetas', 'Recetas', recetaPorId['lentejas-verduras']!.nombre],
-  ['receta/lentejas-verduras', recetaPorId['lentejas-verduras']!.nombre, 'Preparación'],
+  ['recetas', 'Recetas', recetaPorId['guiso-pollo-patata']!.nombre],
+  ['receta/guiso-pollo-patata', recetaPorId['guiso-pollo-patata']!.nombre, 'Preparación'],
   ['progreso', 'Progreso', 'Visitas al gimnasio'],
   ['ajustes', 'Jaime', 'Borrar datos'],
-  ['cuestionario?paso=evitar', 'Tu entreno', 'Pregunta 5 de 10'],
-  ['cuestionario?paso=comidas', 'Tu menú', 'Pregunta 7 de 10'],
-  ['cuestionario?paso=restricciones', 'Tu menú', 'Pregunta 8 de 10'],
-  ['cuestionario?paso=cocina', 'Tu menú', 'Pregunta 9 de 10'],
+  ['cuestionario?paso=peso', 'Tu entreno', 'Pregunta 2 de 11'],
+  ['cuestionario?paso=evitar', 'Tu entreno', 'Pregunta 6 de 11'],
+  ['cuestionario?paso=comidas', 'Tu menú', 'Pregunta 8 de 11'],
+  ['cuestionario?paso=restricciones', 'Tu menú', 'Pregunta 9 de 11'],
+  ['cuestionario?paso=cocina', 'Tu menú', 'Pregunta 10 de 11'],
   ['vista-previa', 'Tu propuesta', 'Confirmar mi plan'],
   ['menu/propuesta?semana=2027-01-25', 'Propuesta de menú', 'Publicar en el menú'],
 ]
@@ -73,6 +74,6 @@ test('Criterio 11: sin desbordes ni fallos de accesibilidad', async ({ page }, i
   await revisar('borrar-datos')
   await page.getByRole('button', { name: 'Cancelar' }).click()
   await cambiarPersona(page, 'marina')
-  await expect(page.getByText('Pregunta 1 de 10')).toBeVisible()
+  await expect(page.getByText('Pregunta 1 de 11')).toBeVisible()
   await revisar('cuestionario-marina')
 })

@@ -26,7 +26,7 @@ export const NOMBRE_ALERGENO: Record<Alergeno, string> = {
 
 export const NOMBRE_SECCION: Record<Seccion, string> = {
   'fruta-verdura': 'Fruta y verdura',
-  'legumbres-despensa': 'Legumbres y despensa',
+  'legumbres-despensa': 'Despensa',
   frigorifico: 'Frigorífico',
   'carne-pescado': 'Carnicería y pescado',
   congelados: 'Congelados',
@@ -86,13 +86,6 @@ export const INGREDIENTES: Ingrediente[] = [
   ing('platano', 'plátanos', FV, 'fruta', 'g', { notaPeso: 'Peso con piel.' }),
   ing('kiwi', 'kiwis', FV, 'fruta', 'g', { notaPeso: crudo }),
   // Legumbres
-  ing('garbanzos-bote', 'garbanzos cocidos en bote', DES, 'legumbre', 'g', { notaPeso: escurrido, envase: 'bote de unos 400 g escurridos', porVerificar: ['sulfitos'] }),
-  ing('lentejas-bote', 'lentejas cocidas en bote', DES, 'legumbre', 'g', { notaPeso: escurrido, envase: 'bote de unos 400 g escurridos', porVerificar: ['gluten', 'sulfitos'] }),
-  ing('alubias-bote', 'alubias blancas cocidas en bote', DES, 'legumbre', 'g', { notaPeso: escurrido, envase: 'bote de unos 400 g escurridos', porVerificar: ['sulfitos'] }),
-  ing('lentejas-secas', 'lentejas pardinas secas', DES, 'legumbre', 'g', { notaPeso: seco, envase: 'paquete de 1 kg', porVerificar: ['gluten'] }),
-  ing('harina-garbanzo', 'harina de garbanzo', DES, 'legumbre', 'g', { porVerificar: ['gluten'] }),
-  ing('hummus', 'hummus', FRI, 'legumbre', 'g', { contiene: ['sesamo'], porVerificar: ['sulfitos', 'lacteos'], envase: 'tarrina de 200-240 g' }),
-  ing('tofu', 'tofu firme', FRI, 'legumbre', 'g', { contiene: ['soja'], notaPeso: escurrido, envase: 'bloque de 250-400 g' }),
   // Cereales. La avena cuenta como cereal con gluten (anexo II del Reglamento UE 1169/2011) salvo que el envase diga «sin gluten».
   ing('avena', 'avena integral en copos', DES, 'cereal', 'g', { contiene: ['gluten'], notaPeso: seco, envase: 'paquete de 500 g' }),
   ing('avena-sin-gluten', 'avena en copos etiquetada «sin gluten»', DES, 'cereal', 'g', { porVerificar: ['gluten'], notaPeso: `${seco} Hay personas celíacas que tampoco toleran la avena sin gluten.`, envase: 'paquete de 350-500 g' }),
@@ -147,7 +140,6 @@ export const INGREDIENTES: Ingrediente[] = [
   ing('bacalao-congelado', 'lomos de bacalao congelados (no salado)', CON, 'pescado', 'g', { contiene: ['pescado'], porVerificar: ['crustaceos', 'moluscos', 'sulfitos'], notaPeso: 'Peso descongelado y escurrido.' }),
   ing('gambas-congeladas', 'gambas peladas congeladas', CON, 'pescado', 'g', { contiene: ['crustaceos'], porVerificar: ['sulfitos', 'pescado', 'moluscos'], notaPeso: 'Peso descongelado y escurrido.' }),
   ing('judias-verdes', 'judías verdes congeladas', CON, 'hortaliza', 'g', { envase: 'bolsa de 400-1000 g' }),
-  ing('guisantes', 'guisantes congelados', CON, 'hortaliza', 'g', { envase: 'bolsa de 400-1000 g' }),
   ing('verdura-congelada', 'verdura congelada para menestra', CON, 'hortaliza', 'g', { porVerificar: ['apio'], envase: 'bolsa de 400-1000 g' }),
   ing('frutos-rojos', 'frutos rojos congelados', CON, 'fruta', 'g', { envase: 'bolsa de 300-400 g' }),
 ]

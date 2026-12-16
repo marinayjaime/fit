@@ -30,7 +30,6 @@ export function receta(datos: Omit<Receta, 'etiquetas' | 'racionesBase'>, festiv
   }
   if (pescado) etiquetas.push('pescado')
   if (carne) etiquetas.push('carne')
-  if (grupos.has('legumbre')) etiquetas.push('legumbre')
   if (datos.minutosTotales <= 20) etiquetas.push('rapida')
   if (festiva) etiquetas.push('festiva')
   return { ...datos, racionesBase: 2, etiquetas }

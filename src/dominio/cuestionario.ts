@@ -41,8 +41,22 @@ export function respuestasIniciales(): Respuestas {
   }
 }
 
-export type Paso = 'objetivo' | 'dias' | 'tiempo' | 'experiencia' | 'evitar' | 'complicada' | 'comidas' | 'restricciones' | 'cocina' | 'modalidad'
-export const PASOS: Paso[] = ['objetivo', 'dias', 'tiempo', 'experiencia', 'evitar', 'complicada', 'comidas', 'restricciones', 'cocina', 'modalidad']
+export type Paso = 'objetivo' | 'peso' | 'dias' | 'tiempo' | 'experiencia' | 'evitar' | 'complicada' | 'comidas' | 'restricciones' | 'cocina' | 'modalidad'
+export const PASOS: Paso[] = ['objetivo', 'peso', 'dias', 'tiempo', 'experiencia', 'evitar', 'complicada', 'comidas', 'restricciones', 'cocina', 'modalidad']
+
+/** Kilos escritos con coma o punto. En blanco es `null`; lo que no es un número, -1 para que no pase la validación. */
+export function leerKilos(texto: string): number | null {
+  if (!texto.trim()) return null
+  const v = Number(texto.trim().replace(',', '.'))
+  return Number.isFinite(v) ? Math.round(v * 10) / 10 : -1
+}
+export const pesoValido = (v: number | null | undefined): boolean => v == null || (v >= 30 && v <= 300)
+
+/** Aparta el peso de las respuestas para guardarlo una sola vez, donde se puede corregir y borrar. */
+export function separarPeso<T extends Respuestas>(r: T): { respuestas: T; peso: number | null | undefined; pesoObjetivo: number | null | undefined } {
+  const { peso, pesoObjetivo, ...entreno } = r.entreno
+  return { respuestas: { ...r, entreno }, peso, pesoObjetivo }
+}
 
 /** Errores por paso. Se usa al avanzar, al guardar y otra vez antes de confirmar. */
 export function validarPaso(paso: Paso, r: Respuestas): string[] {
@@ -54,6 +68,10 @@ export function validarPaso(paso: Paso, r: Respuestas): string[] {
     case 'objetivo':
       if (!OBJETIVOS.some((o) => o.id === t.objetivo)) e.push('Elige un objetivo principal.')
       if (t.objetivo2 === t.objetivo) e.push('El segundo objetivo tiene que ser distinto del principal.')
+      break
+    case 'peso':
+      if (!pesoValido(t.peso)) e.push('Revisa tu peso: escribe los kilos, entre 30 y 300.')
+      if (!pesoValido(t.pesoObjetivo)) e.push('Revisa tu peso objetivo: escribe los kilos, entre 30 y 300.')
       break
     case 'dias':
       if (!entero(t.diasPorSemana, 1, 7)) e.push('Elige entre 1 y 7 días por semana.')

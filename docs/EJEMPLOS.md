@@ -77,13 +77,13 @@ Criterios aplicados a Jaime: Recetas de hasta 20 min de trabajo activo. Primero 
 
 | Día | Desayuno | Comida | Cena |
 | --- | --- | --- | --- |
-| lunes, 21 de diciembre | Jaime: Gachas de avena con manzana y nueces | Marina: Lentejas guisadas con verduras<br>Jaime: Lentejas guisadas con verduras | Marina: Crema de calabacín con huevo cocido · Por verificar<br>Jaime: Crema de calabacín con huevo cocido |
-| martes, 22 de diciembre | Jaime: Tostada con tomate y aceite, y naranja | Marina: fuera<br>Jaime: Arroz con pollo y verduras | Marina: Crema de calabacín con huevo cocido (cocinado el 21 dic) · Por verificar<br>Jaime: Crema de calabacín con huevo cocido (cocinado el 21 dic) |
-| miércoles, 23 de diciembre | Jaime: Yogur natural con kiwi, avena y nueces | Marina: Lentejas guisadas con verduras (cocinado el 21 dic)<br>Jaime: Lentejas guisadas con verduras (cocinado el 21 dic) | Marina: Ensalada de patata, judías verdes y atún<br>Jaime: Ensalada de patata, judías verdes y atún |
-| jueves, 24 de diciembre | Jaime: Tostada de queso fresco con pera y canela | Marina: Alubias guisadas con calabaza y espinacas<br>Jaime: Alubias guisadas con calabaza y espinacas | Marina: Tostada de sardinas con tomate y ensalada · Por verificar<br>Jaime: Tostada de sardinas con tomate y ensalada |
-| viernes, 25 de diciembre | Jaime: Tortitas de avena y plátano con frutos rojos | Marina: Arroz con pollo y verduras<br>Jaime: Arroz con pollo y verduras | Marina: Sopa de verduras con garbanzos<br>Jaime: fuera |
-| sábado, 26 de diciembre | Jaime: Tostada de crema de cacahuete y plátano | Marina: Arroz con pollo y verduras (cocinado el 25 dic)<br>Jaime: Arroz con pollo y verduras (cocinado el 25 dic) | Marina: Sopa de verduras con garbanzos (cocinado el 25 dic)<br>Jaime: Sopa de verduras con garbanzos (cocinado el 25 dic) |
-| domingo, 27 de diciembre | Jaime: Tostada de huevo y espinacas, y mandarinas | Marina: Pasta integral con atún, tomate y calabacín<br>Jaime: Pasta integral con atún, tomate y calabacín | Marina: Garbanzos con espinacas<br>Jaime: Garbanzos con espinacas |
+| lunes, 21 de diciembre | Jaime: Gachas de avena con manzana y nueces | Marina: Guiso de pollo con patata y zanahoria<br>Jaime: Guiso de pollo con patata y zanahoria | Marina: Crema de calabacín con huevo cocido · Por verificar<br>Jaime: Crema de calabacín con huevo cocido |
+| martes, 22 de diciembre | Jaime: Tostada con tomate y aceite, y naranja | Marina: fuera<br>Jaime: Pasta integral con atún, tomate y calabacín | Marina: Crema de calabacín con huevo cocido (cocinado el 21 dic) · Por verificar<br>Jaime: Crema de calabacín con huevo cocido (cocinado el 21 dic) |
+| miércoles, 23 de diciembre | Jaime: Yogur natural con kiwi, avena y nueces | Marina: Guiso de pollo con patata y zanahoria (cocinado el 21 dic)<br>Jaime: Guiso de pollo con patata y zanahoria (cocinado el 21 dic) | Marina: Crema de calabaza con queso fresco y pipas · Por verificar<br>Jaime: Crema de calabaza con queso fresco y pipas |
+| jueves, 24 de diciembre | Jaime: Tostada de queso fresco con pera y canela | Marina: Pisto de verduras con arroz integral<br>Jaime: Pisto de verduras con arroz integral | Marina: Ensalada de arroz integral con atún y manzana<br>Jaime: Ensalada de arroz integral con atún y manzana |
+| viernes, 25 de diciembre | Jaime: Tortitas de avena y plátano con frutos rojos | Marina: Arroz con pollo y verduras<br>Jaime: Arroz con pollo y verduras | Marina: Ensalada de arroz integral con atún y manzana (cocinado el 24 dic)<br>Jaime: fuera |
+| sábado, 26 de diciembre | Jaime: Tostada de crema de cacahuete y plátano | Marina: Pasta integral con berenjena, tomate y queso<br>Jaime: Pasta integral con berenjena, tomate y queso | Marina: Ensalada de patata, judías verdes y atún<br>Jaime: Ensalada de patata, judías verdes y atún |
+| domingo, 27 de diciembre | Jaime: Tostada de huevo y espinacas, y mandarinas | Marina: Pasta integral con berenjena, tomate y queso (cocinado el 26 dic)<br>Jaime: Pasta integral con berenjena, tomate y queso (cocinado el 26 dic) | Marina: Ensalada de patata, judías verdes y atún (cocinado el 26 dic)<br>Jaime: Ensalada de patata, judías verdes y atún (cocinado el 26 dic) |
 
 «Por verificar» aparece donde hay que mirar las etiquetas y trazas del producto concreto por la alergia de Marina. Jaime ve ese aviso en el plato, pero no el motivo ni la nota privada.
 
@@ -93,60 +93,57 @@ Una sola lista para 33 raciones cocinadas. Las sobras no se compran dos veces y 
 
 **Fruta y verdura**
 
-- ajo (dientes): 17 ud
-- calabacines: 1,1 kg
-- calabaza: 300 g
-- cebollas: 80 g
-- espinacas frescas: 450 g
+- ajo (dientes): 13 ud
+- berenjenas: 800 g
+- calabacines: 1,25 kg
+- calabaza: 450 g
+- cebollas: 380 g
+- espinacas frescas: 50 g
 - kiwis: 150 g
 - limones: 1 ud
 - mandarinas: 150 g
-- manzanas: 150 g
-- mezcla de hojas para ensalada: 100 g
+- manzanas: 375 g
 - naranjas: 200 g
-- patatas: 900 g
+- patatas: 1,6 kg
 - peras: 160 g
-- pimientos rojos: 375 g
+- pimientos rojos: 300 g
 - plátanos: 250 g
-- puerros: 580 g
-- tomates: 550 g
-- zanahorias: 300 g
+- puerros: 480 g
+- tomates: 800 g
+- zanahorias: 670 g
 
-**Legumbres y despensa**
+**Despensa**
 
-- aceite de oliva virgen extra: 250 ml
-- aceitunas sin hueso: 30 g
-- alubias blancas cocidas en bote: 340 g
-- arroz largo: 375 g
-- atún en conserva al natural: 400 g
+- aceite de oliva virgen extra: 265 ml
+- aceitunas sin hueso: 105 g
+- arroz integral: 335 g
+- arroz largo: 150 g
+- atún en conserva al natural: 800 g
 - avena integral en copos: 140 g
-- caldo de verduras bajo en sal: 900 ml
 - canela molida: 2 g
-- comino molido: 2 g
 - crema de cacahuete 100 %: 20 g
-- garbanzos cocidos en bote: 730 g
-- lentejas pardinas secas: 240 g
 - nueces peladas sin sal: 40 g
-- orégano seco: 2 g
-- pan integral: 500 g
-- pasta integral: 150 g
-- pimentón dulce: 15 g
-- sardinas en aceite de oliva en conserva: 200 g
-- tomate triturado en conserva: 1,15 kg
+- orégano seco: 5 g
+- pan integral: 480 g
+- pasta integral: 375 g
+- pimentón dulce: 6 g
+- pipas de calabaza peladas sin sal: 30 g
+- tomate triturado en conserva: 1,28 kg
+- vinagre de vino: 15 ml
 
 **Frigorífico**
 
 - huevos medianos: 6 ud
 - leche: 250 ml
-- queso fresco: 85 g
+- queso fresco: 225 g
+- queso tipo feta: 160 g
 - yogur natural: 125 g
 
 **Carnicería y pescado**
 
-- contramuslos de pollo deshuesados: 600 g
+- contramuslos de pollo deshuesados: 720 g
 
 **Congelados**
 
 - frutos rojos congelados: 75 g
-- judías verdes congeladas: 625 g
-- verdura congelada para menestra: 525 g
+- judías verdes congeladas: 650 g

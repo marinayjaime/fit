@@ -621,3 +621,12 @@ details[open] > summary::before { content: '−'; }
 .movil .preguntas .dias label { min-width: 44px; }
 .movil .preguntas .ficha:has(.dias) { padding-inline: 8px; }
 .movil .preguntas .dias:has(label:nth-child(7)) { gap: 0; }
+
+/* Peso: pregunta y resumen */
+.kilos { position: relative; display: block; }
+.kilos input { width: 100%; padding-right: 56px; font-size: 1.5rem; font-weight: 700; min-height: 60px; }
+.kilos > span { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-weight: 700; }
+.peso-cab { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0; }
+.peso-cab > div + div { border-left: 1px solid var(--linea); padding-left: 16px; }
+.peso-cab dd { margin: 0; }
+.peso-cab dd.num { font-size: 1.7rem; font-weight: 700; white-space: nowrap; }

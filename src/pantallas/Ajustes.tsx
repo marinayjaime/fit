@@ -7,7 +7,7 @@ import type { PreferenciasApp } from '../datos/almacen.ts'
 import { claveBorrador } from '../datos/cola.ts'
 import { ahora, ES_DEMO, guardarLocal, hoy } from '../datos/entorno.ts'
 import { useAcceso, useFit } from '../datos/sesion.tsx'
-import { EXPERIENCIAS, OBJETIVOS } from '../dominio/cuestionario.ts'
+import { EXPERIENCIAS, OBJETIVOS, separarPeso } from '../dominio/cuestionario.ts'
 import { exportarHogar, exportarIcs, exportarPersonal } from '../dominio/exportar.ts'
 import { formatear, listaDias } from '../dominio/fechas.ts'
 import { Boton, Confirmar, Icono, Segmento } from '../ui/base.tsx'
@@ -19,7 +19,7 @@ let evento: EventoInstalar | null = null
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); evento = e as EventoInstalar })
 
 const BORRADOS = {
-  medidas: ['Borrar peso y medidas', 'Se borran todos tus registros de peso y medidas.'],
+  medidas: ['Borrar peso y medidas', 'Se borran todos tus registros de peso y medidas, y tu peso objetivo.'],
   entrenos: ['Borrar entrenos y visitas', 'Se borran tus visitas, entrenamientos, series y notas semanales. Tu plan y tus respuestas se quedan.'],
   todo: ['Borrar todos mis datos', 'Se borran tus respuestas, plan, sesiones, visitas, series, medidas, notas y preferencias, y vuelves a empezar por el cuestionario.'],
 } as const
@@ -32,6 +32,13 @@ export function Ajustes() {
   const [borra, setBorra] = useState<keyof typeof BORRADOS | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const r = datos.confirmadas
+  const enBorrador = datos.borrador && separarPeso(datos.borrador.respuestas)
+  // Solo se ofrece borrar lo que existe.
+  const hay: Record<keyof typeof BORRADOS, boolean> = {
+    medidas: datos.medidas.length > 0 || datos.ajustes.pesoObjetivo != null || enBorrador?.peso != null || enBorrador?.pesoObjetivo != null,
+    entrenos: datos.visitas.length + datos.entrenos.length + datos.revisiones.length > 0,
+    todo: true,
+  }
   const pref = (x: PreferenciasApp, ok?: string) => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ...x } }), ['ajustes'], ok)
   const marca = hoy()
   const bajar = (xs: { archivo: string; texto: string }[]) => xs.forEach((x, i) => window.setTimeout(() => descargar(`fit-${x.archivo}-${marca}.csv`, x.texto, 'text/csv;charset=utf-8'), i * 250))
@@ -56,13 +63,13 @@ export function Ajustes() {
         <details className="ficha ajuste"><summary><Icono n="ok"/>Privacidad</summary><div className="pila">
           <p>En el perfil de {otra.nombre} no aparecen tus respuestas, entrenos, notas ni medidas. Compartís el menú publicado, la compra y los criterios de cocina que aceptaste.</p>
           <p>FIT no tiene contraseñas: quien tenga el enlace puede entrar con los dos nombres. No lo compartas con nadie más.</p>
-          <div className="opciones">{interruptor('Mostrar peso y medidas', 'Es opcional. Ocultarlo no borra nada.', !datos.ajustes.ocultarMedidas, (v) => pref({ ocultarMedidas: !v }))}</div></div></details>
+          {r && <div className="opciones">{interruptor('Mostrar peso y medidas', 'En Progreso. Ocultarlo no borra nada.', !datos.ajustes.ocultarMedidas, (v) => pref({ ocultarMedidas: !v }))}</div>}</div></details>
         <details className="ficha ajuste"><summary><Icono n="der"/>Exportar</summary><div className="pila">
           <Boton onClick={() => bajar(exportarPersonal(datos, ejercicioPorId))}>Mis datos (5 archivos CSV)</Boton>
           <Boton onClick={() => bajar(exportarHogar(datos, COCINA, NOMBRE_SECCION))}>Menú y compra de casa (2 archivos CSV)</Boton>
           <Boton onClick={() => descargar(`fit-sesiones-${marca}.ics`, exportarIcs(datos, marca, ahora()), 'text/calendar;charset=utf-8')} disabled={!datos.sesiones.some((s) => s.fecha >= marca)}>Próximas sesiones para el calendario (ICS)</Boton></div></details>
         <Instalar />
-        <details className="ficha ajuste"><summary><Icono n="aviso"/>Borrar datos</summary><div className="pila"><div className="pila g6">{(Object.keys(BORRADOS) as (keyof typeof BORRADOS)[]).map((k) => <Boton key={k} peligro onClick={() => setBorra(k)}>{BORRADOS[k][0]}</Boton>)}</div><p className="peq suave">El menú y la compra de casa no se tocan.</p></div></details>
+        <details className="ficha ajuste"><summary><Icono n="aviso"/>Borrar datos</summary><div className="pila"><div className="pila g6">{(Object.keys(BORRADOS) as (keyof typeof BORRADOS)[]).filter((k) => hay[k]).map((k) => <Boton key={k} peligro onClick={() => setBorra(k)}>{BORRADOS[k][0]}</Boton>)}</div><p className="peq suave">El menú y la compra de casa no se tocan.</p></div></details>
         <section className="pila"><Boton primario ancho onClick={() => { salir(); void ir('/', { replace: true }) }}>Cambiar de persona</Boton>{pendientes.length > 0 && <p className="peq suave">Lo que falta por enviar se queda en este móvil y se envía cuando {yo.nombre} vuelva a entrar.</p>}</section>
         {__FIT_DEMO__ && <Boton texto onClick={() => { salir(); for (const k of Object.keys(localStorage)) if (k.startsWith('fit-demo:')) localStorage.removeItem(k); location.hash = '#/'; location.reload() }}>Reiniciar la demo</Boton>}
         <p className="peq suave">FIT ofrece pautas generales, no consejo médico.{ES_DEMO && ' Esta es una demo con datos ficticios.'}</p>
@@ -72,7 +79,13 @@ export function Ajustes() {
         setOcupado(true)
         await almacen.sincronizar()
         const cual = borra!
-        const ok = await almacen.hacer((b) => b.rpc('borrar_mis_datos', { p_ambito: cual }), ['medidas', 'entrenos', 'series', 'visitas', 'revisiones', 'sesiones', 'semanas', 'planes', 'propuesta', 'cuestionario', 'cocina', 'ajustes'], 'Datos borrados.')
+        const ok = await almacen.hacer(async (b) => {
+          await b.rpc('borrar_mis_datos', { p_ambito: cual })
+          if (cual !== 'medidas') return
+          if (datos.ajustes.pesoObjetivo != null) await b.guardar('ajustes', { preferencias: { ...datos.ajustes, pesoObjetivo: null } })
+          if (enBorrador) await b.guardar('cuestionarios', { borrador: enBorrador.respuestas, paso: datos.borrador!.paso })
+          guardarLocal(claveBorrador(yo.id), null)
+        }, ['medidas', 'entrenos', 'series', 'visitas', 'revisiones', 'sesiones', 'semanas', 'planes', 'propuesta', 'cuestionario', 'cocina', 'ajustes'], 'Datos borrados.')
         setOcupado(false); setBorra(null)
         if (ok && cual === 'todo') { guardarLocal(claveBorrador(yo.id), null); void ir('/cuestionario', { replace: true }) }
       })()}><p>{borra && BORRADOS[borra][1]}</p><p>No se puede deshacer. Si quieres una copia, exporta antes tus datos.</p></Confirmar>

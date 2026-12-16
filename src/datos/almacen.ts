@@ -21,7 +21,7 @@ export interface ContenidoEntreno { clase: ContenidoSesion['clase']; titulo: str
 export interface Medida { id: string; fecha: FechaCivil; tipo: 'peso' | 'cintura' | 'cadera' | 'pecho' | 'brazo' | 'muslo'; valor: number }
 export interface Revision { semana: FechaCivil; energia: number | null; dificultad: number | null; nota: string }
 export interface Plan { id: string; desde: FechaCivil; respuestas: Respuestas; activo: boolean; creado: string }
-export interface PreferenciasApp { ocultarMedidas?: boolean; sonido?: boolean; vibracion?: boolean; descansoAutomatico?: boolean }
+export interface PreferenciasApp { pesoObjetivo?: number | null; ocultarMedidas?: boolean; sonido?: boolean; vibracion?: boolean; descansoAutomatico?: boolean }
 export interface ContenidoPropuesta { raciones?: Record<string, number>; semanas?: number; provisional?: boolean }
 
 export interface Datos {
@@ -339,6 +339,18 @@ export class Almacen {
   }
   aplicarSemana(f: Fusion, ok: string): Promise<boolean> {
     return this.hacer((b) => b.rpc('aplicar_semana', { p_semanas: f.semanas, p_escribir: f.escribir, p_quitar: f.quitar.map((q) => q.id) }), ['semanas', 'sesiones'], ok)
+  }
+  /** Un peso por día: repetir la fecha corrige el que había. */
+  async guardarPeso(fecha: FechaCivil, peso: number | null | undefined, pesoObjetivo: number | null | undefined, ok?: string): Promise<boolean> {
+    const { medidas, ajustes } = this.vista.datos
+    const pesos = medidas.filter((m) => m.tipo === 'peso')
+    const cambiaPeso = peso != null && pesos.at(-1)?.valor !== peso
+    const cambiaObjetivo = pesoObjetivo !== undefined && (ajustes.pesoObjetivo ?? null) !== pesoObjetivo
+    if (!cambiaPeso && !cambiaObjetivo) return true
+    return this.hacer(async (b) => {
+      if (cambiaPeso) await b.guardar('medidas', { id: pesos.find((m) => m.fecha === fecha)?.id ?? uuidNuevo(), fecha, tipo: 'peso', valor: peso })
+      if (cambiaObjetivo) await b.guardar('ajustes', { preferencias: { ...ajustes, pesoObjetivo } })
+    }, ['medidas', 'ajustes'], ok)
   }
   guardarBorrador(respuestas: Respuestas, paso: string): Promise<boolean> {
     return this.hacer((b) => b.guardar('cuestionarios', { borrador: respuestas, paso }), ['cuestionario'])

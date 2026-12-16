@@ -11,12 +11,12 @@ test.describe('Criterio 10: subdirectorio y uso sin conexión', () => {
     for (const i of j.icons) { const r = await request.get(new URL(i.src, m.url()).href); expect(r.headers()['content-type']).toContain('image/png') }
     await abrir(page, '2026-12-16')
     await preparar(page, 'marina')
-    await page.goto('./#/receta/lentejas-verduras')
+    await page.goto('./#/receta/guiso-pollo-patata')
     await page.reload()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(recetaPorId['lentejas-verduras']!.nombre)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(recetaPorId['guiso-pollo-patata']!.nombre)
     await page.goto('./#/receta/no-existe')
     await page.reload()
-    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(recetaPorId['lentejas-verduras']!.nombre)
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(recetaPorId['guiso-pollo-patata']!.nombre)
   })
 
   test('sin red se consulta, se registra como pendiente y se sincroniza una sola vez', async ({ page, context }) => {

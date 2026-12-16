@@ -6,7 +6,7 @@ import { useFit } from '../datos/sesion.tsx'
 import { claveBorrador } from '../datos/cola.ts'
 import { guardarLocal, leer } from '../datos/entorno.ts'
 import {
-  EXPERIENCIAS, MODALIDADES, NOMBRE_TIPO, OBJETIVOS, PASOS, PATRONES_EVITABLES, proponerDias, sugerirPatrones, TIPOS_COMIDA, validarPaso, type Paso,
+  EXPERIENCIAS, leerKilos, MODALIDADES, NOMBRE_TIPO, OBJETIVOS, PASOS, PATRONES_EVITABLES, proponerDias, sugerirPatrones, TIPOS_COMIDA, validarPaso, type Paso,
 } from '../dominio/cuestionario.ts'
 import { LETRA_DIA, listaDias, NOMBRE_DIA } from '../dominio/fechas.ts'
 import type { Alergeno, DiaSemana, Objetivo, Patron, Respuestas, TipoComida } from '../dominio/tipos.ts'
@@ -18,6 +18,7 @@ import { Cabecera } from '../ui/marco.tsx'
 
 const PREGUNTAS: Record<Paso, { titulo: string; bloque: 'Entreno' | 'Menú' }> = {
   objetivo: { titulo: '¿Cuál es tu objetivo?', bloque: 'Entreno' },
+  peso: { titulo: '¿Cuánto pesas y cuál sería tu peso objetivo?', bloque: 'Entreno' },
   dias: { titulo: '¿Cuántos días a la semana quieres entrenar?', bloque: 'Entreno' },
   tiempo: { titulo: '¿Cuánto tiempo tienes?', bloque: 'Entreno' },
   experiencia: { titulo: '¿Qué experiencia tienes entrenando?', bloque: 'Entreno' },
@@ -48,7 +49,7 @@ function Formulario() {
   const [guardando, setGuardando] = useState(false)
   const cab = useRef<HTMLHeadingElement>(null)
   const paso = PASOS[i]!
-  useEffect(() => { document.title = `Pregunta ${i + 1} de 10 · FIT` }, [i])
+  useEffect(() => { document.title = `Pregunta ${i + 1} de ${PASOS.length} · FIT` }, [i])
 
   const cambiar = (x: FormularioFit, elegido: boolean) => {
     if (elegido && x.entreno.sinElegir) {
@@ -88,7 +89,7 @@ function Formulario() {
   const deMenu = p.bloque === 'Menú'
   return (
     <>
-      <Cabecera titulo={deMenu ? 'Tu menú' : 'Tu entreno'} color={deMenu ? 'menu' : 'entreno'} sub={`Pregunta ${i + 1} de 10`} {...(datos.confirmadas ? { volver: '/ajustes' } : {})}>
+      <Cabecera titulo={deMenu ? 'Tu menú' : 'Tu entreno'} color={deMenu ? 'menu' : 'entreno'} sub={`Pregunta ${i + 1} de ${PASOS.length}`} {...(datos.confirmadas ? { volver: '/ajustes' } : {})}>
         <div className="progreso-pasos" aria-hidden="true">{PASOS.map((x, k) => <i key={x} className={k <= i ? 'hecho' : ''} />)}</div>
       </Cabecera>
       <main className="contenido preguntas" style={{ ['--carton' as string]: `var(--c-${deMenu ? 'menu' : 'entreno'})` }}>
@@ -142,6 +143,7 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
           </select>)}</Campo>
       </div>
     )
+    case 'peso': return <Pesos r={r} e={e} />
     case 'dias': return <Dias r={r} e={e} />
     case 'tiempo': return (
       <div className="pila g28">
@@ -184,6 +186,23 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
       <Opciones etiqueta="Forma de cocinar" oculta valor={sinElegir(r, paso) ? null : u.modalidad} opciones={MODALIDADES} cambiar={(v) => n({ modalidad: v })} />
     )
   }
+}
+
+function Pesos({ r, e }: { r: Respuestas; e: Cambio<Respuestas['entreno']> }) {
+  const { datos } = useFit()
+  const inicial = (v: number | null | undefined, guardado: number | null | undefined) => { const x = v === undefined ? guardado : v; return x == null || x < 0 ? '' : String(x).replace('.', ',') }
+  const [peso, setPeso] = useState(() => inicial(r.entreno.peso, datos.medidas.filter((m) => m.tipo === 'peso').at(-1)?.valor))
+  const [objetivo, setObjetivo] = useState(() => inicial(r.entreno.pesoObjetivo, datos.ajustes.pesoObjetivo))
+  const campo = (etiqueta: string, valor: string, cambiar: (v: string) => void) => (
+    <Campo etiqueta={etiqueta}>{(p) => <span className="kilos"><input {...p} inputMode="decimal" autoComplete="off" maxLength={6} value={valor} onChange={(ev) => cambiar(ev.target.value)} /><span aria-hidden="true">kg</span></span>}</Campo>
+  )
+  return (
+    <div className="pila g20">
+      {campo('Peso actual, en kilos', peso, (v) => { setPeso(v); e({ peso: leerKilos(v) }) })}
+      {campo('Peso objetivo, en kilos', objetivo, (v) => { setObjetivo(v); e({ pesoObjetivo: leerKilos(v) }) })}
+      <p className="peq suave">Puedes dejarlos en blanco. Solo se ven en tu perfil.</p>
+    </div>
+  )
 }
 
 function Dias({ r, e }: { r: Respuestas; e: Cambio<Respuestas['entreno']> }) {

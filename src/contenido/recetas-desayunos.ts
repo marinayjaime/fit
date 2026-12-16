@@ -45,14 +45,14 @@ export const DESAYUNOS: Receta[] = [
       'Monta las tostadas con las espinacas y el huevo.',
       'Sirve las mandarinas al lado.',
     ],
-    sustituciones: [PAN_SG, s('huevos', 'tofu', 60, 'Desmenuza el tofu y saltéalo 4 minutos.'), s('huevos', 'queso-fresco', 60)],
+    sustituciones: [PAN_SG, s('huevos', 'queso-fresco', 60)],
   }),
   receta({
     id: 'tostada-queso-pera', nombre: 'Tostada de queso fresco con pera y canela', tipos: ['desayuno'],
     minutosActivos: 5, minutosTotales: 5, coste: 1, diasConserva: 0,
     ingredientes: [l('pan-integral', 120), l('queso-fresco', 170), l('pera', 320, 'en láminas'), l('canela', 1)],
     pasos: ['Tuesta el pan.', 'Reparte el queso fresco en lonchas o chafado.', 'Coloca encima parte de la pera con la canela y sirve el resto al lado.'],
-    sustituciones: [PAN_SG, s('queso-fresco', 'hummus', 0.5), s('queso-fresco', 'crema-cacahuete', 0.24)],
+    sustituciones: [PAN_SG, s('queso-fresco', 'crema-cacahuete', 0.24)],
   }),
   receta({
     id: 'avena-reposada-frutos-rojos', nombre: 'Avena reposada con frutos rojos', tipos: ['desayuno'],
@@ -101,10 +101,10 @@ export const DESAYUNOS: Receta[] = [
     sustituciones: [s('yogur-soja', 'yogur-natural', 1), s('almendras', 'pipas-calabaza', 0.75)],
   }),
   receta({
-    id: 'tostada-hummus-pepino', nombre: 'Tostada de hummus y pepino, y mandarinas', tipos: ['desayuno'],
+    id: 'tostada-queso-pepino', nombre: 'Tostada de queso fresco y pepino, y mandarinas', tipos: ['desayuno'],
     minutosActivos: 6, minutosTotales: 6, coste: 1, diasConserva: 0,
-    ingredientes: [l('pan-integral', 120), l('hummus', 80), l('pepino', 150, 'en láminas'), l('mandarina', 300)],
-    pasos: ['Tuesta el pan.', 'Unta el hummus y cubre con láminas de pepino.', 'Sirve las mandarinas al lado.'],
-    sustituciones: [PAN_SG, s('hummus', 'queso-fresco', 1.5)],
+    ingredientes: [l('pan-integral', 120), l('queso-fresco', 120), l('pepino', 150, 'en láminas'), l('mandarina', 300)],
+    pasos: ['Tuesta el pan.', 'Pon el queso fresco en lonchas y cubre con láminas de pepino.', 'Sirve las mandarinas al lado.'],
+    sustituciones: [PAN_SG, s('queso-fresco', 'aguacate', 0.0084, 'Medio aguacate por ración, en láminas.')],
   }),
 ]

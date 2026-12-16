@@ -10,6 +10,7 @@ Hacen falta Blender 5.3, `ffmpeg` y Python con Pillow. La app no los necesita: l
 | `grabar.py` | Encuadra y graba los fotogramas |
 | `montar.py` | Une los fotogramas en el vídeo y saca las dos fotos |
 | `alimentos.py` | Nueve ingredientes de la lista de la compra |
+| `platos.py` | Los platos de guiso y de pisto que acompañan a las recetas |
 
 ## Cambiar o añadir un movimiento
 

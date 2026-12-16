@@ -14,7 +14,9 @@ npm run tipos && npm test && npm run ejemplos
 
 `ingredientes.ts`. Cada uno tiene una sola unidad de compra (`g`, `ml` o `ud`), sección, grupo y alérgenos. `contiene` es lo propio del alimento; `porVerificar`, lo que depende de la marca o las trazas. Usa `notaPeso` si el peso es en seco, en crudo o escurrido.
 
-No mezcles en un mismo ingrediente formatos distintos: «lentejas pardinas secas» y «lentejas cocidas en bote» son dos, porque no equivalen en peso.
+No mezcles en un mismo ingrediente formatos distintos: el atún en lata y el atún fresco serían dos, porque no equivalen en peso.
+
+El recetario no lleva legumbres (tampoco tofu, hummus ni guisantes). Una prueba falla si se cuela alguna.
 
 ## Recetas
 
@@ -24,9 +26,9 @@ No mezcles en un mismo ingrediente formatos distintos: «lentejas pardinas secas
 receta({
   id: 'sopa-ejemplo', nombre: 'Sopa de ejemplo', tipos: ['cena'],
   minutosActivos: 10, minutosTotales: 25, coste: 1, diasConserva: 2,
-  ingredientes: [l('zanahoria', 200), l('garbanzos-bote', 240, 'escurridos')],
+  ingredientes: [l('zanahoria', 200), l('atun-lata', 160, 'escurrido')],
   pasos: ['…', '…'],
-  sustituciones: [s('garbanzos-bote', 'alubias-bote', 1)],
+  sustituciones: [s('atun-lata', 'sardinas-lata', 1)],
 })
 ```
 
@@ -39,7 +41,7 @@ receta({
 
 ## Menús base
 
-`menus.ts` tiene cuatro semanas de siete días, de lunes a domingo. `sobras('receta', dia, tipo)` indica que ese plato se cocinó un día anterior de la misma semana (0 = lunes). Las semanas se repiten en ciclo a partir del 21-12-2026. Las pruebas comprueban las frecuencias orientativas de AESAN.
+`menus.ts` tiene cuatro semanas de siete días, de lunes a domingo. `sobras('receta', dia, tipo)` indica que ese plato se cocinó un día anterior de la misma semana (0 = lunes). Las semanas se repiten en ciclo a partir del 21-12-2026. Las pruebas comprueban las frecuencias orientativas de AESAN para pescado, carne, huevo, verdura y fruta.
 
 Cambiar un menú base no modifica las semanas ya publicadas.
 

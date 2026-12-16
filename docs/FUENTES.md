@@ -7,10 +7,12 @@ Consultadas el 16-12-2026. Se usan como orientación general; no son una prescri
 | Fuente | Qué se ha usado | Alcance de la consulta |
 | --- | --- | --- |
 | [OMS, actividad física](https://www.who.int/initiatives/behealthy/physical-activity/) | Al menos 150 min semanales de actividad moderada o 75 de vigorosa, y fuerza 2 o más días | Página leída |
-| [AESAN, recomendaciones dietéticas](https://aesan.gob.es/nutricion/recomendaciones-dieteticas) | Frecuencias para equilibrar los cuatro menús: al menos 3 raciones de hortalizas y 2-3 de fruta al día; legumbre al menos 4 veces por semana, pescado al menos 3, huevos como máximo 4, carne como máximo 3 | Guía en PDF de diciembre de 2022, leída |
+| [AESAN, recomendaciones dietéticas](https://aesan.gob.es/nutricion/recomendaciones-dieteticas) | Frecuencias para equilibrar los cuatro menús: al menos 3 raciones de hortalizas y 2-3 de fruta al día; pescado al menos 3 veces por semana, huevos como máximo 4, carne como máximo 3 | Guía en PDF de diciembre de 2022, leída |
 | [Ramírez-Campillo et al., *Human Movement* 2022;23(3):1-14](https://doi.org/10.5114/hm.2022.110373) | Entrenar una zona no reduce su grasa de forma localizada: 13 estudios, 1158 participantes, efecto −0,03 (IC 95 %: −0,10 a 0,05) | Solo el resumen |
 | [Reglamento (UE) 1169/2011, anexo II](https://www.boe.es/buscar/doc.php?id=DOUE-L-2011-82311) | La avena figura entre los cereales que contienen gluten | Anexo II, leído |
 | [Reglamento (UE) 828/2014](https://www.legislation.gov.uk/eur/2014/828/data.htm) | La avena «sin gluten» debe evitar la contaminación y no pasar de 20 mg/kg. No todas las personas con intolerancia la toleran igual | Considerandos y anexo, leídos en inglés |
+
+**Diferencia consciente:** AESAN recomienda legumbre al menos 4 veces por semana. FIT no la sigue: quienes usan la app han pedido un menú sin legumbres. La proteína viene de pescado, huevo, carne, lácteos, quinoa y frutos secos.
 
 **Límite conocido:** las frecuencias de AESAN se comprueban en los cuatro menús base. Una propuesta personal puede apartarse de ellas, porque mandan las restricciones, el tiempo, el presupuesto y las comidas que cada persona planifica.
 

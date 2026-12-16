@@ -4,6 +4,7 @@ import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { Medida } from '../datos/almacen.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
+import { leerKilos, pesoValido } from '../dominio/cuestionario.ts'
 import { formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { uuidNuevo } from '../dominio/ids.ts'
 import { contarVisitas, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
@@ -37,6 +38,7 @@ export function Progreso() {
             <img src={`${import.meta.env.BASE_URL}volumen/medalla.png`} alt="" />
           </div>
           <details><summary>Cómo se cuentan las sesiones</summary><p className="peq suave">Incluye el plan hasta esta semana. Una visita libre suma asistencia, pero no cumple el plan. Una sesión en casa cumple el plan, pero no es una visita al gimnasio.</p></details></section>}
+        {datos.ajustes.ocultarMedidas ? <p className="peq suave">Peso y medidas están ocultos. Puedes mostrarlos en <Link to="/ajustes">Ajustes</Link>.</p> : <Peso />}
         <section className="pila" aria-labelledby="sem"><h2 id="sem">Semanas</h2>
           {semanas.length === 0 ? <Vacio titulo="Empieza el 21 de diciembre"><p>Aquí verás cada semana con sus sesiones y visitas.</p></Vacio> : (
             <div className="ficha pila">{semanas.map((s) => {
@@ -48,7 +50,6 @@ export function Progreso() {
         <details className="ficha" open={hash === '#revision'}><summary>Revisión de la semana</summary>
           <Revision semana={f < primera ? primera : actual} />
         </details>
-        {datos.ajustes.ocultarMedidas ? <p className="peq suave">Peso y medidas están ocultos. Puedes mostrarlos en <Link to="/ajustes">Ajustes</Link>.</p> : <details className="ficha"><summary>Peso y medidas</summary><Medidas /></details>}
       </main>
     </>
   )
@@ -94,6 +95,38 @@ function Revision({ semana }: { semana: string }) {
 
 const TIPOS: Record<Medida['tipo'], [string, string]> = { peso: ['Peso', 'kg'], cintura: ['Cintura', 'cm'], cadera: ['Cadera', 'cm'], pecho: ['Pecho', 'cm'], brazo: ['Brazo', 'cm'], muslo: ['Muslo', 'cm'] }
 
+/** Peso actual y objetivo a la vista; el resto de medidas, dentro. */
+function Peso() {
+  const { datos, almacen } = useFit()
+  const ultimo = datos.medidas.filter((m) => m.tipo === 'peso').at(-1)
+  const objetivo = datos.ajustes.pesoObjetivo
+  const [cambia, setCambia] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const kg = (v: number | null | undefined) => v == null ? '—' : `${v.toLocaleString('es-ES')} kg`
+  const guardar = (e: FormEvent) => {
+    e.preventDefault()
+    const v = leerKilos(cambia ?? '')
+    if (!pesoValido(v)) { setError('Escribe los kilos, entre 30 y 300.'); return }
+    void almacen.guardarPeso(hoy(), undefined, v, 'Peso objetivo guardado.').then((ok) => { if (ok) setCambia(null) })
+  }
+  return (
+    <section className="pila" aria-labelledby="peso"><h2 id="peso">Peso</h2>
+      <div className="ficha pila">
+        <dl className="peso-cab">
+          <div><dt>Actual</dt><dd className="num">{kg(ultimo?.valor)}</dd>{ultimo && <dd className="peq suave">{formatear(ultimo.fecha, 'corto')}</dd>}</div>
+          <div><dt>Objetivo</dt><dd className="num">{kg(objetivo)}</dd></div>
+        </dl>
+        {cambia === null ? <Boton chico texto style={{ justifySelf: 'start' }} onClick={() => { setError(null); setCambia(objetivo == null ? '' : String(objetivo).replace('.', ',')) }}>{objetivo == null ? 'Poner un objetivo' : 'Cambiar el objetivo'}</Boton> : (
+          <form className="pila" onSubmit={guardar} noValidate>
+            <Campo etiqueta="Peso objetivo, en kilos" error={error}>{(p) => <input {...p} inputMode="decimal" autoComplete="off" maxLength={6} value={cambia} onChange={(e) => { setCambia(e.target.value); setError(null) }} />}</Campo>
+            <div className="fila"><Boton type="submit" className="crece">Guardar objetivo</Boton><Boton texto onClick={() => setCambia(null)}>Cancelar</Boton></div>
+          </form>)}
+      </div>
+      <details className="ficha"><summary>Apuntar peso o medidas</summary><Medidas /></details>
+    </section>
+  )
+}
+
 function Medidas() {
   const { datos, almacen } = useFit()
   const [tipo, setTipo] = useState<Medida['tipo']>('peso')
@@ -115,7 +148,6 @@ function Medidas() {
   }
   return (
     <section className="pila" aria-label="Peso y medidas"><div className="fila entre envuelve"><Boton chico texto onClick={() => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ocultarMedidas: true } }), ['ajustes'], 'Tarjeta oculta. Puedes recuperarla en Ajustes.')}>Ocultar</Boton></div>
-      <p className="peq suave">Totalmente opcional. FIT funciona igual sin estos datos.</p>
       <form className="pila" onSubmit={guardar} noValidate>
         <Campo etiqueta="Medida">{(p) => <select {...p} value={tipo} disabled={!!edita} onChange={(e) => setTipo(e.target.value as Medida['tipo'])}>{(Object.keys(TIPOS) as Medida['tipo'][]).map((t) => <option key={t} value={t}>{TIPOS[t][0]}</option>)}</select>}</Campo>
         <div className="fila" style={{ alignItems: 'start' }}><div className="crece"><Campo etiqueta="Fecha">{(p) => <input {...p} type="date" max={hoy()} value={fecha} onChange={(e) => setFecha(e.target.value || hoy())} />}</Campo></div><div className="crece"><Campo etiqueta={`Valor (${u})`} error={error}>{(p) => <input {...p} inputMode="decimal" value={valor} onChange={(e) => { setValor(e.target.value); setError(null) }} />}</Campo></div></div>

@@ -8,7 +8,7 @@ import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import { claveBorrador } from '../datos/cola.ts'
 import { ES_DEMO, guardarLocal, hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
-import { NOMBRE_TIPO, TIPOS_COMIDA, validarRespuestas } from '../dominio/cuestionario.ts'
+import { NOMBRE_TIPO, separarPeso, TIPOS_COMIDA, validarRespuestas } from '../dominio/cuestionario.ts'
 import { generarSemana, NOMBRE_CLASE } from '../dominio/entreno.ts'
 import { diasDeSemana, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { uuidNuevo } from '../dominio/ids.ts'
@@ -63,8 +63,9 @@ export function VistaPrevia() {
   const confirmar = async () => {
     setEnviando(true)
     const n = r.nutricion
-    const ok = await almacen.confirmarPlan({
-      solicitud, desde, respuestas: r, fusion,
+    const { respuestas, peso, pesoObjetivo } = separarPeso(r)
+    const ok = await almacen.guardarPeso(dia, peso, pesoObjetivo) && await almacen.confirmarPlan({
+      solicitud, desde, respuestas, fusion,
       cocina: { minutos: n.minutosCocina, presupuesto: n.presupuesto, modalidad: n.modalidad, evitar: compartir ? evitados : null },
       propuesta: { id: idPropuesta, desde, contenido: { raciones, semanas: SEMANAS_MENU } },
     })

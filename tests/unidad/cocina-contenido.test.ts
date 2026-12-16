@@ -73,7 +73,6 @@ describe('recetas', () => {
       const tiene = (e: Receta['etiquetas'][number]) => r.etiquetas.includes(e)
       expect(tiene('carne'), r.id).toBe(carne)
       expect(tiene('pescado'), r.id).toBe(g.has('pescado'))
-      expect(tiene('legumbre'), r.id).toBe(g.has('legumbre'))
       expect(tiene('vegetariana'), r.id).toBe(!carne && !g.has('pescado'))
       expect(tiene('vegana'), r.id).toBe(!carne && !g.has('pescado') && !g.has('huevo') && !g.has('lacteo'))
       expect(tiene('rapida'), r.id).toBe(r.minutosTotales <= 20)
@@ -152,13 +151,10 @@ describe('menús base', () => {
     }
   })
 
-  it.each(MENUS_BASE)('$id sigue las frecuencias orientativas de AESAN (2022)', (m) => {
+  it.each(MENUS_BASE)('$id reparte pescado, carne, huevo, verdura y fruta', (m) => {
     const principales = m.dias.flatMap((d) => [rec(d.comida.receta), rec(d.cena.receta)])
     const desayunos = m.dias.map((d) => rec(d.desayuno.receta))
     const todas = [...principales, ...desayunos]
-    // Seca: 50-60 g; cocida: ~170 g. El tofu y el hummus no se cuentan como ración de legumbre.
-    const legumbre = principales.filter((r) => porRacion(r, ['legumbre'], ['tofu', 'hummus', 'lentejas-secas']) >= 130 || r.ingredientes.some((l) => l.ingrediente === 'lentejas-secas' && l.cantidad >= 100))
-    expect(legumbre.length, 'legumbre').toBeGreaterThanOrEqual(4)
     expect(principales.filter((r) => porRacion(r, ['pescado']) >= 100).length, 'pescado').toBeGreaterThanOrEqual(3)
     const blanca = principales.filter((r) => grupos(r).has('carne-blanca')).length
     const roja = principales.filter((r) => grupos(r).has('carne-roja')).length
@@ -181,6 +177,13 @@ describe('menús base', () => {
       expect(rec(m.dias[4]!.comida.receta).etiquetas).toContain('festiva')
     }
   })
+})
+
+it('no hay legumbres en ningún ingrediente, receta, menú ni tentempié', () => {
+  const patron = /lentej|garbanz|alubia|jud[ií]as? (blanca|pinta|roja)|guisante|haba|soja texturizada|tofu|tempeh|hummus|edamame|altramuz/i
+  const textos = [...INGREDIENTES.flatMap((i) => [i.id, i.nombre]), ...TENTEMPIES.flatMap((t) => [t.nombre, t.nota ?? '']), ...MENUS_BASE.map((m) => m.descripcion),
+    ...RECETAS.flatMap((r) => [r.id, r.nombre, ...r.pasos, r.aprovechamiento ?? '', ...r.ingredientes.map((l) => l.nota ?? ''), ...r.sustituciones.map((s) => s.nota ?? '')])]
+  expect(textos.filter((t) => patron.test(t))).toEqual([])
 })
 
 describe('tentempiés', () => {

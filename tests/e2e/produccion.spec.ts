@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { GoogleFalso } from '../datos/google-falso.ts'
-import { confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, publicarMenu, responder, type Perfil } from './ayudas.ts'
+import { abrirPasillos, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, publicarMenu, responder, type Perfil } from './ayudas.ts'
 
 /** Compilación de producción contra el google-apps-script.gs real, con una hoja de cálculo simulada. */
 interface Enviado { persona: string; tipo: string; nombre?: string }
@@ -65,12 +65,14 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   await expect(j.getByText('0 de 3 sesiones')).toBeVisible()
   // La compra que sale del menú de Marina aparece en el móvil de Jaime, y lo que marca vuelve al de Marina.
   await j.goto('./#/compra')
+  await abrirPasillos(j)
   const primero = j.getByRole('checkbox').first()
   const nombre = (await primero.innerText()).split('\n')[0]!
   await primero.click()
   await expect(j.getByRole('checkbox', { name: nombre, checked: true })).toBeVisible()
   await m.goto('./#/compra')
   await m.reload()
+  await abrirPasillos(m)
   await expect(m.getByRole('checkbox', { name: nombre, checked: true })).toBeVisible()
 
   for (const [c, p] of [[m, 'marina']] as const) {

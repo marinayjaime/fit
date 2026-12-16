@@ -1,11 +1,11 @@
 # Inventario visual
 
-**Autoría de todas las imágenes:** ilustración original generada por `scripts/generar-ilustraciones.ts` para FIT. No se usan recursos, fotos ni vídeos de terceros, así que no hay licencias externas que cumplir.
+**Autoría:** los vídeos y las fotos de los ejercicios son originales de FIT. La persona, las máquinas y los movimientos se modelan y se graban con Blender desde `scripts/videos/`. No se usan modelos, fotos ni vídeos de terceros, así que no hay licencias externas que cumplir.
 
-- **Archivos:** `public/ilustraciones/<id>-1.svg` (posición inicial) y `public/ilustraciones/<id>-2.svg` (posición final con flecha de recorrido). 38 movimientos, 76 imágenes.
-- **Formato:** SVG de 320 × 220, menos de 6 KB cada uno. Las dos posiciones comparten encuadre para poder alternarlas.
-- **Código de color:** berenjena, cuerpo; malva, extremidades del lado lejano; tomate, zona que más trabaja (orientativa); verde, recorrido.
-- **Fecha de revisión:** 2026-12-16. Los pares se revisaron renderizados en Chromium.
+- **Archivos:** en `public/videos/`, `<id>.mp4` (movimiento completo, ida y vuelta), `<id>-1.webp` (inicio) y `<id>-2.webp` (final). 38 movimientos.
+- **Formato:** vídeo H.264 de 960 × 720 a 30 fotogramas por segundo, sin sonido y en bucle. Fotos de 640 × 480.
+- **Sin conexión:** la app los guarda al abrirse por primera vez.
+- **Fecha de revisión:** 2026-12-16, en fotogramas de inicio, mitad y final de cada movimiento.
 - **Alcance:** las referencias se consultaron para contrastar la técnica; no se copió ninguna imagen ni texto. Es una revisión editorial, no una validación de un profesional sanitario o del ejercicio.
 
 | Id | Movimiento | Patrón | Referencia de técnica consultada |
@@ -49,9 +49,6 @@
 | `estiramiento-pecho-pared` | Estiramiento de pecho en el marco | Movilidad | Sin referencia externa abierta; revisión visual propia |
 | `estiramiento-gemelo-pared` | Estiramiento de gemelo en la pared | Movilidad | [orthoinfo.org](https://www.orthoinfo.org/bodypart/kneelower-leg/knee-conditioning-program/) |
 
-## Cómo cambiar o añadir una ilustración
+## Cómo cambiar o añadir un vídeo
 
-1. Edita la postura en `src/contenido/figuras/poses.ts`. Manos y pies van por coordenadas; codos y rodillas se calculan solos.
-2. Ejecuta `npm run ilustraciones`. El comando falla si una extremidad no alcanza su apoyo.
-3. Mira las dos imágenes, actualiza los textos `alt` en `src/contenido/ejercicios.ts` y añade la fila en esta tabla.
-4. Ejecuta `npx vitest run tests/unidad/ejercicios.test.ts`.
+Los pasos están en [scripts/videos/README.md](../scripts/videos/README.md). Después, actualiza los textos `alt` en `src/contenido/ejercicios.ts` y la fila de esta tabla.

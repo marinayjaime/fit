@@ -21,3 +21,14 @@ export function formularioVacio(): FormularioFit {
 export function sinElegir(r: FormularioFit, paso: Paso) {
   return r.entreno.sinElegir?.includes(paso) ?? false
 }
+
+/** Las primeras versiones guardaban un borrador con valores ya marcados. Si nadie lo tocó, se empieza en blanco. */
+export function sinValoresAntiguos(r: FormularioFit | null | undefined, paso: string | null | undefined): FormularioFit | null {
+  if (!r) return null
+  return (paso ?? 'objetivo') === 'objetivo' && igual(r, respuestasIniciales()) ? null : r
+}
+function igual(a: unknown, b: unknown): boolean {
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return a === b
+  const x = a as Record<string, unknown>, y = b as Record<string, unknown>
+  return Object.keys(x).length === Object.keys(y).length && Object.keys(x).every((k) => k in y && igual(x[k], y[k]))
+}

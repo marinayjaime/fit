@@ -92,7 +92,7 @@ jobs:
         env:
           SITIO: ${{ steps.despliegue.outputs.page_url }}
         run: |
-          for archivo in "" manifest.webmanifest sw.js icono-192.png ilustraciones/prensa-piernas-1.svg; do
+          for archivo in "" manifest.webmanifest sw.js icono-192.png icono-180.png videos/prensa-piernas.mp4; do
             curl --fail --silent --show-error --location --retry 6 --retry-delay 10 --retry-all-errors --output /dev/null "${SITIO%/}/${archivo}"
             echo "Correcto: /${archivo}"
           done

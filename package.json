@@ -20,7 +20,6 @@
     "test:e2e": "playwright test",
     "ejemplos": "node scripts/generar-ejemplos.ts",
     "iconos": "node scripts/generar-iconos.ts",
-    "ilustraciones": "node scripts/generar-ilustraciones.ts",
     "comprobar:dist": "node scripts/comprobar-dist.ts",
     "servidor": "node scripts/generar-servidor.ts",
     "comprobar:servidor": "node scripts/comprobar-servidor.ts",

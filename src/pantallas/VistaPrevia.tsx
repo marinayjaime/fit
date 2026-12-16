@@ -16,6 +16,7 @@ import { ingredientesEvitados, num, recetaDe } from '../dominio/menu.ts'
 import { aplicarDesde } from '../dominio/planificacion.ts'
 import type { SesionGenerada } from '../dominio/tipos.ts'
 import { Boton, Contador, Opciones } from '../ui/base.tsx'
+import { MiniFigura } from '../ui/figura.tsx'
 import { Letra } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { dosisTexto, mayuscula, previsualizarMenu, previsualizarPlan, semanaTexto } from './comun.ts'
@@ -161,7 +162,7 @@ function ResumenSesion({ s, corta }: { s: SesionGenerada; corta?: boolean }) {
     <details className="ficha" style={{ padding: '10px 14px' }}>
       <summary style={{ gap: 12 }}><Letra clase={s.contenido.clase} mini /><span className="crece"><strong>{mayuscula(formatear(s.fecha, 'largo'))}</strong><br /><span className="peq suave">{s.contenido.titulo} · {v.minutos} min</span></span></summary>
       <p className="peq suave">{NOMBRE_CLASE[s.contenido.clase]}{!corta && ` · Con prisa, ${s.contenido.corta.minutos} min`}</p>
-      <ul className="pila g6">{v.principal.map((i) => <li className="fila" key={i.clave}><img width="66" alt="" src={`${import.meta.env.BASE_URL}volumen/ej-${i.ejercicioId}.png`} /><span>{ejercicioPorId[i.ejercicioId]!.nombre}<br /><span className="suave num">{dosisTexto(i, ejercicioPorId[i.ejercicioId]!)}</span></span></li>)}</ul>
+      <ul className="pila g6">{v.principal.map((i) => <li className="fila" key={i.clave}><MiniFigura id={i.ejercicioId} /><span>{ejercicioPorId[i.ejercicioId]!.nombre}<br /><span className="suave num">{dosisTexto(i, ejercicioPorId[i.ejercicioId]!)}</span></span></li>)}</ul>
     </details>
   )
 }

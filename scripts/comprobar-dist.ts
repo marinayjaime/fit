@@ -18,7 +18,11 @@ const m = JSON.parse(readFileSync(join(dir, 'manifest.webmanifest'), 'utf8')) as
 exigir(m.start_url === base && m.scope === base, `El manifest no apunta a ${base}`)
 for (const i of m.icons) exigir(existsSync(local(i.src)), `Falta el icono ${i.src}`)
 exigir(existsSync(join(dir, 'sw.js')), 'Falta el service worker')
-for (const e of EJERCICIOS) for (const n of [1, 2]) exigir(existsSync(join(dir, 'ilustraciones', `${e.id}-${n}.svg`)), `Falta la ilustración ${n} de ${e.id}`)
+const sw = existsSync(join(dir, 'sw.js')) ? readFileSync(join(dir, 'sw.js'), 'utf8') : ''
+for (const e of EJERCICIOS) for (const f of [`${e.id}.mp4`, `${e.id}-1.webp`, `${e.id}-2.webp`]) {
+  exigir(existsSync(join(dir, 'videos', f)), `Falta videos/${f}`)
+  exigir(sw.includes(`videos/${f}`), `videos/${f} no se guarda para verlo sin conexión`)
+}
 
 const archivos = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => statSync(join(dir, f)).isFile())
 for (const f of archivos) {
@@ -30,4 +34,4 @@ for (const f of archivos) {
   exigir(!/datos ficticios|FIT_ANTES_INICIO/.test(t), `Código de la demo en ${f}`)
 }
 if (fallos.length) { console.error(`La compilación no está lista:\n- ${fallos.join('\n- ')}`); process.exit(1) }
-console.log(`Compilación correcta: ${archivos.length} archivos bajo ${base}, ${EJERCICIOS.length * 2} ilustraciones.`)
+console.log(`Compilación correcta: ${archivos.length} archivos bajo ${base}, ${EJERCICIOS.length} vídeos.`)

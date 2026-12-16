@@ -10,7 +10,7 @@ import type { SesionGuardada } from '../dominio/planificacion.ts'
 import { ultimaComparable, type SerieGuardada } from '../dominio/progreso.ts'
 import type { Ejercicio, ItemSesion, VersionSesion } from '../dominio/tipos.ts'
 import { Boton, Confirmar, Hoja, Icono, Segmento } from '../ui/base.tsx'
-import { MiniFigura } from '../ui/figura.tsx'
+import { MiniFigura, Video } from '../ui/figura.tsx'
 import { MismaVisita } from './HojaDia.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Temporizador, useTemporizador } from '../ui/temporizador.tsx'
@@ -178,10 +178,7 @@ function Registro({ i, n, e, series, ver, cambiar, descansar }: { i: ItemSesion;
         <p className="rotulo">Ejercicio {n} de {e.contenido.ficha.principal.length}</p>
         <h2>{j.nombre}</h2>
       </div>
-      <button className="demostracion" type="button" onClick={() => ver(j)} aria-label={`Ver técnica de ${j.nombre}`}>
-        <img src={`${import.meta.env.BASE_URL}volumen/ej-${j.id}.png`} alt={j.alt[1]}/>
-        <span>Técnica <Icono n="der" t={16}/></span>
-      </button>
+      <Video key={j.id} e={j}><button type="button" className="tecnica" onClick={() => ver(j)} aria-label={`Ver técnica de ${j.nombre}`}>Técnica <Icono n="der" t={16}/></button></Video>
       <div className="fila entre envuelve"><strong>{dosisTexto(i, j)}</strong>
         {i.descansoS > 0 && <span className="fila peq"><Icono n="reloj" t={18}/>Descanso {i.descansoS} s</span>}
       </div>

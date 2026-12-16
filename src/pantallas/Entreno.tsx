@@ -10,6 +10,7 @@ import { uuidNuevo } from '../dominio/ids.ts'
 import { estadoSesion, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
 import type { Experiencia, FechaCivil, Patron } from '../dominio/tipos.ts'
 import { Boton, Campo, Contador, Hoja, Icono, Segmento, Vacio } from '../ui/base.tsx'
+import { MiniFigura, rutaFoto } from '../ui/figura.tsx'
 import { Letra, letraDe } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { mayuscula, previsualizarPlan, previsualizarSemana, semanaTexto } from './comun.ts'
@@ -41,8 +42,15 @@ function Calendario() {
   const [semana, setSemana] = useState(lunesDe(inicial))
   const [dia, setDia] = useState<FechaCivil | null>(null)
   const enCurso = new Set(datos.entrenos.filter((e) => e.estado === 'en-curso' && e.sesionId).map((e) => e.sesionId!))
+  const proxima = datos.sesiones.filter((s) => s.fecha >= f && !datos.visitas.some((v) => v.sesionId === s.id)).sort((a, b) => a.fecha.localeCompare(b.fecha))[0]
   return (
     <>
+      {proxima && <Link className="proxima" to={`/sesion/${proxima.id}`}>
+        <img src={rutaFoto(proxima.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet', 2)} alt="" width={640} height={480} />
+        <span className="rotulo">{proxima.fecha === f ? 'Hoy' : mayuscula(formatear(proxima.fecha, 'medio'))}</span>
+        <strong>{proxima.contenido.titulo}</strong>
+        <span className="fila peq"><Icono n="reloj" t={18} />{proxima.contenido.habitual.minutos} min · {proxima.contenido.habitual.principal.length} ejercicios</span>
+      </Link>}
       <section className="pila" aria-label="Calendario mensual">
         <div className="semana-nav">
           <button type="button" aria-label="Mes anterior" onClick={() => setMes(mesVecino(mes, -1))}><Icono n="izq" /></button>
@@ -94,7 +102,7 @@ function DetalleSemana({ semana, abrir, mover }: { semana: FechaCivil; abrir: (f
       {(sesiones.length > 0 || sueltas.length > 0) && <div className="ficha" style={{ paddingBlock: 4 }}>
         {sesiones.map((s) => {
           const v = datos.visitas.find((x) => x.sesionId === s.id)
-          return <button key={s.id} type="button" className="enlace-fila" onClick={() => abrir(s.fecha)}><Letra clase={s.contenido.clase} mini /><span className="crece">{mayuscula(formatear(s.fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{s.contenido.titulo}, {s.contenido.habitual.minutos} min{v && v.fecha !== s.fecha && `. Hecha el ${formatear(v.fecha, 'medio')}`}</span></span><EtiquetaEstado estado={estadoSesion(s, f, datos.visitas, enCurso)} /></button>
+          return <button key={s.id} type="button" className="enlace-fila" onClick={() => abrir(s.fecha)}><span className="con-letra"><MiniFigura id={s.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet'} /><Letra clase={s.contenido.clase} mini /></span><span className="crece">{mayuscula(formatear(s.fecha, 'medio'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{s.contenido.titulo}, {s.contenido.habitual.minutos} min{v && v.fecha !== s.fecha && `. Hecha el ${formatear(v.fecha, 'medio')}`}</span></span><EtiquetaEstado estado={estadoSesion(s, f, datos.visitas, enCurso)} /></button>
         })}
         {sueltas.map((v) => <button key={v.id} type="button" className="enlace-fila" onClick={() => abrir(v.fecha)}><span className="crece">{mayuscula(formatear(v.fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{v.extra ? 'Otra visita' : 'Visita'} {v.lugar === 'casa' ? 'en casa' : 'al gimnasio'}{v.sesionId ? ', de otra semana' : ' libre'}</span></span><EtiquetaEstado estado="realizada" /></button>)}
       </div>}
@@ -147,7 +155,7 @@ function SiguienteBloque() {
   return (
     <section className="ficha pila" aria-labelledby="bloque">
       <h2 id="bloque">Siguiente bloque</h2>
-      <p>{ultima ? `Tienes plan hasta el ${formatear(sumarDias(ultima, 6), 'dia-mes')}.` : 'Aún no hay semanas planificadas.'} Puedes añadir cuatro semanas más con el mismo programa.</p>
+      <p>{ultima ? `Tienes plan hasta el ${formatear(sumarDias(ultima, 6), 'dia-mes')}.` : 'Aún no hay semanas planificadas.'}</p>
       <Boton onClick={() => setAbierto(true)}>Planificar siguiente bloque</Boton>
       <Hoja titulo="Siguiente bloque" abierta={abierto} cerrar={() => setAbierto(false)}>
         <p>Cuatro semanas desde el <strong>{formatear(desde, 'largo')}</strong>. Tu historial no cambia y no subimos cargas por ti: los pesos los decides en cada sesión.</p>
@@ -188,7 +196,7 @@ function Catalogo() {
       <div className="fila"><div className="crece"><Campo etiqueta="Movimiento">{(p) => <select {...p} value={patron} onChange={(e) => setPatron(e.target.value as Patron | '')}><option value="">Todos</option>{(Object.keys(NOMBRE_PATRON) as Patron[]).map((x) => <option key={x} value={x}>{NOMBRE_PATRON[x]}</option>)}</select>}</Campo></div>
         <div className="crece"><Campo etiqueta="Lugar">{(p) => <select {...p} value={equipo} onChange={(e) => setEquipo(e.target.value as typeof equipo)}><option value="">Cualquiera</option><option value="gimnasio">Solo gimnasio</option><option value="casa">También en casa</option></select>}</Campo></div></div>
       <p className="peq suave" aria-live="polite">{xs.length} {xs.length === 1 ? 'ejercicio' : 'ejercicios'}</p>
-      {xs.length ? <div className="mosaico catalogo">{(ampliado ? xs : xs.slice(0, 8)).map((e) => <Link key={e.id} className="item baldosa" to={`/ejercicio/${e.id}`}><img src={`${import.meta.env.BASE_URL}volumen/ej-${e.id}.png`} alt="" /><strong>{e.nombre}</strong></Link>)}</div> : <Vacio titulo="Nada con esos filtros"><Boton chico onClick={() => { setPatron(''); setEquipo(''); setTexto('') }}>Quitar filtros</Boton></Vacio>}
+      {xs.length ? <div className="mosaico catalogo">{(ampliado ? xs : xs.slice(0, 8)).map((e) => <Link key={e.id} className="item baldosa" to={`/ejercicio/${e.id}`}><img src={rutaFoto(e.id, 2)} alt="" width={640} height={480} loading="lazy" /><strong>{e.nombre}</strong></Link>)}</div> : <Vacio titulo="Nada con esos filtros"><Boton chico onClick={() => { setPatron(''); setEquipo(''); setTexto('') }}>Quitar filtros</Boton></Vacio>}
         {!ampliado && xs.length > 8 && <Boton onClick={() => setAmpliado(true)}>Ver los {xs.length} ejercicios</Boton>}
     </section>
   )

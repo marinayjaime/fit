@@ -45,7 +45,7 @@ Cambiar un menú base no modifica las semanas ya publicadas.
 
 ## Ejercicios
 
-`ejercicios.ts`. Cada movimiento necesita posiciones inicial y final, recorrido, de 2 a 4 instrucciones, errores frecuentes, alternativas y dos textos alternativos. Además, dos ilustraciones propias: los pasos están en [INVENTARIO_VISUAL.md](INVENTARIO_VISUAL.md).
+`ejercicios.ts`. Cada movimiento necesita posiciones inicial y final, recorrido, de 2 a 4 instrucciones, errores frecuentes, alternativas y dos textos alternativos. Además, un vídeo propio y dos fotos: los pasos están en [scripts/videos/README.md](../scripts/videos/README.md).
 
 Contrasta la técnica con una fuente fiable y apúntala en el inventario. Dieciséis movimientos siguen sin referencia externa y convendría que los revisara un profesional.
 

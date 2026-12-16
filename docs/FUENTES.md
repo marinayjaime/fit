@@ -26,11 +26,13 @@ Son originales de este proyecto, con ingredientes genéricos. Los alérgenos sig
 
 | Recurso | Autoría | Licencia |
 | --- | --- | --- |
-| 76 ilustraciones de ejercicios | Generadas por `scripts/generar-ilustraciones.ts` | Propias del proyecto |
-| Iconos de la app y de la interfaz | Propios (`scripts/generar-iconos.ts`, `src/ui/base.tsx`) | Propios del proyecto |
+| 38 vídeos y 76 fotos de ejercicios | Animados y grabados con Blender por `scripts/videos/` | Propios del proyecto |
+| Ingredientes de la compra | Aguacate, ajo, cebolla, gambas, kiwi, limón, lombarda, plátano y tomate cherry, modelados en `scripts/videos/alimentos.py`. El resto ya estaba en `public/volumen/` | Propios del proyecto |
+| Icono de la app | Imagen aportada por el hogar, `diseno/iconos-fit/` | Del hogar |
+| Iconos de la interfaz | Propios (`src/ui/base.tsx`) | Propios del proyecto |
 | Aviso sonoro | Tono generado por el navegador | Sin archivo |
 
-No hay vídeos, fotos ni enlaces multimedia externos.
+Todo se sirve desde la propia app: no hay vídeos, fotos ni enlaces multimedia externos.
 
 ## Tipografías
 

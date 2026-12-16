@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { abrir, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, publicarMenu, responder } from './ayudas.ts'
+import { abrir, abrirPasillos, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, publicarMenu, responder } from './ayudas.ts'
 
 const articulo = (page: Page, nombre: RegExp) => page.getByRole('checkbox', { name: nombre })
 const cantidad = async (page: Page, nombre: RegExp) => Number.parseFloat((await articulo(page, nombre).first().locator('.num').innerText()).replace(',', '.'))
@@ -57,6 +57,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await expect(hoja.getByRole('region', { name: 'Jaime' }).locator('output')).toHaveText('1,5')
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await page.goto('./#/compra')
+    await abrirPasillos(page)
     const antes = await cantidad(page, /Lentejas pardinas/)
 
     // Marcar, subir la cantidad y ver lo que falta.
@@ -70,6 +71,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     // La otra cuenta ve lo mismo y edita otra fila.
     await cambiarPersona(page, 'marina')
     await page.goto('./#/compra')
+    await abrirPasillos(page)
     await expect(articulo(page, /Lentejas pardinas/).first()).toHaveAttribute('aria-checked', 'true')
     await articulo(page, /Papel de cocina/).click()
     await expect(articulo(page, /Papel de cocina/)).toHaveAttribute('aria-checked', 'true')
@@ -79,6 +81,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await expect(hoja.getByRole('region', { name: 'Marina' }).locator('output')).toHaveText('1,5')
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await page.goto('./#/compra')
+    await abrirPasillos(page)
     await expect(articulo(page, /Lentejas pardinas/).first()).toContainText('Ha subido: faltan')
     expect(await cantidad(page, /Lentejas pardinas/)).toBeGreaterThan(antes)
     await expect(articulo(page, /Papel de cocina/), 'lo añadido a mano se conserva').toHaveAttribute('aria-checked', 'true')
@@ -104,6 +107,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await expect(page.getByText('Ingrediente actualizado en la compra.')).toBeVisible()
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await page.goto('./#/compra')
+    await abrirPasillos(page)
     const opciones = page.getByRole('button', { name: new RegExp(`^Opciones de ${otro}$`, 'i') })
     await expect(opciones).toBeVisible()
     await opciones.click()
@@ -153,10 +157,11 @@ test('vista semanal, pasos de cocina y artículos cubiertos en la demo móvil', 
   await expect(page.locator('.semana-propuesta').first().getByRole('checkbox').first()).toBeChecked()
   await publicarMenu(page)
   await page.goto('./#/compra')
+  await abrirPasillos(page)
   const articulo = page.locator('.marcar').first()
   const nombre = await articulo.locator('.nom').innerText()
   await articulo.click()
-  const lista = page.getByRole('region', { name: /En el carro o en casa/ })
+  const lista = page.getByRole('group', { name: /En el carro o en casa/ })
   await expect(lista.getByRole('checkbox', { checked: true })).toContainText(nombre)
   await lista.getByRole('checkbox').click()
   await expect(lista).toHaveCount(0)

@@ -34,7 +34,7 @@ La demo guarda todo en tu navegador, con las mismas reglas que la hoja de Google
 | `npm run build:demo` y `npm run preview:demo` | Demo compilada, con uso sin conexión |
 | `npm run dev:produccion` | Desarrollo contra tu hoja de Google |
 | `npm run build` | Compilación de producción en `dist/`. Falla si falta la dirección del script |
-| `npm run comprobar:dist` | Revisa `dist/`: rutas, iconos, ilustraciones, sin demo ni correos |
+| `npm run comprobar:dist` | Revisa `dist/`: rutas, iconos, vídeos, sin demo ni correos |
 | `npm run verificar` | Lint, tipos, pruebas, demo compilada y recorridos en navegador |
 | `npm test` | Reglas y script de Google, con una hoja simulada |
 | `npm run test:e2e` | Recorridos en navegador. La primera vez: `npx playwright install chromium webkit` |
@@ -42,7 +42,9 @@ La demo guarda todo en tu navegador, con las mismas reglas que la hoja de Google
 | `npm run comprobar:servidor -- <dirección>` | Comprueba que el script está listo para publicar, sin leer datos |
 | `npm run servidor` | Regenera `google-apps-script.gs` si cambian las reglas |
 | `npm run ejemplos` | Regenera `docs/EJEMPLOS.md` |
-| `npm run ilustraciones` / `npm run iconos` | Regenera las imágenes |
+| `npm run iconos` | Regenera los iconos de la app |
+
+Los vídeos de los ejercicios se graban con Blender: los pasos están en [scripts/videos/README.md](scripts/videos/README.md).
 
 ## Cómo está hecha
 

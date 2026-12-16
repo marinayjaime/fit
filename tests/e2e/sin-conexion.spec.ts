@@ -25,7 +25,7 @@ test.describe('Criterio 10: subdirectorio y uso sin conexión', () => {
     await cambiarFecha(page, '2026-12-21')
     await expect(page.getByRole('link', { name: 'Empezar entrenamiento' })).toBeVisible()
     await page.evaluate(() => navigator.serviceWorker.ready)
-    await page.waitForFunction(async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).length > 90) return true; return false })
+    await page.waitForFunction(async () => { for (const k of await caches.keys()) { const xs = await (await caches.open(k)).keys(); if (xs.length > 90 && xs.some((r) => r.url.includes('videos/prensa-piernas.mp4'))) return true } return false })
     // Solo archivos propios en la caché: ninguna respuesta de la hoja.
     const ajenos = await page.evaluate(async () => { const x: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) if (!new URL(r.url).pathname.startsWith('/fit/')) x.push(r.url); return x })
     expect(ajenos).toEqual([])
@@ -36,6 +36,8 @@ test.describe('Criterio 10: subdirectorio y uso sin conexión', () => {
     await page.locator('main .item').first().click()
     await expect(page.locator('main img').first()).toBeVisible()
     expect(await page.locator('main img').first().evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBeGreaterThan(0)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Prensa de piernas sentada')
+    await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime), 'el vídeo también se ve sin red').toBeGreaterThan(0.2)
     await page.goto('./#/hoy')
     await page.getByRole('link', { name: 'Empezar entrenamiento' }).click()
     await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()

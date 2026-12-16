@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { abrir, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, publicarMenu, responder } from './ayudas.ts'
+import { abrir, abrirPasillos, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, publicarMenu, responder } from './ayudas.ts'
 
 test.describe('Criterio 1: acceso', () => {
   test('dos botones, sin correo ni contraseña, y cada cual ve lo suyo', async ({ page }) => {
@@ -37,6 +37,7 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   await responder(page, MARINA_FICTICIA)
   await confirmar(page)
   await page.goto('./#/compra')
+  await abrirPasillos(page)
   const compra = await page.getByRole('checkbox').count()
   expect(compra).toBeGreaterThan(5)
   await page.goto('./#/ajustes')
@@ -49,6 +50,7 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   await expect(page, 'la otra persona sigue con su plan').toHaveURL(/#\/hoy$/)
   await expect(page.getByText('0 de 3 sesiones')).toBeVisible()
   await page.goto('./#/compra')
+  await abrirPasillos(page)
   await expect(page.getByRole('checkbox')).toHaveCount(compra)
 })
 
@@ -80,9 +82,10 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
     await expect(page.getByText('Pregunta 2 de 10')).toBeVisible()
     await expect(page.locator('main input:checked')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Más: Días por semana' }).click()
+    await poner(page.getByRole('radio', { name: '1 día por semana' }))
+    await page.locator('main details summary').click()
     await poner(page.getByRole('checkbox', { name: 'lunes', exact: true }))
-    await poner(page.getByRole('checkbox', { name: 'lunes', exact: true }), false)
+    for (const d of ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']) await poner(page.getByRole('checkbox', { name: d, exact: true }), false)
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
     await expect(page.getByRole('alert')).toBeVisible()
     await page.getByRole('button', { name: 'Guardar y salir' }).click()

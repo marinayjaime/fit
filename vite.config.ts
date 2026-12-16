@@ -17,10 +17,10 @@ export default defineConfig(({ mode }) => {
       react(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icono.svg', 'icono-180.png'],
+        includeAssets: ['icono-32.png', 'icono-48.png', 'icono-180.png'],
         manifest: {
           id: BASE, name: demo ? 'FIT (demo)' : 'FIT', short_name: demo ? 'FIT demo' : 'FIT', description: 'Entrenamiento, menú y compra en casa.', lang: 'es-ES', dir: 'ltr',
-          start_url: BASE, scope: BASE, display: 'standalone', background_color: '#f5f0f3', theme_color: '#2a1630',
+          start_url: BASE, scope: BASE, display: 'standalone', background_color: '#f4f6fb', theme_color: '#e4edff',
           icons: [
             { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'icono-512.png', sizes: '512x512', type: 'image/png' },
@@ -28,9 +28,9 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          // Solo archivos propios y genéricos: código, catálogo e ilustraciones. Sin reglas de caché
+          // Solo archivos propios y genéricos: código, catálogo, imágenes y vídeos. Sin reglas de caché
           // en tiempo de ejecución: las respuestas de la hoja no pasan por el service worker.
-          globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,mp4,woff2}'],
           navigateFallback: `${BASE}index.html`,
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 3_000_000,

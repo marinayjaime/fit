@@ -9,17 +9,19 @@ import {
   EXPERIENCIAS, MODALIDADES, NOMBRE_TIPO, OBJETIVOS, PASOS, PATRONES_EVITABLES, proponerDias, sugerirPatrones, TIPOS_COMIDA, validarPaso, type Paso,
 } from '../dominio/cuestionario.ts'
 import { LETRA_DIA, listaDias, NOMBRE_DIA } from '../dominio/fechas.ts'
-import type { Alergeno, DiaSemana, Objetivo, Respuestas, TipoComida } from '../dominio/tipos.ts'
-import { Boton, Campo, Chips, Contador, Opciones } from '../ui/base.tsx'
-import { formularioVacio, sinElegir, type FormularioFit } from '../ui/borrador.ts'
+import type { Alergeno, DiaSemana, Objetivo, Patron, Respuestas, TipoComida } from '../dominio/tipos.ts'
+import { Boton, Campo, Chips, Contador, Icono, Opciones } from '../ui/base.tsx'
+import { formularioVacio, sinElegir, sinValoresAntiguos, type FormularioFit } from '../ui/borrador.ts'
+import { rutaFoto } from '../ui/figura.tsx'
+import { mayuscula } from './comun.ts'
 import { Cabecera } from '../ui/marco.tsx'
 
 const PREGUNTAS: Record<Paso, { titulo: string; bloque: 'Entreno' | 'Menú' }> = {
   objetivo: { titulo: '¿Cuál es tu objetivo?', bloque: 'Entreno' },
-  dias: { titulo: '¿Qué días quieres entrenar?', bloque: 'Entreno' },
+  dias: { titulo: '¿Cuántos días a la semana quieres entrenar?', bloque: 'Entreno' },
   tiempo: { titulo: '¿Cuánto tiempo tienes?', bloque: 'Entreno' },
   experiencia: { titulo: '¿Qué experiencia tienes entrenando?', bloque: 'Entreno' },
-  evitar: { titulo: '¿Qué movimientos prefieres evitar?', bloque: 'Entreno' },
+  evitar: { titulo: '¿Prefieres evitar algún movimiento?', bloque: 'Entreno' },
   complicada: { titulo: 'En una semana complicada, ¿cuántas sesiones puedes mantener?', bloque: 'Entreno' },
   comidas: { titulo: '¿Qué comidas planificamos?', bloque: 'Menú' },
   restricciones: { titulo: '¿Tienes alergias, intolerancias o alimentos que necesitas evitar?', bloque: 'Menú' },
@@ -38,7 +40,9 @@ function Formulario() {
   const ir = useNavigate()
   const [q] = useSearchParams()
   const claveLocal = claveBorrador(yo.id)
-  const [r, setR] = useState<FormularioFit>(() => leer<FormularioFit>(claveLocal) ?? datos.borrador?.respuestas ?? datos.confirmadas ?? formularioVacio())
+  const [r, setR] = useState<FormularioFit>(() => datos.confirmadas
+    ? leer<FormularioFit>(claveLocal) ?? datos.borrador?.respuestas ?? datos.confirmadas
+    : sinValoresAntiguos(leer<FormularioFit>(claveLocal), datos.borrador?.paso) ?? sinValoresAntiguos(datos.borrador?.respuestas, datos.borrador?.paso) ?? formularioVacio())
   const [i, setI] = useState(() => Math.max(0, PASOS.indexOf((q.get('paso') ?? datos.borrador?.paso ?? 'objetivo') as Paso)))
   const [errores, setErrores] = useState<string[]>([])
   const [guardando, setGuardando] = useState(false)
@@ -91,14 +95,11 @@ function Formulario() {
         <h2 ref={cab} tabIndex={-1}>{p.titulo}</h2>
         <Pregunta paso={paso} r={r} e={e} n={n} />
         {errores.length > 0 && <div className="nota roja" role="alert">{errores.map((x) => <p key={x}>{x}</p>)}</div>}
-        <div className="pila g6">
-          <Boton primario ancho disabled={guardando && i === PASOS.length - 1} onClick={() => void mover(i + 1)}>{i === PASOS.length - 1 ? 'Ver mi propuesta' : 'Siguiente'}</Boton>
-          <div className="fila">
-            {i > 0 && <Boton className="crece" onClick={() => void mover(i - 1)}>Anterior</Boton>}
-            <Boton className="crece" texto onClick={() => void (async () => { if (await guardar(paso)) { almacen.avisar('Borrador guardado. Puedes seguir cuando quieras.'); void ir(datos.confirmadas ? '/ajustes' : '/') } })()}>Guardar y salir</Boton>
-          </div>
+        <div className="fila avanzar">
+          {i > 0 && <Boton aria-label="Anterior" onClick={() => void mover(i - 1)}><Icono n="izq" /></Boton>}
+          <Boton primario className="crece" disabled={guardando && i === PASOS.length - 1} onClick={() => void mover(i + 1)}>{i === PASOS.length - 1 ? 'Ver mi propuesta' : 'Siguiente'}</Boton>
         </div>
-        <p className="peq suave">Nada cambia en tu plan hasta que lo confirmes.</p>
+        <Boton texto onClick={() => void (async () => { if (await guardar(paso)) { almacen.avisar('Borrador guardado. Puedes seguir cuando quieras.'); void ir(datos.confirmadas ? '/ajustes' : '/') } })()}>Guardar y salir</Boton>
       </main>
     </>
   )
@@ -137,9 +138,8 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
         <Opciones etiqueta="Objetivo principal" oculta valor={sinElegir(r, paso) ? null : t.objetivo} opciones={OBJETIVOS} cambiar={(v) => e({ objetivo: v, ...(t.objetivo2 === v ? { objetivo2: null } : {}) })} />
         <Campo etiqueta="Segundo objetivo (opcional)">{(p) => (
           <select {...p} value={t.objetivo2 ?? ''} onChange={(ev) => e({ objetivo2: (ev.target.value || null) as Objetivo | null })}>
-            <option value="">{t.objetivo2 ? 'Quitar segundo objetivo' : 'Seleccionar (opcional)'}</option>{OBJETIVOS.filter((o) => sinElegir(r, paso) || o.id !== t.objetivo).map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
+            <option value="">{t.objetivo2 ? 'Quitar' : 'Seleccionar'}</option>{OBJETIVOS.filter((o) => sinElegir(r, paso) || o.id !== t.objetivo).map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
           </select>)}</Campo>
-        <details><summary>Cómo influye en el plan</summary><p>El ejercicio no reduce grasa de una zona concreta ni garantiza un cambio en un plazo.</p></details>
       </div>
     )
     case 'dias': return <Dias r={r} e={e} />
@@ -147,7 +147,6 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
       <div className="pila g28">
         <Minutos etiqueta="Día normal" valor={t.minutos} sugeridos={MINUTOS} min={15} max={120} cambiar={(v) => e({ minutos: v, minutosPrisa: Math.min(v, t.minutosPrisa) })} />
         <Minutos etiqueta="Día con prisa" valor={t.minutosPrisa} sugeridos={PRISA} min={10} max={t.minutos || 120} cambiar={(v) => e({ minutosPrisa: v })} />
-        <p className="peq suave">Incluye calentamiento, descansos y cambios de máquina. La versión con prisa quita accesorios y series, no descansos.</p>
       </div>
     )
     case 'experiencia': return <Opciones etiqueta="Experiencia" oculta valor={sinElegir(r, paso) ? null : t.experiencia} opciones={EXPERIENCIAS} cambiar={(v) => e({ experiencia: v })} />
@@ -155,19 +154,16 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
     case 'complicada': return (
       <div className="pila g20">
         <Contador etiqueta="Sesiones en una semana complicada" valor={t.sesionesComplicada} min={0} max={t.diasPorSemana} cambiar={(v) => e({ sesionesComplicada: v })} texto={t.sesionesComplicada === 0 ? '0 (descanso)' : `${t.sesionesComplicada} de ${t.diasPorSemana}`} />
-        {t.sesionesComplicada >= 0 && <p>{t.sesionesComplicada === 0 ? 'Esa semana descansas y la siguiente retomas el plan normal. Es una opción tan válida como las demás.' : `Esa semana harías ${t.sesionesComplicada === 1 ? 'una sesión' : `${t.sesionesComplicada} sesiones`} de hasta ${t.minutosPrisa} min.`}</p>}
-        <p className="peq suave">Solo se activa en la semana que elijas, y siempre con vista previa.</p>
       </div>
     )
     case 'comidas': return (
       <div className="pila g20">
         {TIPOS_COMIDA.map((c: TipoComida) => (
           <div key={c} className="ficha pila">
-            <label className="fila" style={{ minHeight: 44, fontWeight: 700, fontSize: '1.15rem', cursor: 'pointer' }}><input type="checkbox" style={{ width: 24, height: 24, accentColor: 'var(--tinta)' }} checked={u.comidas[c]} onChange={(ev) => n({ comidas: { ...u.comidas, [c]: ev.target.checked } })} />{NOMBRE_TIPO[c]}<img className="comida-pregunta" width="56" alt="" src={`${import.meta.env.BASE_URL}volumen/${{desayuno:'avena',comida:'ensalada',cena:'pescado'}[c]}.png`} /></label>
+            <label className="fila" style={{ minHeight: 44, fontWeight: 700, fontSize: '1.15rem', cursor: 'pointer' }}><input type="checkbox" style={{ width: 24, height: 24, accentColor: 'var(--azul)' }} checked={u.comidas[c]} onChange={(ev) => n({ comidas: { ...u.comidas, [c]: ev.target.checked } })} />{NOMBRE_TIPO[c]}<img className="comida-pregunta" width="56" alt="" src={`${import.meta.env.BASE_URL}volumen/${{desayuno:'avena',comida:'ensalada',cena:'pescado'}[c]}.png`} /></label>
             {u.comidas[c] && <SelectorDias etiqueta="Días que sueles comer fuera" nombre={`${NOMBRE_TIPO[c]} fuera`} dias={u.fuera[c]} cambiar={(d) => n({ fuera: { ...u.fuera, [c]: d } })} />}
           </div>
         ))}
-        <p className="peq suave">Podrás cambiar una fecha concreta desde el menú. Los tentempiés quedan como ideas opcionales.</p>
       </div>
     )
     case 'restricciones': return <Restricciones r={r} n={n} />
@@ -181,35 +177,38 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
               {(['min', 'max'] as const).map((k) => <div key={k} className="crece"><Campo etiqueta={k === 'min' ? 'Desde (€)' : 'Hasta (€)'}>{(p) => <input {...p} type="number" inputMode="numeric" min={0} max={2000} value={u.presupuesto.estado === 'rango' && u.presupuesto[k] >= 0 ? u.presupuesto[k] : ''} onChange={(ev) => n({ presupuesto: { ...(u.presupuesto as { estado: 'rango'; min: number; max: number }), [k]: ev.target.value === '' ? -1 : Math.round(Number(ev.target.value)) } })} />}</Campo></div>)}
             </div>
           )}
-          <p className="peq suave">Sirve para ordenar recetas por coste relativo: hasta 70 € prioriza las básicas y hasta 120 €, las de coste bajo y medio. No calculamos precios de ninguna tienda.</p>
         </div>
       </div>
     )
     case 'modalidad': return (
-      <div className="pila"><Opciones etiqueta="Forma de cocinar" oculta valor={sinElegir(r, paso) ? null : u.modalidad} opciones={MODALIDADES} cambiar={(v) => n({ modalidad: v })} />
-        <p className="peq suave">Si en casa respondéis distinto, lo acordáis en el menú antes de aplicarlo.</p></div>
+      <Opciones etiqueta="Forma de cocinar" oculta valor={sinElegir(r, paso) ? null : u.modalidad} opciones={MODALIDADES} cambiar={(v) => n({ modalidad: v })} />
     )
   }
 }
 
 function Dias({ r, e }: { r: Respuestas; e: Cambio<Respuestas['entreno']> }) {
   const t = r.entreno
-  const p = t.diasPorSemana ? proponerDias(t.diasPorSemana, t.dias) : null
+  const [concretos, setConcretos] = useState(t.dias.length > 0)
+  // El número y los días van siempre a la par: al elegir uno se ajusta el otro.
+  const poner = (dias: DiaSemana[]) => e({ dias, diasPorSemana: dias.length, sesionesComplicada: Math.min(dias.length, t.sesionesComplicada) })
   return (
     <div className="pila g20">
-      <div className="fila entre envuelve"><span className="etq">Días por semana</span><Contador etiqueta="Días por semana" valor={t.diasPorSemana} min={1} max={7} cambiar={(v) => e({ diasPorSemana: v, sesionesComplicada: Math.min(v, t.sesionesComplicada) })} /></div>
-      <SelectorDias etiqueta="Días que prefieres" dias={t.dias} cambiar={(d) => e({ dias: d })} />
-      {!p && t.dias.length > 0 && <Boton onClick={() => e({ diasPorSemana: t.dias.length })}>Entrenar {t.dias.length} {t.dias.length === 1 ? 'día' : 'días'}</Boton>}
-      {p && !p.coincide && (
-        <div className="nota ambar pila"><p>Quieres {t.diasPorSemana} {t.diasPorSemana === 1 ? 'día' : 'días'} y has marcado {t.dias.length}. Te proponemos <strong>{listaDias(p.dias)}</strong>.</p>
-          <div className="fila envuelve"><Boton chico onClick={() => e({ dias: p.dias })}>Usar estos días</Boton>{t.dias.length > 0 && <Boton chico onClick={() => e({ diasPorSemana: t.dias.length, sesionesComplicada: Math.min(t.dias.length, t.sesionesComplicada) })}>Entrenar {t.dias.length} {t.dias.length === 1 ? 'día' : 'días'}</Boton>}</div></div>
-      )}
-      {p?.coincide && p.alternativa && (
-        <div className="nota pila"><p>Son días seguidos. Con <strong>{listaDias(p.alternativa)}</strong> descansarías más entre sesiones. Tú decides.</p>
-          <Boton chico style={{ justifySelf: 'start' }} onClick={() => e({ dias: p.alternativa! })}>Probar esos días</Boton></div>
-      )}
-      <p className="peq suave">{t.diasPorSemana >= 4 ? 'Tres serán de fuerza y el resto, movilidad o cardio suave, para que recuperes bien.' : 'Cada sesión trabaja todo el cuerpo.'}</p>
+      <fieldset><legend className="solo-lector">Días por semana</legend>
+        <div className="dias">{[1, 2, 3, 4, 5, 6, 7].map((n) => <label key={n}><input type="radio" name="dias-semana" aria-label={`${n} ${n === 1 ? 'día' : 'días'} por semana`} checked={t.diasPorSemana === n} onChange={() => { setConcretos(true); poner(proponerDias(n, t.dias).dias) }} />{n}</label>)}</div>
+      </fieldset>
+      {concretos && <details><summary>{t.dias.length ? mayuscula(listaDias(t.dias)) : 'Elegir los días'}</summary><SelectorDias etiqueta="Cambiar los días" dias={t.dias} cambiar={poner} /></details>}
     </div>
+  )
+}
+
+const FOTO_PATRON: Partial<Record<Patron, string>> = { rodilla: 'sentadilla-goblet', bisagra: 'peso-muerto-mancuernas', 'empuje-horizontal': 'press-mancuernas-banco', 'empuje-vertical': 'press-hombro-mancuernas', 'traccion-horizontal': 'remo-mancuerna', 'traccion-vertical': 'jalon-pecho', tronco: 'plancha-frontal' }
+
+/** Casillas con la foto del movimiento: se reconocen sin leer. */
+function Fotos<T extends string>({ etiqueta, valores, opciones, cambiar }: { etiqueta: string; valores: readonly T[]; opciones: { id: T; nombre: string; foto: string }[]; cambiar: (v: T[]) => void }) {
+  return (
+    <fieldset className="campo"><legend style={{ marginBottom: 6 }}>{etiqueta}</legend>
+      <div className="fotos">{opciones.map((o) => <label key={o.id}><input type="checkbox" checked={valores.includes(o.id)} onChange={(ev) => cambiar(ev.target.checked ? [...valores, o.id] : valores.filter((x) => x !== o.id))} /><img src={rutaFoto(o.foto, 2)} alt="" width={640} height={480} loading="lazy" /><span>{o.nombre}</span></label>)}</div>
+    </fieldset>
   )
 }
 
@@ -219,12 +218,11 @@ function Evitar({ r, e }: { r: Respuestas; e: Cambio<Respuestas['entreno']> }) {
   const sugeridos = sugerirPatrones(x.texto).filter((p) => !x.patrones.includes(p))
   return (
     <div className="pila g20">
-      <p className="suave">Opcional. Pondremos alternativas cuando las haya.</p>
-      <Chips etiqueta="Tipos de movimiento" valores={x.patrones} opciones={PATRONES_EVITABLES.map((p) => ({ id: p, nombre: NOMBRE_PATRON[p] }))} cambiar={(patrones) => poner({ patrones })} />
+      <Fotos etiqueta="Tipos de movimiento" valores={x.patrones} opciones={PATRONES_EVITABLES.map((p) => ({ id: p, nombre: NOMBRE_PATRON[p], foto: FOTO_PATRON[p] ?? 'plancha-frontal' }))} cambiar={(patrones) => poner({ patrones })} />
       <details open={x.ejercicios.length > 0}><summary>Ejercicios concretos{x.ejercicios.length > 0 && ` (${x.ejercicios.length})`}</summary>
-        <Chips etiqueta="Marca los que no quieras" valores={x.ejercicios} opciones={EJERCICIOS.map((j) => ({ id: j.id, nombre: j.nombre }))} cambiar={(ejercicios) => poner({ ejercicios })} />
+        <Fotos etiqueta="Marca los que no quieras" valores={x.ejercicios} opciones={EJERCICIOS.map((j) => ({ id: j.id, nombre: j.nombre, foto: j.id }))} cambiar={(ejercicios) => poner({ ejercicios })} />
       </details>
-      <Campo etiqueta="Aclaración (opcional)" ayuda="No escribas diagnósticos: basta con el movimiento que te incomoda.">{(p) => <textarea {...p} maxLength={300} value={x.texto} onChange={(ev) => poner({ texto: ev.target.value, textoRevisado: false })} />}</Campo>
+      <details open={!!x.texto}><summary>Añadir una aclaración</summary><Campo etiqueta="Aclaración (opcional)" ayuda="No escribas diagnósticos: basta con el movimiento que te incomoda.">{(p) => <textarea {...p} maxLength={300} value={x.texto} onChange={(ev) => poner({ texto: ev.target.value, textoRevisado: false })} />}</Campo></details>
       {x.texto.trim() && (
         <div className="nota ambar pila">
           <p>{sugeridos.length ? <>Por tu texto, quizá quieras evitar: <strong>{sugeridos.map((s) => NOMBRE_PATRON[s]).join(', ')}</strong>.</> : 'No convertimos el texto en cambios automáticos. Comprueba que lo que quieres evitar está marcado arriba.'}</p>
@@ -232,7 +230,6 @@ function Evitar({ r, e }: { r: Respuestas; e: Cambio<Respuestas['entreno']> }) {
           <label className="fila" style={{ minHeight: 44, cursor: 'pointer' }}><input type="checkbox" style={{ width: 22, height: 22, flex: 'none' }} checked={x.textoRevisado} onChange={(ev) => poner({ textoRevisado: ev.target.checked })} />He revisado lo que está marcado</label>
         </div>
       )}
-      <p className="peq suave">Si un movimiento te duele, para. Y si el dolor sigue, consúltalo con un profesional sanitario.</p>
     </div>
   )
 }
@@ -260,7 +257,7 @@ function Restricciones({ r, n }: { r: Respuestas; n: Cambio<Respuestas['nutricio
           <Campo etiqueta="Nota para ti (opcional)" ayuda="Nunca se copia al menú compartido.">{(p) => <textarea {...p} maxLength={300} value={x.texto} onChange={(ev) => poner({ texto: ev.target.value })} />}</Campo>
         </>
       )}
-      <p className="peq suave">FIT trabaja con ingredientes genéricos: no sustituye a leer la etiqueta ni las trazas de cada producto.</p>
+      <p className="peq suave">Comprueba siempre la etiqueta y las trazas de cada producto.</p>
     </div>
   )
 }

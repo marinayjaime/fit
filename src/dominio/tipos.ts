@@ -62,7 +62,7 @@ export interface Ejercicio {
   respiracion?: string
   /** Ids de ejercicios sustitutos, del más al menos parecido. */
   alternativas: string[]
-  /** Textos alternativos de las dos imágenes `ilustraciones/<id>-1.svg` y `-2.svg`. */
+  /** Textos alternativos de las dos fotos `videos/<id>-1.webp` y `-2.webp`; juntos describen el vídeo. */
   alt: [string, string]
 }
 

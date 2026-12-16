@@ -22,13 +22,13 @@
 | `src/datos/` | Reglas de los datos, conexión con Google, demo, cola sin conexión, estado |
 | `src/pantallas/`, `src/ui/` | Pantallas y componentes |
 | `servidor/` | Lectura y escritura en la hoja. Genera `google-apps-script.gs` |
-| `scripts/` | Ilustraciones, comprobación del sitio compilado |
+| `scripts/` | Vídeos, iconos, comprobación del sitio compilado |
 | `tests/unidad`, `tests/datos`, `tests/e2e` | Reglas puras, datos y script de Google, flujos en móvil |
 
 ## Tareas
 
 1. Andamiaje y tipos. Prueba: `npm run tipos`.
-2. Catálogo de ejercicios e ilustraciones de dos posiciones. Prueba: cada movimiento tiene ficha completa y dos SVG propios.
+2. Catálogo de ejercicios con vídeo y fotos de dos posiciones. Prueba: cada movimiento tiene ficha completa, un vídeo y dos fotos propios.
 3. Ingredientes, recetas y cuatro menús base. Prueba: referencias válidas, etiquetas calculables y frecuencias de AESAN.
 4. Fechas y motor de entrenamiento. Prueba: casos del criterio 3 (martes y sábado, 35/20; lunes, miércoles y sábado, 50/25), 1, 4-7 y 0 sesiones.
 5. Motor de datos y script de Google. Prueba: criterio 9, reintentos y conflictos.

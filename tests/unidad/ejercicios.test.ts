@@ -3,11 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { EJERCICIOS, NOMBRE_PATRON, ejercicioPorId } from '../../src/contenido/ejercicios.ts'
-import { componerSvg } from '../../src/contenido/figuras/componer.ts'
-import { avisosIK } from '../../src/contenido/figuras/maniqui.ts'
 
-const carpeta = fileURLToPath(new URL('../../public/ilustraciones/', import.meta.url))
-const leer = (id: string, n: 1 | 2) => readFileSync(`${carpeta}${id}-${n}.svg`, 'utf8')
+const carpeta = fileURLToPath(new URL('../../public/videos/', import.meta.url))
 
 describe('catálogo de ejercicios', () => {
   it('tiene al menos 18 movimientos con ids y nombres únicos', () => {
@@ -52,33 +49,39 @@ describe('catálogo de ejercicios', () => {
   })
 })
 
-describe('ilustraciones', () => {
-  it('cada movimiento tiene dos SVG propios, distintos entre sí y del resto', () => {
-    const vistos = new Map<string, string>()
-    for (const e of EJERCICIOS)
-      for (const n of [1, 2] as const) {
-        const ruta = `${carpeta}${e.id}-${n}.svg`
-        expect(existsSync(ruta), ruta).toBe(true)
-        const svg = leer(e.id, n)
-        expect(svg.length, ruta).toBeGreaterThan(800)
-        expect(svg.length, ruta).toBeLessThan(12_000)
-        expect(svg).not.toMatch(/NaN|undefined/)
-        const hash = createHash('sha256').update(svg).digest('hex')
-        expect(vistos.get(hash), `${ruta} repite a ${vistos.get(hash)}`).toBeUndefined()
-        vistos.set(hash, ruta)
-      }
-  })
+describe('vídeos', () => {
+  const leer = (archivo: string) => {
+    expect(existsSync(carpeta + archivo), `Falta ${archivo}: está en scripts/videos/README.md cómo grabarlo`).toBe(true)
+    return readFileSync(carpeta + archivo)
+  }
 
-  it('no sobran archivos y los publicados coinciden con el generador', () => {
-    expect(readdirSync(carpeta).filter((f) => f.endsWith('.svg')).length).toBe(EJERCICIOS.length * 2)
-    for (const e of EJERCICIOS) {
-      const [a, b] = componerSvg(e.id)
-      expect(leer(e.id, 1), `${e.id}: ejecuta npm run ilustraciones`).toBe(a)
-      expect(leer(e.id, 2), `${e.id}: ejecuta npm run ilustraciones`).toBe(b)
+  it('cada movimiento tiene su vídeo, ligero y listo para empezar sin descargarlo entero', () => {
+    const vistos = new Set<string>()
+    for (const { id } of EJERCICIOS) {
+      const v = leer(`${id}.mp4`)
+      expect(v.subarray(4, 8).toString('latin1'), id).toBe('ftyp')
+      expect(v.includes('avc1'), `${id}: H.264, el que abre cualquier móvil`).toBe(true)
+      expect(v.indexOf('moov'), id).toBeLessThan(v.indexOf('mdat'))
+      expect(v.includes('soun'), `${id}: sin sonido`).toBe(false)
+      expect(v.length, id).toBeGreaterThan(40_000)
+      expect(v.length, id).toBeLessThan(600_000)
+      vistos.add(createHash('sha256').update(v).digest('hex'))
     }
+    expect(vistos.size).toBe(EJERCICIOS.length)
   })
 
-  it('manos y pies alcanzan siempre su apoyo', () => {
-    expect(avisosIK).toEqual([])
+  it('cada movimiento tiene dos fotos propias, distintas entre sí y del resto', () => {
+    const vistas = new Set<string>()
+    for (const { id } of EJERCICIOS) for (const n of [1, 2]) {
+      const f = leer(`${id}-${n}.webp`)
+      expect(f.subarray(8, 12).toString('latin1'), id).toBe('WEBP')
+      expect(f.length, id).toBeLessThan(60_000)
+      vistas.add(createHash('sha256').update(f).digest('hex'))
+    }
+    expect(vistas.size).toBe(EJERCICIOS.length * 2)
+  })
+
+  it('no sobran archivos', () => {
+    expect(readdirSync(carpeta).filter((f) => !f.startsWith('.')).length).toBe(EJERCICIOS.length * 3)
   })
 })

@@ -29,12 +29,12 @@ export function GraficoLinea({ puntos, tendencia, unidad, titulo }: { puntos: Pu
       <div className="grafico">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={id} onPointerMove={(e) => setFoco(cercano(e.clientX, e.currentTarget.getBoundingClientRect()))} onPointerDown={(e) => setFoco(cercano(e.clientX, e.currentTarget.getBoundingClientRect()))} onPointerLeave={() => setFoco(null)}>
           <title id={id}>{`${titulo}: de ${n(puntos[0]!.valor)} a ${n(puntos[puntos.length - 1]!.valor)} ${unidad} entre el ${formatear(f0, 'corto')} y el ${formatear(puntos[puntos.length - 1]!.fecha, 'corto')}`}</title>
-          {[y1 - (y1 - y0) * 0.1, (y0 + y1) / 2, y0 + (y1 - y0) * 0.1].map((v) => <g key={v}><line x1={M.i} x2={W - M.d} y1={y(v)} y2={y(v)} stroke="#d9cdd6" /><text x={M.i - 6} y={y(v) + 4} textAnchor="end" fontSize="12" fill="#5d4a63">{n(v)}</text></g>)}
-          <text x={M.i} y={H - 6} fontSize="12" fill="#5d4a63">{formatear(f0, 'corto')}</text>
-          <text x={W - M.d} y={H - 6} fontSize="12" fill="#5d4a63" textAnchor="end">{formatear(puntos[puntos.length - 1]!.fecha, 'corto')}</text>
-          {p && <line x1={x(p.fecha)} x2={x(p.fecha)} y1={M.s} y2={H - M.b} stroke="#5d4a63" strokeDasharray="3 3" />}
+          {[y1 - (y1 - y0) * 0.1, (y0 + y1) / 2, y0 + (y1 - y0) * 0.1].map((v) => <g key={v}><line x1={M.i} x2={W - M.d} y1={y(v)} y2={y(v)} stroke="#e2e8f2" /><text x={M.i - 6} y={y(v) + 4} textAnchor="end" fontSize="12" fill="#526179">{n(v)}</text></g>)}
+          <text x={M.i} y={H - 6} fontSize="12" fill="#526179">{formatear(f0, 'corto')}</text>
+          <text x={W - M.d} y={H - 6} fontSize="12" fill="#526179" textAnchor="end">{formatear(puntos[puntos.length - 1]!.fecha, 'corto')}</text>
+          {p && <line x1={x(p.fecha)} x2={x(p.fecha)} y1={M.s} y2={H - M.b} stroke="#526179" strokeDasharray="3 3" />}
           <path d={trazo(puntos)} fill="none" stroke="#c2371a" strokeWidth="2" strokeLinejoin="round" opacity={tendencia ? 0.35 : 1} />
-          {tendencia && <path d={trazo(tendencia)} fill="none" stroke="#2a1630" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
+          {tendencia && <path d={trazo(tendencia)} fill="none" stroke="#121b30" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
           {puntos.map((q, i) => <circle key={q.fecha} cx={x(q.fecha)} cy={y(q.valor)} r={foco === i ? 6 : 4.5} fill="#c2371a" stroke="#fffdfa" strokeWidth="2" />)}
         </svg>
         {p && <div className="globo" style={{ left: `${Math.min(78, Math.max(22, (x(p.fecha) / W) * 100))}%` }}>{formatear(p.fecha, 'corto')}: {p.etiqueta || `${n(p.valor)} ${unidad}`}</div>}

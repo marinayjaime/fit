@@ -58,7 +58,8 @@ export async function responder(page: Page, r: Respuestas): Promise<void> {
   await poner(page.getByRole('radio', { name: OBJ[e.objetivo]! }))
   if (e.objetivo2) await page.getByLabel(/Segundo objetivo/).selectOption(e.objetivo2)
   await siguiente(page); await paso(2)
-  await contador(page, 'Días por semana', String(e.diasPorSemana))
+  await poner(page.getByRole('radio', { name: `${e.diasPorSemana} ${e.diasPorSemana === 1 ? 'día' : 'días'} por semana` }))
+  await page.locator('main details summary').click()
   await marcarDias(page, e.dias)
   await siguiente(page); await paso(3)
   await contador(page, 'Día normal', String(e.minutos))
@@ -111,4 +112,11 @@ export async function publicarMenu(page: Page): Promise<void> {
 export async function sinDesborde(page: Page): Promise<void> {
   const x = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(x, `desborde horizontal en ${page.url()}`).toBeLessThanOrEqual(0)
+}
+
+/** Compra enseña un pasillo cada vez: abre todos para buscar un artículo. */
+export async function abrirPasillos(page: Page): Promise<void> {
+  const boton = page.getByRole('button', { name: 'Abrir todos los pasillos' })
+  await expect(page.getByText(/Faltan \d+ de \d+|Lo tenéis todo/)).toBeVisible()
+  if (await boton.isVisible()) await boton.click()
 }

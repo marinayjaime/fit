@@ -140,7 +140,7 @@ test.describe('Criterio 6: entrenamiento', () => {
     await page.reload()
     await expect(reloj).toBeVisible()
     expect(a - await segundos()).toBeGreaterThanOrEqual(2)
-    await page.getByRole('button', { name: 'Pausa' }).click()
+    await page.getByRole('button', { name: 'Pausa', exact: true }).click()
     const p = await segundos()
     await page.waitForTimeout(1500)
     expect(await segundos()).toBe(p)
@@ -165,7 +165,7 @@ test.describe('Criterio 6: entrenamiento', () => {
     await expect(page.getByText(/Un registro/)).toContainText('22,5')
   })
 
-  test('todas las ilustraciones del catálogo cargan desde /fit/', async ({ page }) => {
+  test('todas las fotos y vídeos del catálogo cargan desde /fit/', async ({ page }) => {
     await abrir(page, '2026-12-16')
     await preparar(page, 'marina')
     await page.goto('./#/entreno?vista=catalogo')
@@ -176,12 +176,23 @@ test.describe('Criterio 6: entrenamiento', () => {
     const rotas = await page.evaluate(async () => {
       const ids = [...document.querySelectorAll<HTMLAnchorElement>('main .item')].map((a) => a.hash.split('/').pop()!)
       const src = document.querySelector<HTMLImageElement>('main .item img')!.getAttribute('src')!
-      const dir = src.slice(0, src.lastIndexOf('volumen/'))
-      const urls = ids.flatMap((id) => [`${dir}volumen/ej-${id}.png`, ...[1, 2].map((k) => `${dir}ilustraciones/${id}-${k}.svg`)])
+      const dir = src.slice(0, src.lastIndexOf('videos/'))
+      const urls = ids.flatMap((id) => [1, 2].map((k) => `${dir}videos/${id}-${k}.webp`))
       const malas: string[] = []
       for (const u of urls) await new Promise<void>((r) => { const i = new Image(); i.onload = () => { if (!i.naturalWidth) malas.push(u); r() }; i.onerror = () => { malas.push(u); r() }; i.src = u })
+      for (const id of ids) { const r = await fetch(`${dir}videos/${id}.mp4`); if (!r.ok || !r.headers.get('content-type')?.startsWith('video/')) malas.push(`${id}.mp4`) }
       return malas
     })
     expect(rotas).toEqual([])
+  })
+
+  test('con «reducir movimiento», el vídeo espera a que lo pidan', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await abrir(page, '2026-12-16')
+    await preparar(page, 'marina')
+    await page.goto('./#/ejercicio/sentadilla-goblet')
+    await expect(page.getByRole('button', { name: 'Reproducir vídeo' })).toBeVisible()
+    await page.waitForTimeout(800)
+    expect(await page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBe(0)
   })
 })

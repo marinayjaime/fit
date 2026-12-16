@@ -1,7 +1,7 @@
 /**
  * Catálogo de movimientos. Pautas generales para personas adultas que se inician;
  * no sustituyen la indicación de un profesional. Los `id` son estables: los guarda el historial.
- * Cada movimiento tiene dos ilustraciones propias en `public/ilustraciones/<id>-1.svg` y `-2.svg`.
+ * Cada movimiento tiene en `public/videos/` su vídeo, `<id>.mp4`, y dos fotos, `<id>-1.webp` y `<id>-2.webp`.
  */
 import type { Ejercicio, Patron } from '../dominio/tipos.ts'
 
@@ -240,8 +240,8 @@ export const EJERCICIOS: Ejercicio[] = [
     respiracion: 'Coge aire al bajar y suéltalo al empujar.',
     alternativas: ['press-pecho-maquina', 'press-mancuernas-banco'],
     alt: [
-      'Persona con las manos en una encimera, los brazos estirados y el cuerpo recto e inclinado.',
-      'La misma persona con los codos doblados y el pecho cerca del borde de la encimera.',
+      'Persona con las manos en un banco firme, los brazos estirados y el cuerpo recto e inclinado.',
+      'La misma persona con los codos doblados y el pecho cerca del borde del banco.',
     ],
   },
   {
@@ -528,8 +528,8 @@ export const EJERCICIOS: Ejercicio[] = [
     respiracion: 'Suelta el aire al estirar los brazos.',
     alternativas: ['dead-bug', 'plancha-lateral-rodillas', 'bird-dog', 'plancha-rodillas'],
     alt: [
-      'Persona de lado a una polea con el agarre junto al pecho; un recuadro lo muestra desde arriba.',
-      'La misma persona con los brazos estirados al frente sin girar hacia la polea, también desde arriba.',
+      'Persona de lado a una polea con el agarre junto al pecho.',
+      'La misma persona con los brazos estirados al frente sin girar el tronco hacia la polea.',
     ],
   },
   {
@@ -570,8 +570,8 @@ export const EJERCICIOS: Ejercicio[] = [
     respiracion: 'Suelta el aire al subir.',
     alternativas: ['paseo-granjero', 'step-up', 'marcha-sitio'],
     alt: [
-      'Persona de pie con las manos en la pared y los talones apoyados; un detalle muestra el pie plano.',
-      'La misma persona de puntillas; el detalle muestra el talón levantado del suelo.',
+      'Persona de pie con las manos en la pared y los talones apoyados en el suelo.',
+      'La misma persona de puntillas, con los talones levantados del suelo.',
     ],
   },
   {
@@ -675,7 +675,7 @@ export const EJERCICIOS: Ejercicio[] = [
     alternativas: ['rotacion-toracica', 'estiramiento-pecho-pared', 'gato-camello'],
     alt: [
       'Persona de pie con los brazos relajados junto al cuerpo.',
-      'La misma persona con los brazos arriba y dos flechas que dibujan un círculo completo.',
+      'La misma persona con los brazos arriba, a mitad de un círculo completo.',
     ],
   },
   {

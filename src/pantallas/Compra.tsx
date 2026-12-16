@@ -24,6 +24,8 @@ export function Compra() {
   const [nuevo, setNuevo] = useState(false)
   const [detalle, setDetalle] = useState<LineaCompra | null>(null)
   const [manual, setManual] = useState<string | null>(null)
+  const [abiertos, setAbiertos] = useState<Record<string, boolean>>({})
+  const [todo, setTodo] = useState(false)
   const lineas = useMemo(() => listaCompra(necesidades(datos.menu, semana, tipos, COCINA), datos.articulos, semana), [datos.menu, datos.articulos, semana, tipos])
   const pendientes = lineas.filter(l => l.estado === 'pendiente' || l.falta)
   const faltan = pendientes.length
@@ -37,18 +39,21 @@ export function Compra() {
   const texto = textoCompra(lineas, NOMBRE_SECCION, `Compra ${semanaTexto(semana)}`)
   const copiar = async () => { try { await navigator.clipboard.writeText(texto); almacen.avisar('Lista copiada. Pégala donde quieras.') } catch { setManual(texto) } }
   const cubiertos = lineas.filter(l => l.estado !== 'pendiente' && !l.falta)
+  const pasillos = [
+    ...ORDEN_SECCIONES.map((s) => ({ id: s as string, nombre: NOMBRE_SECCION[s], lineas: pendientes.filter((l) => l.seccion === s) })),
+    { id: 'listos', nombre: 'En el carro o en casa', lineas: cubiertos },
+  ].filter((p) => p.lineas.length > 0)
   const fila = (l: LineaCompra) => {
     const listo = l.estado !== 'pendiente' && !l.falta
     return (
       <div key={l.clave} className={`articulo${listo ? ' listo' : ''}`}>
         <button type="button" className="marcar" role="checkbox" aria-checked={listo} disabled={!conexion} onClick={() => marcar(l, listo ? 'pendiente' : 'carro')}>
-          {COCINA.ingredientes[l.clave] ? <img alt="" width="38" height="38" src={`${import.meta.env.BASE_URL}volumen/ing-${l.clave}.png`} /> : <Icono n="compra" />}
-          <span className="caja">{listo && <Icono n="ok" t={20} />}</span>
-          <span className="texto-compra"><span className="nom"><strong style={{ fontWeight: 650 }}>{mayuscula(l.nombre)}</strong></span> <span className="num">{l.cantidad.replace(/ (g|kg|ml|l|ud)$/, '\u00a0$1')}</span>
-            {l.estado === 'tenemos' && !l.falta && <><br /><span className="etiqueta verde">Ya lo tenemos</span></>}{l.estado === 'carro' && !l.falta && <><br /><span className="etiqueta verde">En el carro</span></>}
-            {l.falta && <><br /><span className="etiqueta ambar">Ha subido: faltan {l.falta}</span></>}{l.basico && l.estado === 'pendiente' && <><br /><span className="peq suave">Revisa la despensa</span></>}</span>
+          <span className="foto">{COCINA.ingredientes[l.clave] ? <img alt="" width="64" height="64" loading="lazy" src={`${import.meta.env.BASE_URL}volumen/ing-${l.clave}.png`} /> : <Icono n="compra" t={34} />}{listo && <span className="caja"><Icono n="ok" t={18} /></span>}</span>
+          <strong className="nom">{mayuscula(l.nombre)}</strong> <span className="num">{l.cantidad.replace(/ (g|kg|ml|l|ud)$/, '\u00a0$1')}</span>
+          {l.estado === 'tenemos' && !l.falta && <span className="etiqueta verde">En casa</span>}
+          {l.falta && <span className="etiqueta ambar">Ha subido: faltan {l.falta}</span>}{l.basico && l.estado === 'pendiente' && <span className="etiqueta">¿Queda?</span>}
         </button>
-        <button type="button" className="boton chico texto" aria-label={`Opciones de ${l.nombre}`} onClick={() => setDetalle(l)}><span aria-hidden="true">•••</span></button>
+        <button type="button" className="opciones" aria-label={`Opciones de ${l.nombre}`} onClick={() => setDetalle(l)}><span aria-hidden="true">•••</span></button>
       </div>
     )
   }
@@ -62,20 +67,18 @@ export function Compra() {
         <div className="fila envuelve acciones-compra"><Boton chico aria-label="Actualizar" onClick={() => void almacen.refrescar().then(() => almacen.avisar('Lista actualizada.', 'info'))} disabled={!conexion}><Icono n="refrescar" t={20} /></Boton><Boton chico onClick={() => void copiar()} disabled={!faltan}>Copiar lista</Boton><Boton chico primario onClick={() => setNuevo(true)} disabled={!conexion}>Añadir artículo</Boton></div>
         {avisos.map((a) => <p key={a.preparacion} className="nota roja">{a.texto} <Link to={`/menu?semana=${semana}`}>Ajustar en el menú</Link></p>)}
         {lineas.length === 0 && <Vacio titulo="No hay nada en la lista"><p>{datos.propuesta ? 'Tu propuesta de menú todavía no está publicada. Al publicarla, aquí aparecerán las cantidades.' : 'La lista sale del menú publicado. También puedes añadir artículos sueltos.'}</p><Link className="boton primario" to={datos.propuesta ? '/menu/propuesta' : `/menu?semana=${semana}`}>{datos.propuesta ? 'Revisar propuesta' : 'Ir al menú'}</Link></Vacio>}
-        {ORDEN_SECCIONES.map(s => {
-          const xs = pendientes.filter(l => l.seccion === s)
-          return xs.length > 0 && <section key={s} className="pasillo" aria-labelledby={`s-${s}`}>
-            <h2 id={`s-${s}`}>{NOMBRE_SECCION[s]}</h2>
-            {xs.map(fila)}
-          </section>
+        {pasillos.map(({ id, nombre, lineas: xs }, k) => {
+          const abierto = abiertos[id] ?? (todo || (k === 0 && id !== 'listos'))
+          return <details key={id} aria-label={nombre} className="pasillo" open={abierto}>
+            <summary onClick={(ev) => { ev.preventDefault(); setAbiertos({ ...abiertos, [id]: !abierto }) }}><h2>{nombre} <span className="cuenta">{xs.length}</span></h2>
+              {!abierto && <span className="asoma" aria-hidden="true">{xs.filter((l) => COCINA.ingredientes[l.clave]).slice(0, 3).map((l) => <img key={l.clave} alt="" width="34" height="34" src={`${import.meta.env.BASE_URL}volumen/ing-${l.clave}.png`} />)}</span>}</summary>
+            {abierto && <div className="estante">{xs.map(fila)}</div>}
+          </details>
         })}
-        {cubiertos.length > 0 && <section className="pasillo" aria-labelledby="listos">
-          <h2 id="listos">En el carro o en casa · {cubiertos.length}</h2>
-          {cubiertos.map(fila)}
-        </section>}
+        {pasillos.length > 1 && <Boton texto onClick={() => { setTodo(!todo); setAbiertos({}) }}>{todo ? 'Plegar los pasillos' : 'Abrir todos los pasillos'}</Boton>}
         <details className="ficha"><summary>Filtrar por comidas</summary>
         <Chips etiqueta="Comidas incluidas en la lista" valores={tipos} opciones={TIPOS_COMIDA.map((t) => ({ id: t, nombre: NOMBRE_TIPO[t] }))} cambiar={(v) => void almacen.hacer((b) => b.guardar('compra_ajustes', { semana, tipos: v }), ['compra'])} />
-        <p className="peq suave">Nombres genéricos, fáciles de encontrar en Mercadona o en cualquier supermercado. Sin precios ni disponibilidad.</p></details>
+        <p className="peq suave">Son nombres genéricos, sin precios ni disponibilidad.</p></details>
       </main>
       {detalle && (
         <Hoja titulo={mayuscula(detalle.nombre)} abierta cerrar={() => setDetalle(null)}>

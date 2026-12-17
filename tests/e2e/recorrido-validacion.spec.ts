@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { abrir, cenaDelLunes, preparar, sinDesborde, verCompra } from './ayudas.ts'
+import { abrir, cenaDelLunes, letraAncha, preparar, sinDesborde, verCompra } from './ayudas.ts'
 
 /** Los tres casos de la validación previa a publicar. Al llamarse «recorrido» se ejecutan también en WebKit. */
 const hoja = (page: Page) => page.getByRole('dialog')
@@ -191,6 +191,8 @@ test('la sesión empezada cabe en 360 px con la letra al doble, en todos sus eje
   const lista = page.getByRole('button', { name: 'Lista completa' }), siguiente = page.getByRole('button', { name: 'Siguiente ejercicio' })
   await expect(lista).toBeVisible()
   for (const x of [100, 130, 150, 175, 200]) { await letra(x); await cabe(`al ${x} %`) }
+  await letraAncha(page)
+  for (const x of [100, 130, 150, 175, 200]) { await letra(x); await cabe(`letra ancha al ${x} %`) }
   await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Perfil' })).toBeVisible()
   for (const [boton, hojaDe] of [[lista, 'lista completa'], [page.getByRole('button', { name: /^Ver técnica/ }).first(), 'técnica'], [page.getByRole('button', { name: /^Cambiar ejercicio/ }).first(), 'cambiar']] as const) {
     await boton.click()

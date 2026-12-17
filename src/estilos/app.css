@@ -328,10 +328,11 @@ details[open] > summary::before { content: '−'; }
 }
 .movil .nav::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -16px -13px calc(-12px - env(safe-area-inset-bottom)); background: linear-gradient(transparent, #f4f6fb 70%); mask: linear-gradient(transparent 85%,black); }
 .movil .nav { container-type: inline-size; }
-.movil .nav ul { grid-template-columns: repeat(6, minmax(0,1fr)); }
+/* Cada columna, según su nombre: «Progreso» necesita más que «Hoy», y la letra del sistema cambia de un móvil a otro. */
+.movil .nav ul { grid-template-columns: repeat(6, auto); }
 /* Con la letra ampliada, dos filas con los nombres enteros en vez de palabras partidas. */
-@container (max-width: 18.5rem) { .movil .nav ul { grid-template-columns: repeat(3, minmax(0,1fr)); } }
-@container (max-width: 9.5rem) { .movil .nav ul { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@container (max-width: 20rem) { .movil .nav ul { grid-template-columns: repeat(3, auto); } }
+@container (max-width: 9.5rem) { .movil .nav ul { grid-template-columns: repeat(2, auto); } }
 .movil .nav a { min-height: 56px; font-size: .75rem; letter-spacing: -.02em; height: auto; border: none; margin: 0; color: #445067; line-height: 1.12; overflow-wrap: anywhere; border-radius: 30px; }
 .movil .nav a.activo { background: #e2eeff; color: #004dbd; font-weight: 725; }
 .movil .nav svg { width: 25px; height: 25px; }
@@ -414,6 +415,12 @@ details[open] > summary::before { content: '−'; }
 .registro h2 { font-size: 1.48rem; }
 /* Vídeo de cada ejercicio: los mandos van debajo para no tapar a la persona. */
 .video { position: relative; }
+/* Con la letra muy ampliada, los nombres largos pasan a otra línea o se parten con guion: nada se sale. */
+.racion > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.cocina-dia .dia-menu, .plato-dia { min-width: 0; grid-template-columns: minmax(0,1fr); }
+.movil .fila.entre { flex-wrap: wrap; }
+.semana-nav > div { min-width: 0; }
+.semana-nav h2 { overflow-wrap: anywhere; hyphens: auto; }
 .video video { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 22px; background: #cfdbf0; }
 .video-mandos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .video-mandos button { display: flex; place-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 22px; background: #e2eeff; color: #004dbd; font-size: .9375rem; font-weight: 650; }

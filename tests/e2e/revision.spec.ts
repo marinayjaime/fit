@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { abrir, cambiarFecha, cambiarPersona, cambiarRestricciones, cenaDelLunes, confirmar, entrar, JAIME_FICTICIO, poner, preparar, responder, sinDesborde, verCompra } from './ayudas.ts'
+import { abrir, cambiarFecha, cambiarPersona, cambiarRestricciones, cenaDelLunes, confirmar, entrar, JAIME_FICTICIO, letraAncha, poner, preparar, responder, sinDesborde, verCompra } from './ayudas.ts'
 
 /** Los fallos de la revisión del 17 de diciembre de 2026, con el número con el que se describieron. */
 const dia = (page: Page, d: string) => page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${d}:`, 'i') })
@@ -219,14 +219,16 @@ test('F14 · con la letra al doble, la barra enseña los nombres enteros y nada 
   await page.setViewportSize({ width: 360, height: 640 })
   await abrir(page, '2026-12-21')
   await preparar(page, 'jaime')
-  for (const letra of [100, 125, 200]) for (const ruta of ['hoy', 'entreno', 'menu', 'compra', 'progreso', 'ajustes']) {
+  // La letra del sistema cambia de un móvil a otro: también con una más ancha.
+  for (const ancha of [false, true]) for (const letra of [100, 112, 125, 150, 200]) for (const ruta of ['hoy', 'entreno', 'menu', 'compra', 'progreso', 'ajustes']) {
     await page.goto(`./#/${ruta}`)
+    if (ancha) await letraAncha(page)
     await page.evaluate((x) => { document.documentElement.style.fontSize = `${x}%` }, letra)
     const nav = page.getByRole('navigation', { name: 'Principal' })
     await expect(nav.getByRole('link')).toHaveCount(6)
-    await sinDesborde(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${ruta} al ${letra} %${ancha ? ', letra ancha' : ''}`).toBeLessThanOrEqual(360)
     const partidos = await nav.getByRole('link').evaluateAll((xs) => xs.filter((a) => { const r = document.createRange(); r.selectNodeContents([...a.childNodes].find((n) => n.nodeType === 3)!); return r.getClientRects().length > 1 }).map((a) => a.textContent))
-    expect(partidos, `${ruta} al ${letra} %`).toEqual([])
+    expect(partidos, `${ruta} al ${letra} %${ancha ? ', letra ancha' : ''}`).toEqual([])
     // Lo último de la página no queda debajo de la barra.
     await expect.poll(() => page.evaluate(() => Number.parseFloat(getComputedStyle(document.querySelector('.app')!).paddingBottom) - document.querySelector<HTMLElement>('.nav')!.offsetHeight)).toBeGreaterThan(12)
   }

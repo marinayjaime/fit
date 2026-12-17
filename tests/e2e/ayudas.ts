@@ -157,3 +157,11 @@ export async function cenaDelLunes(page: Page, texto: string, nombre: RegExp, pa
   await page.getByRole('dialog').getByRole('button', { name: nombre }).click()
   await expect(page.getByText('Receta cambiada.')).toBeVisible()
 }
+/** Un móvil con una letra de sistema más ancha que la de este ordenador. */
+export async function letraAncha(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    if (document.getElementById('letra-ancha')) return
+    const x = Object.assign(document.createElement('style'), { id: 'letra-ancha', textContent: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important }' })
+    document.head.append(x)
+  })
+}

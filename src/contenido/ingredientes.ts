@@ -102,7 +102,6 @@ export const INGREDIENTES: Ingrediente[] = [
   ing('nueces', 'nueces peladas sin sal', DES, 'fruto-seco', 'g', { contiene: ['frutos-cascara'], porVerificar: ['cacahuete', 'sesamo'], envase: 'bolsa de 150-200 g' }),
   ing('almendras', 'almendras sin sal', DES, 'fruto-seco', 'g', { contiene: ['frutos-cascara'], porVerificar: ['cacahuete', 'sesamo'], envase: 'bolsa de 150-200 g' }),
   ing('crema-cacahuete', 'crema de cacahuete 100 %', DES, 'fruto-seco', 'g', { contiene: ['cacahuete'], porVerificar: ['frutos-cascara', 'sesamo', 'soja'], envase: 'bote de 350-500 g' }),
-  ing('pipas-calabaza', 'pipas de calabaza peladas sin sal', DES, 'grasa', 'g', { porVerificar: ['frutos-cascara', 'cacahuete', 'sesamo'], envase: 'bolsa de 100-200 g' }),
   // Conservas y despensa
   ing('tomate-triturado', 'tomate triturado en conserva', DES, 'hortaliza', 'g', { porVerificar: ['sulfitos'], envase: 'lata de 400 g' }),
   ing('atun-lata', 'atún en conserva al natural', DES, 'pescado', 'g', { contiene: ['pescado'], porVerificar: ['soja'], notaPeso: escurrido, envase: 'lata de 50-60 g escurridos' }),
@@ -124,9 +123,9 @@ export const INGREDIENTES: Ingrediente[] = [
   ing('bebida-avena', 'bebida de avena sin azúcar', DES, 'condimento', 'ml', { contiene: ['gluten'], porVerificar: ['soja', 'frutos-cascara'], envase: 'brik de 1 l' }),
   ing('bebida-avena-sin-gluten', 'bebida de avena sin azúcar etiquetada «sin gluten»', DES, 'condimento', 'ml', { porVerificar: ['gluten', 'soja', 'frutos-cascara'], envase: 'brik de 1 l' }),
   ing('bebida-soja', 'bebida de soja sin azúcar', DES, 'condimento', 'ml', { contiene: ['soja'], porVerificar: ['gluten', 'frutos-cascara'], envase: 'brik de 1 l' }),
-  ing('yogur-natural', 'yogur natural', FRI, 'lacteo', 'g', { contiene: ['lacteos'], envase: 'unidades de 125 g' }),
+  ing('kefir', 'kéfir', FRI, 'lacteo', 'g', { contiene: ['lacteos'] }),
   ing('yogur-soja', 'yogur de soja natural', FRI, 'condimento', 'g', { contiene: ['soja'], porVerificar: ['frutos-cascara'], envase: 'unidades de 125 g' }),
-  ing('queso-fresco', 'queso fresco', FRI, 'lacteo', 'g', { contiene: ['lacteos'], envase: 'tarrinas de 60-250 g' }),
+  ing('queso-light', 'queso light en lonchas', FRI, 'lacteo', 'g', { contiene: ['lacteos'], envase: 'paquete de 12 lonchas de 25 g' }),
   ing('queso-feta', 'queso tipo feta', FRI, 'lacteo', 'g', { contiene: ['lacteos'], envase: 'bloque de 150-200 g' }),
   ing('huevos', 'huevos medianos', FRI, 'huevo', 'ud', { contiene: ['huevo'], envase: 'media docena o docena' }),
   // Carnicería y pescado

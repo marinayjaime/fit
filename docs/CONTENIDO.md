@@ -35,7 +35,7 @@ receta({
 - Las cantidades son para **2 raciones**.
 - `coste` es relativo: 1 bajo, 2 medio, 3 alto. No pongas precios.
 - `diasConserva: 0` significa que no se prepara en lote.
-- El factor de `s(de, a, factor)` convierte la cantidad a la unidad del ingrediente nuevo. Un huevo por 60 g de queso es `s('huevos', 'queso-fresco', 60)`.
+- El factor de `s(de, a, factor)` convierte la cantidad a la unidad del ingrediente nuevo. Un huevo por 50 g de queso es `s('huevos', 'queso-light', 50)`.
 - Si un producto existe en versión «sin gluten» (pan, pasta, avena), son dos ingredientes. El normal lleva `contiene: ['gluten']` y el otro `porVerificar: ['gluten']`, enlazados con una sustitución.
 - Las etiquetas (vegetariana, pescado, rápida…) se calculan solas a partir de los ingredientes.
 

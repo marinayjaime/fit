@@ -102,11 +102,11 @@ describe('F3 · los pasos acompañan a la sustitución', () => {
   const sinAcentos = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   /** La palabra con la que los pasos nombran cada ingrediente que se puede sustituir. */
   const PALABRA: Record<string, RegExp> = {
-    leche: /\bleche\b/, 'bebida-soja': /\bsoja\b/, nueces: /\bnueces\b/, almendras: /\balmendras\b/, huevos: /\bhuevos?\b/, 'queso-fresco': /\bqueso\b/, 'queso-feta': /\bqueso\b/, 'crema-cacahuete': /\bcacahuete\b/,
+    leche: /\bleche\b/, kefir: /\bkefir\b/, 'yogur-soja': /\byogur\b/, 'bebida-soja': /\bsoja\b/, nueces: /\bnueces\b/, almendras: /\balmendras\b/, huevos: /\bhuevos?\b/, 'queso-light': /\bqueso\b/, 'queso-feta': /\bqueso\b/, 'crema-cacahuete': /\bcacahuete\b/,
     'merluza-congelada': /\bmerluza\b/, 'bacalao-congelado': /\bbacalao\b/, salmon: /\bsalmon\b/, 'gambas-congeladas': /\bgambas\b/, 'atun-lata': /\batun\b/, 'sardinas-lata': /\bsardinas\b/,
     'lomo-cerdo': /\blomo\b/, 'contramuslo-pollo': /\bpollo\b/, 'pechuga-pollo': /\bpollo\b/, 'pavo-picado': /\bcarne\b/, 'arroz-integral': /\barroz\b/, 'cuscus-integral': /\bcuscus\b/, 'vinagre-vino': /\bvinagre\b/, 'salsa-soja': /\bsoja\b/,
     // El ingrediente nuevo se llama y se usa igual: el paso sigue valiendo.
-    avena: /$^/, 'pan-integral': /$^/, 'pasta-integral': /$^/, 'yogur-natural': /$^/, 'yogur-soja': /$^/,
+    avena: /$^/, 'pan-integral': /$^/, 'pasta-integral': /$^/,
   }
   const casos = Object.values(R).flatMap((r) => r.sustituciones.map((s) => ({ r, s })))
   it('ninguna receta sigue nombrando el ingrediente que se ha quitado', () => {

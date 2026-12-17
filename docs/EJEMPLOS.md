@@ -79,9 +79,9 @@ Criterios aplicados a Jaime: Recetas de hasta 20 min de trabajo activo. Primero 
 | --- | --- | --- | --- |
 | lunes, 21 de diciembre | Jaime: Gachas de avena con manzana y nueces | Marina: Guiso de pollo con patata y zanahoria<br>Jaime: Guiso de pollo con patata y zanahoria | Marina: Ensalada de arroz integral con atún y manzana<br>Jaime: Ensalada de arroz integral con atún y manzana |
 | martes, 22 de diciembre | Jaime: Tostada con tomate y aceite, y naranja | Marina: fuera<br>Jaime: Pasta integral con atún, tomate y calabacín | Marina: Crema de calabacín con huevo cocido · Por verificar<br>Jaime: Crema de calabacín con huevo cocido |
-| miércoles, 23 de diciembre | Jaime: Yogur natural con kiwi, avena y nueces | Marina: Guiso de pollo con patata y zanahoria (cocinado el 21 dic)<br>Jaime: Guiso de pollo con patata y zanahoria (cocinado el 21 dic) | Marina: Crema de calabaza con queso fresco y pipas · Por verificar<br>Jaime: Crema de calabaza con queso fresco y pipas |
-| jueves, 24 de diciembre | Jaime: Tostada de queso fresco con pera y canela | Marina: Pisto de verduras con arroz integral<br>Jaime: Pisto de verduras con arroz integral | Marina: Crema de calabacín con huevo cocido (cocinado el 22 dic) · Por verificar<br>Jaime: Crema de calabacín con huevo cocido (cocinado el 22 dic) |
-| viernes, 25 de diciembre | Jaime: Tortitas de avena y plátano con frutos rojos | Marina: Arroz con pollo y verduras<br>Jaime: Arroz con pollo y verduras | Marina: Crema de calabaza con queso fresco y pipas (cocinado el 23 dic) · Por verificar<br>Jaime: fuera |
+| miércoles, 23 de diciembre | Jaime: Kéfir con kiwi, avena y nueces | Marina: Guiso de pollo con patata y zanahoria (cocinado el 21 dic)<br>Jaime: Guiso de pollo con patata y zanahoria (cocinado el 21 dic) | Marina: Crema de calabaza con queso · Por verificar<br>Jaime: Crema de calabaza con queso |
+| jueves, 24 de diciembre | Jaime: Tostada de queso con pera y canela | Marina: Pisto de verduras con arroz integral<br>Jaime: Pisto de verduras con arroz integral | Marina: Crema de calabacín con huevo cocido (cocinado el 22 dic) · Por verificar<br>Jaime: Crema de calabacín con huevo cocido (cocinado el 22 dic) |
+| viernes, 25 de diciembre | Jaime: Tortitas de avena y plátano con frutos rojos | Marina: Arroz con pollo y verduras<br>Jaime: Arroz con pollo y verduras | Marina: Crema de calabaza con queso (cocinado el 23 dic) · Por verificar<br>Jaime: fuera |
 | sábado, 26 de diciembre | Jaime: Tostada de crema de cacahuete y plátano | Marina: Pisto de verduras con arroz integral (cocinado el 24 dic)<br>Jaime: Pisto de verduras con arroz integral (cocinado el 24 dic) | Marina: Tostada de sardinas con tomate y ensalada · Por verificar<br>Jaime: Tostada de sardinas con tomate y ensalada |
 | domingo, 27 de diciembre | Jaime: Tostada de huevo y espinacas, y mandarinas | Marina: Ensalada de patata, pepino y atún<br>Jaime: Ensalada de patata, pepino y atún | Marina: Revuelto de champiñones con tostada y tomate · Por verificar<br>Jaime: Revuelto de champiñones con tostada y tomate |
 
@@ -130,7 +130,6 @@ Una sola lista para 33 raciones cocinadas. Las sobras no se compran dos veces y 
 - pan integral: 720 g
 - pasta integral: 75 g
 - pimentón dulce: 6 g
-- pipas de calabaza peladas sin sal: 45 g
 - sardinas en aceite de oliva en conserva: 200 g
 - tomate triturado en conserva: 1,03 kg
 - vinagre de vino: 10 ml
@@ -138,9 +137,9 @@ Una sola lista para 33 raciones cocinadas. Las sobras no se compran dos veces y 
 **Frigorífico**
 
 - huevos medianos: 10 ud
+- kéfir: 125 g
 - leche: 250 ml
-- queso fresco: 295 g
-- yogur natural: 125 g
+- queso light en lonchas: 200 g
 
 **Carnicería y pescado**
 

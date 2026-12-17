@@ -1,7 +1,7 @@
 import type { Receta } from '../dominio/tipos.ts'
 import { AVENA_SG, l, PAN_SG, receta, s } from './crear-receta.ts'
 
-const NUECES_PIPAS = s('nueces', 'pipas-calabaza', 0.75)
+const NUECES_PASAS = s('nueces', 'pasas', 0.75)
 
 export const DESAYUNOS: Receta[] = [
   receta({
@@ -13,7 +13,7 @@ export const DESAYUNOS: Receta[] = [
       'Cuece a fuego medio-bajo de 5 a 7 minutos, removiendo, hasta que espese.',
       'Reparte en dos cuencos y termina con el resto de la manzana y las nueces.',
     ],
-    sustituciones: [AVENA_SG, s('leche', 'bebida-avena', 1), s('leche', 'bebida-avena-sin-gluten', 1), s('leche', 'bebida-soja', 1), NUECES_PIPAS],
+    sustituciones: [AVENA_SG, s('leche', 'bebida-avena', 1), s('leche', 'bebida-avena-sin-gluten', 1), s('leche', 'bebida-soja', 1), NUECES_PASAS],
     aprovechamiento: 'Si sobra, guárdala en la nevera y recaliéntala al día siguiente con un chorrito de leche.',
   }),
   receta({
@@ -29,11 +29,11 @@ export const DESAYUNOS: Receta[] = [
     sustituciones: [PAN_SG],
   }),
   receta({
-    id: 'yogur-kiwi-avena', nombre: 'Yogur natural con kiwi, avena y nueces', tipos: ['desayuno'],
+    id: 'yogur-kiwi-avena', nombre: 'Kéfir con kiwi, avena y nueces', tipos: ['desayuno'],
     minutosActivos: 5, minutosTotales: 5, coste: 1, diasConserva: 0,
-    ingredientes: [l('yogur-natural', 250), l('kiwi', 300, 'en dados'), l('avena', 80), l('nueces', 40)],
-    pasos: ['Pela y corta el kiwi.', 'Reparte el yogur en dos cuencos y añade la avena.', 'Termina con el kiwi y las nueces troceadas.'],
-    sustituciones: [AVENA_SG, s('yogur-natural', 'yogur-soja', 1), NUECES_PIPAS],
+    ingredientes: [l('kefir', 250), l('kiwi', 300, 'en dados'), l('avena', 80), l('nueces', 40)],
+    pasos: ['Pela y corta el kiwi.', 'Reparte el kéfir en dos cuencos y añade la avena.', 'Termina con el kiwi y las nueces troceadas.'],
+    sustituciones: [AVENA_SG, s('kefir', 'yogur-soja', 1), NUECES_PASAS],
   }),
   receta({
     id: 'tostada-huevo-espinacas', nombre: 'Tostada de huevo y espinacas, y mandarinas', tipos: ['desayuno'],
@@ -45,24 +45,24 @@ export const DESAYUNOS: Receta[] = [
       'Monta las tostadas con las espinacas y el huevo.',
       'Sirve las mandarinas al lado.',
     ],
-    sustituciones: [PAN_SG, s('huevos', 'queso-fresco', 60)],
+    sustituciones: [PAN_SG, s('huevos', 'queso-light', 50)],
   }),
   receta({
-    id: 'tostada-queso-pera', nombre: 'Tostada de queso fresco con pera y canela', tipos: ['desayuno'],
+    id: 'tostada-queso-pera', nombre: 'Tostada de queso con pera y canela', tipos: ['desayuno'],
     minutosActivos: 5, minutosTotales: 5, coste: 1, diasConserva: 0,
-    ingredientes: [l('pan-integral', 120), l('queso-fresco', 170), l('pera', 320, 'en láminas'), l('canela', 1)],
-    pasos: ['Tuesta el pan.', 'Reparte el queso fresco en lonchas o chafado.', 'Coloca encima parte de la pera con la canela y sirve el resto al lado.'],
-    sustituciones: [PAN_SG, s('queso-fresco', 'crema-cacahuete', 0.24)],
+    ingredientes: [l('pan-integral', 120), l('queso-light', 100), l('pera', 320, 'en láminas'), l('canela', 1)],
+    pasos: ['Tuesta el pan.', 'Pon las lonchas de queso.', 'Coloca encima parte de la pera con la canela y sirve el resto al lado.'],
+    sustituciones: [PAN_SG, s('queso-light', 'crema-cacahuete', 0.4)],
   }),
   receta({
     id: 'avena-reposada-frutos-rojos', nombre: 'Avena reposada con frutos rojos', tipos: ['desayuno'],
     minutosActivos: 5, minutosTotales: 365, coste: 2, diasConserva: 2,
-    ingredientes: [l('avena', 100), l('bebida-soja', 300), l('frutos-rojos', 240), l('pipas-calabaza', 20)],
+    ingredientes: [l('avena', 100), l('bebida-soja', 300), l('frutos-rojos', 240), l('pasas', 20)],
     pasos: [
       'La noche anterior, hierve los frutos rojos congelados 1 minuto y deja que se templen.',
       'Mezcla la avena con la bebida de soja en dos tarros y reparte la fruta encima.',
       'Tapa y deja reposar en la nevera al menos 6 horas.',
-      'Remueve y añade las pipas al servir.',
+      'Remueve y añade las pasas al servir.',
     ],
     sustituciones: [AVENA_SG, s('bebida-soja', 'bebida-avena', 1), s('bebida-soja', 'bebida-avena-sin-gluten', 1), s('bebida-soja', 'leche', 1)],
     aprovechamiento: 'Aguanta 2 días en la nevera en tarros cerrados: puedes dejar dos desayunos hechos.',
@@ -91,20 +91,20 @@ export const DESAYUNOS: Receta[] = [
     minutosActivos: 5, minutosTotales: 5, coste: 1, diasConserva: 0,
     ingredientes: [l('pan-integral', 120), l('crema-cacahuete', 40), l('platano', 260, 'en rodajas'), l('canela', 1)],
     pasos: ['Tuesta el pan.', 'Unta la crema de cacahuete.', 'Reparte el plátano por encima y espolvorea la canela.'],
-    sustituciones: [PAN_SG, s('crema-cacahuete', 'queso-fresco', 3)],
+    sustituciones: [PAN_SG, s('crema-cacahuete', 'queso-light', 2.5)],
   }),
   receta({
     id: 'cuenco-fruta-almendras', nombre: 'Cuenco de fruta, yogur de soja y almendras', tipos: ['desayuno'],
     minutosActivos: 8, minutosTotales: 8, coste: 2, diasConserva: 0,
     ingredientes: [l('yogur-soja', 250), l('manzana', 200), l('naranja', 250), l('kiwi', 150), l('almendras', 40)],
     pasos: ['Lava, pela y trocea la fruta.', 'Reparte el yogur en dos cuencos y añade la fruta.', 'Trocea las almendras y ponlas por encima.'],
-    sustituciones: [s('yogur-soja', 'yogur-natural', 1), s('almendras', 'pipas-calabaza', 0.75)],
+    sustituciones: [s('yogur-soja', 'kefir', 1), s('almendras', 'pasas', 0.75)],
   }),
   receta({
-    id: 'tostada-queso-pepino', nombre: 'Tostada de queso fresco y pepino, y mandarinas', tipos: ['desayuno'],
+    id: 'tostada-queso-pepino', nombre: 'Tostada de queso y pepino, y mandarinas', tipos: ['desayuno'],
     minutosActivos: 6, minutosTotales: 6, coste: 1, diasConserva: 0,
-    ingredientes: [l('pan-integral', 120), l('queso-fresco', 120), l('pepino', 150, 'en láminas'), l('mandarina', 300)],
-    pasos: ['Tuesta el pan.', 'Pon el queso fresco en lonchas y cubre con láminas de pepino.', 'Sirve las mandarinas al lado.'],
-    sustituciones: [PAN_SG, s('queso-fresco', 'aguacate', 0.0084, 'Medio aguacate por ración, en láminas.')],
+    ingredientes: [l('pan-integral', 120), l('queso-light', 100), l('pepino', 150, 'en láminas'), l('mandarina', 300)],
+    pasos: ['Tuesta el pan.', 'Pon las lonchas de queso y cubre con láminas de pepino.', 'Sirve las mandarinas al lado.'],
+    sustituciones: [PAN_SG, s('queso-light', 'aguacate', 0.01, 'Medio aguacate por ración, en láminas.')],
   }),
 ]

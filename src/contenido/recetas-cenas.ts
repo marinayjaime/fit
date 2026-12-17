@@ -15,7 +15,7 @@ export const CENAS: Receta[] = [
       'Sirve la crema con el huevo troceado y el pan.',
       ENFRIAR,
     ],
-    sustituciones: [PAN_SG, s('huevos', 'queso-fresco', 60)],
+    sustituciones: [PAN_SG, s('huevos', 'queso-light', 50)],
     aprovechamiento: 'La crema aguanta 2 días en la nevera. Cuece el huevo el mismo día.',
   }),
   receta({
@@ -47,7 +47,7 @@ export const CENAS: Receta[] = [
     minutosActivos: 8, minutosTotales: 8, coste: 1, diasConserva: 0,
     ingredientes: [l('sardinas-lata', 200, 'escurridas'), l('tomate', 250), l('hojas-ensalada', 100), l('pan-integral', 100), l('limon', 0.5), l('aceite-oliva', 10)],
     pasos: ['Tuesta el pan y corta el tomate en rodajas.', 'Coloca el tomate y las sardinas sobre el pan con unas gotas de limón.', 'Aliña las hojas con el aceite y sirve la ensalada al lado.'],
-    sustituciones: [PAN_SG, s('sardinas-lata', 'queso-fresco', 0.85)],
+    sustituciones: [PAN_SG, s('sardinas-lata', 'queso-light', 0.5)],
   }),
   receta({
     id: 'ensalada-pollo-aguacate', nombre: 'Ensalada de pollo a la plancha y aguacate', tipos: ['cena', 'comida'],
@@ -109,12 +109,12 @@ export const CENAS: Receta[] = [
     aprovechamiento: 'La crema se puede dejar hecha el día anterior. Saltea las gambas al momento.',
   }, true),
   receta({
-    id: 'crema-calabaza-queso', nombre: 'Crema de calabaza con queso fresco y pipas', tipos: ['cena', 'comida'],
+    id: 'crema-calabaza-queso', nombre: 'Crema de calabaza con queso', tipos: ['cena', 'comida'],
     minutosActivos: 10, minutosTotales: 30, coste: 1, diasConserva: 3,
-    ingredientes: [l('calabaza', 450), l('zanahoria', 120), l('cebolla', 80), l('queso-fresco', 140, 'en dados'), l('pipas-calabaza', 30), l('pan-integral', 80), l('aceite-oliva', 15)],
-    pasos: ['Rehoga la cebolla con el aceite 4 minutos. Añade la calabaza y la zanahoria en trozos.', 'Cubre con 500 ml de agua, cuece 20 minutos y tritura.', 'Sirve la crema con el queso, las pipas y el pan.', ENFRIAR],
-    sustituciones: [PAN_SG, s('queso-fresco', 'huevos', 0.0143, 'Un huevo cocido por ración.')],
-    aprovechamiento: 'La crema aguanta 3 días en la nevera. Añade el queso y las pipas al servir.',
+    ingredientes: [l('calabaza', 450), l('zanahoria', 120), l('cebolla', 80), l('queso-light', 100, 'en tiras'), l('pan-integral', 80), l('aceite-oliva', 15)],
+    pasos: ['Rehoga la cebolla con el aceite 4 minutos. Añade la calabaza y la zanahoria en trozos.', 'Cubre con 500 ml de agua, cuece 20 minutos y tritura.', 'Sirve la crema con el queso y el pan.', ENFRIAR],
+    sustituciones: [PAN_SG, s('queso-light', 'huevos', 0.02, 'Un huevo cocido por ración.')],
+    aprovechamiento: 'La crema aguanta 3 días en la nevera. Añade el queso al servir.',
   }),
   receta({
     id: 'sopa-verduras-arroz', nombre: 'Sopa de verduras con arroz y huevo', tipos: ['cena'],
@@ -146,10 +146,10 @@ export const CENAS: Receta[] = [
     sustituciones: [s('salsa-soja', 'limon', 0.025, 'Medio limón y un poco de sal.')],
   }),
   receta({
-    id: 'coliflor-asada-yogur', nombre: 'Coliflor asada con salsa de yogur y nueces', tipos: ['cena'],
+    id: 'coliflor-asada-yogur', nombre: 'Coliflor asada con salsa de kéfir y nueces', tipos: ['cena'],
     minutosActivos: 10, minutosTotales: 35, coste: 1, diasConserva: 1,
-    ingredientes: [l('coliflor', 500, 'en ramitos'), l('yogur-natural', 250), l('nueces', 40), l('hojas-ensalada', 80), l('pan-integral', 80), l('limon', 0.5), l('comino', 2), l('aceite-oliva', 15)],
-    pasos: ['Calienta el horno a 210 °C. Mezcla la coliflor con el aceite y el comino.', 'Ásala unos 25 minutos, hasta que esté dorada y tierna.', 'Mezcla el yogur con unas gotas de limón, extiéndelo en los platos y pon la coliflor encima.', 'Termina con las nueces y sirve con las hojas y el pan.'],
-    sustituciones: [PAN_SG, s('yogur-natural', 'yogur-soja', 1), s('nueces', 'pipas-calabaza', 0.75)],
+    ingredientes: [l('coliflor', 500, 'en ramitos'), l('kefir', 250), l('nueces', 40), l('hojas-ensalada', 80), l('pan-integral', 80), l('limon', 0.5), l('comino', 2), l('aceite-oliva', 15)],
+    pasos: ['Calienta el horno a 210 °C. Mezcla la coliflor con el aceite y el comino.', 'Ásala unos 25 minutos, hasta que esté dorada y tierna.', 'Mezcla el kéfir con unas gotas de limón, extiéndelo en los platos y pon la coliflor encima.', 'Termina con las nueces y sirve con las hojas y el pan.'],
+    sustituciones: [PAN_SG, s('kefir', 'yogur-soja', 1), s('nueces', 'pasas', 0.75)],
   }),
 ]

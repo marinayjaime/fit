@@ -1,37 +1,37 @@
 /**
  * Qué cambia en la preparación con cada sustitución: [lo que dice la receta, lo que hay que hacer].
- * Vacío quita ese paso. Lo que no aparece aquí se prepara igual y se llama igual (pan, avena, pasta o yogur).
+ * Vacío quita ese paso. Lo que no aparece aquí se prepara igual y se llama igual (pan, avena o pasta).
  * Hay pruebas: cada texto existe una sola vez y ningún paso nombra lo que se ha quitado.
  */
 export type Retoque = readonly [busca: string, pone: string]
 
-const PIPAS: Retoque[] = [['las nueces', 'las pipas de calabaza']]
+const PASAS: Retoque[] = [['las nueces', 'las pasas']]
 const bebida = (nombre: string): Retoque[] => [['la leche', nombre]]
 const reposada = (nombre: string): Retoque[] => [['la bebida de soja', nombre]]
 
 export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
   'gachas-manzana-nueces': {
     'leche>bebida-avena': bebida('la bebida de avena'), 'leche>bebida-avena-sin-gluten': bebida('la bebida de avena'), 'leche>bebida-soja': bebida('la bebida de soja'),
-    'nueces>pipas-calabaza': PIPAS,
+    'nueces>pasas': PASAS,
   },
-  'yogur-kiwi-avena': { 'nueces>pipas-calabaza': [['las nueces troceadas', 'las pipas de calabaza']] },
+  'yogur-kiwi-avena': { 'kefir>yogur-soja': [['el kéfir', 'el yogur de soja']], 'nueces>pasas': [['las nueces troceadas', 'las pasas']] },
   'tostada-huevo-espinacas': {
-    'huevos>queso-fresco': [
+    'huevos>queso-light': [
       ['Saltea las espinacas con la mitad del aceite 2 minutos y resérvalas.', 'Saltea las espinacas con el aceite 2 minutos.'],
       ['Cuaja los huevos en la misma sartén con el resto del aceite, hasta que la clara y la yema estén hechas.', ''],
-      ['y el huevo', 'y el queso fresco en lonchas'],
+      ['y el huevo', 'y las lonchas de queso'],
     ],
   },
-  'tostada-queso-pera': { 'queso-fresco>crema-cacahuete': [['Reparte el queso fresco en lonchas o chafado.', 'Unta la crema de cacahuete.']] },
+  'tostada-queso-pera': { 'queso-light>crema-cacahuete': [['Pon las lonchas de queso.', 'Unta la crema de cacahuete.']] },
   'avena-reposada-frutos-rojos': {
     'bebida-soja>bebida-avena': reposada('la bebida de avena'), 'bebida-soja>bebida-avena-sin-gluten': reposada('la bebida de avena'), 'bebida-soja>leche': reposada('la leche'),
   },
   'tortitas-avena-platano': {
     'leche>bebida-avena': bebida('la bebida de avena'), 'leche>bebida-avena-sin-gluten': bebida('la bebida de avena'), 'leche>bebida-soja': bebida('la bebida de soja'),
   },
-  'tostada-cacahuete-platano': { 'crema-cacahuete>queso-fresco': [['Unta la crema de cacahuete.', 'Reparte el queso fresco en lonchas o chafado.']] },
-  'cuenco-fruta-almendras': { 'almendras>pipas-calabaza': [['Trocea las almendras y ponlas por encima.', 'Reparte las pipas de calabaza por encima.']] },
-  'tostada-queso-pepino': { 'queso-fresco>aguacate': [['el queso fresco en lonchas', 'el aguacate en láminas']] },
+  'tostada-cacahuete-platano': { 'crema-cacahuete>queso-light': [['Unta la crema de cacahuete.', 'Pon las lonchas de queso.']] },
+  'cuenco-fruta-almendras': { 'yogur-soja>kefir': [['el yogur', 'el kéfir']], 'almendras>pasas': [['Trocea las almendras y ponlas por encima.', 'Reparte las pasas por encima.']] },
+  'tostada-queso-pepino': { 'queso-light>aguacate': [['las lonchas de queso', 'el aguacate en láminas']] },
   'merluza-horno-patata': {
     'merluza-congelada>bacalao-congelado': [['Descongela la merluza', 'Descongela el bacalao'], ['la merluza con el ajo', 'el bacalao con el ajo']],
     'merluza-congelada>pechuga-pollo': [
@@ -70,7 +70,7 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
       ['Hornea la patata en gajos y el pollo con la mitad del aceite unos 35 minutos.', 'Hornea la patata en gajos con la mitad del aceite unos 35 minutos y añade el salmón en los últimos 12.'],
       ['Comprueba que el pollo no tenga partes rosadas junto al centro; si', 'Comprueba que el salmón esté opaco en el centro; si'],
     ],
-    'nueces>pipas-calabaza': PIPAS,
+    'nueces>pasas': PASAS,
   },
   'guiso-pollo-patata': {
     'contramuslo-pollo>lomo-cerdo': [
@@ -85,15 +85,15 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
   },
   'cuscus-verduras-almendras': {
     'cuscus-integral>quinoa': [['Hidrata el cuscús con la misma cantidad de agua hirviendo, tapado, 5 minutos. Suéltalo con un tenedor.', 'Enjuaga la quinoa y cuécela 15 minutos en el doble de agua. Suéltala con un tenedor.']],
-    'almendras>pipas-calabaza': [['las almendras troceadas', 'las pipas de calabaza']],
+    'almendras>aceitunas': [['las almendras troceadas', 'las aceitunas']],
   },
   'ensalada-arroz-atun': {
     'vinagre-vino>limon': [['el vinagre', 'el zumo de limón']],
     'atun-lata>huevos': [['enfríalo con agua fría.', 'enfríalo con agua fría. En otro cazo, cuece los huevos 10 minutos y enfríalos en agua.'], ['el atún', 'el huevo troceado']],
   },
-  'ensalada-quinoa-aguacate': { 'nueces>pipas-calabaza': PIPAS },
-  'arroz-setas-almendras': { 'almendras>pipas-calabaza': [['las almendras', 'las pipas de calabaza']] },
-  'crema-calabacin-huevo': { 'huevos>queso-fresco': [['Mientras, cuece los huevos 10 minutos y enfríalos en agua.', ''], ['el huevo troceado', 'el queso fresco en dados']] },
+  'ensalada-quinoa-aguacate': { 'nueces>pasas': PASAS },
+  'arroz-setas-almendras': { 'almendras>pasas': [['Dora las almendras y los ajos', 'Dora los ajos'], ['removiendo de vez en cuando.', 'removiendo de vez en cuando. Añade las pasas al final.']] },
+  'crema-calabacin-huevo': { 'huevos>queso-light': [['Mientras, cuece los huevos 10 minutos y enfríalos en agua.', ''], ['el huevo troceado', 'el queso en tiras']] },
   'merluza-brocoli-patata': {
     'merluza-congelada>bacalao-congelado': [['Descongela la merluza en la nevera desde la noche anterior y sécala.', 'Descongela el bacalao en la nevera desde la noche anterior y sécalo.'], ['Haz la merluza a la plancha unos 3 minutos por lado, hasta que esté opaca', 'Haz el bacalao a la plancha unos 3 minutos por lado, hasta que esté opaco']],
     'merluza-congelada>pechuga-pollo': [
@@ -101,7 +101,7 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
       ['Haz la merluza a la plancha unos 3 minutos por lado, hasta que esté opaca y se separe en lascas.', 'Haz el pollo a la plancha de 3 a 4 minutos por lado, hasta que no quede rosado por dentro.'],
     ],
   },
-  'tostada-sardinas-ensalada': { 'sardinas-lata>queso-fresco': [['las sardinas', 'el queso fresco en lonchas']] },
+  'tostada-sardinas-ensalada': { 'sardinas-lata>queso-light': [['las sardinas', 'las lonchas de queso']] },
   'ensalada-pollo-aguacate': {
     'pechuga-pollo>atun-lata': [['Haz el pollo a la plancha de 3 a 4 minutos por lado, hasta que no quede rosado por dentro.', ''], ['Trocea el pollo con una tabla limpia, mézclalo', 'Escurre el atún, mézclalo']],
   },
@@ -127,7 +127,7 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
     'gambas-congeladas>merluza-congelada': [['Saltea las gambas con el ajo de 3 a 4 minutos, hasta que estén opacas.', 'Saltea la merluza, descongelada y en dados, con el ajo de 4 a 5 minutos, hasta que esté opaca y se separe en lascas.'], ['las gambas encima', 'la merluza encima']],
     'gambas-congeladas>pechuga-pollo': [['Saltea las gambas con el ajo de 3 a 4 minutos, hasta que estén opacas.', 'Saltea el pollo en tiras finas con el ajo de 6 a 8 minutos, hasta que no quede rosado por dentro.'], ['las gambas encima', 'el pollo encima']],
   },
-  'crema-calabaza-queso': { 'queso-fresco>huevos': [['cuece 20 minutos y tritura.', 'cuece 20 minutos y tritura. Mientras, cuece los huevos 10 minutos en otro cazo.'], ['el queso,', 'el huevo troceado,']] },
+  'crema-calabaza-queso': { 'queso-light>huevos': [['cuece 20 minutos y tritura.', 'cuece 20 minutos y tritura. Mientras, cuece los huevos 10 minutos en otro cazo.'], ['el queso y', 'el huevo troceado y']] },
   'sopa-verduras-arroz': {
     'huevos>pechuga-pollo': [
       ['Agrega el caldo, la zanahoria, el calabacín y el arroz y cuece 18 minutos.', 'Agrega el caldo, el pollo en tiras finas, la zanahoria, el calabacín y el arroz y cuece 18 minutos.'],
@@ -141,5 +141,5 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
     'pechuga-pollo>gambas-congeladas': [['Dora el pollo con el aceite y el comino de 6 a 8 minutos, hasta que no quede rosado por dentro.', 'Saltea las gambas, descongeladas y secas, con el aceite y el comino de 3 a 4 minutos, hasta que estén opacas.'], ['con el pollo', 'con las gambas']],
   },
   'salteado-pollo-champinones': { 'salsa-soja>limon': [['la salsa de soja', 'el zumo de limón con un poco de sal']] },
-  'coliflor-asada-yogur': { 'nueces>pipas-calabaza': PIPAS },
+  'coliflor-asada-yogur': { 'kefir>yogur-soja': [['el kéfir', 'el yogur de soja']], 'nueces>pasas': PASAS },
 }

@@ -143,7 +143,7 @@ export const COMIDAS: Receta[] = [
       'Añade la manzana en dados a la lombarda y cocina 8 minutos más.',
       'Termina con las nueces y sirve junto.',
     ],
-    sustituciones: [s('contramuslo-pollo', 'salmon', 1.1, 'Añádelo en los últimos 12 minutos de horno.'), s('nueces', 'pipas-calabaza', 0.75)],
+    sustituciones: [s('contramuslo-pollo', 'salmon', 1.1, 'Añádelo en los últimos 12 minutos de horno.'), s('nueces', 'pasas', 0.75)],
     aprovechamiento: `Si cambian los planes, aguanta 2 días en la nevera. ${RECALENTAR}`,
   }, true),
   receta({
@@ -210,7 +210,7 @@ export const COMIDAS: Receta[] = [
       'Hidrata el cuscús con la misma cantidad de agua hirviendo, tapado, 5 minutos. Suéltalo con un tenedor.',
       'Mezcla todo y termina con las almendras troceadas.',
     ],
-    sustituciones: [s('cuscus-integral', 'quinoa', 1, 'Cuece la quinoa enjuagada 15 minutos.'), s('almendras', 'pipas-calabaza', 0.75)],
+    sustituciones: [s('cuscus-integral', 'quinoa', 1, 'Cuece la quinoa enjuagada 15 minutos.'), s('almendras', 'aceitunas', 1)],
     aprovechamiento: 'Aguanta 2 días en la nevera y también se puede comer frío.',
   }),
   receta({
@@ -225,7 +225,7 @@ export const COMIDAS: Receta[] = [
     minutosActivos: 10, minutosTotales: 20, coste: 2, diasConserva: 0,
     ingredientes: [l('quinoa', 130), l('tomate-cherry', 200), l('pepino', 150), l('hojas-ensalada', 80), l('aguacate', 1), l('nueces', 40), l('limon', 1), l('aceite-oliva', 15)],
     pasos: ['Enjuaga la quinoa, cuécela 15 minutos en el doble de agua y déjala templar.', 'Corta los tomates y el pepino. Corta el aguacate al final.', 'Mezcla todo, aliña con el aceite y el limón y añade las nueces.'],
-    sustituciones: [s('nueces', 'pipas-calabaza', 0.75)],
+    sustituciones: [s('nueces', 'pasas', 0.75)],
   }),
   receta({
     id: 'arroz-setas-almendras', nombre: 'Arroz meloso de champiñones y almendras', tipos: ['comida', 'cena'],
@@ -238,7 +238,7 @@ export const COMIDAS: Receta[] = [
       'Incorpora el majado y 500 ml de agua caliente y cuece unos 18 minutos, removiendo de vez en cuando.',
       ENFRIAR,
     ],
-    sustituciones: [s('almendras', 'pipas-calabaza', 0.75)],
+    sustituciones: [s('almendras', 'pasas', 0.75)],
     aprovechamiento: `Enfría el arroz cuanto antes y consúmelo en 2 días. ${RECALENTAR}`,
   }, true),
 ]

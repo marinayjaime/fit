@@ -5,10 +5,10 @@ import { claveBorrador } from '../datos/cola.ts'
 import { ES_DEMO, guardarLocal } from '../datos/entorno.ts'
 import { useAcceso, useFit } from '../datos/sesion.tsx'
 import { EXPERIENCIAS, OBJETIVOS, separarPeso } from '../dominio/cuestionario.ts'
-import { formatear, listaDias } from '../dominio/fechas.ts'
+import { listaDias } from '../dominio/fechas.ts'
 import { Boton, Confirmar, Icono } from '../ui/base.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { mayuscula, primerEntreno } from './comun.ts'
+import { mayuscula } from './comun.ts'
 
 const BORRADOS = {
   medidas: ['Borrar mi peso', 'Se borran tus registros de peso y tu peso objetivo.'],
@@ -42,12 +42,11 @@ export function Ajustes() {
           <details className="ficha ajuste"><summary><Icono n="progreso"/>Mi plan</summary><div className="pila">
             <dl className="pila g6"><div><dt className="solo-lector">Objetivo</dt><dd>{OBJETIVOS.find((o) => o.id === r.entreno.objetivo)!.nombre}</dd></div><div><dt className="solo-lector">Horario</dt><dd>{mayuscula(listaDias(r.entreno.dias))}. {r.entreno.minutos} min, o {r.entreno.minutosPrisa} con prisa.</dd></div><div><dt className="solo-lector">Experiencia</dt><dd>{EXPERIENCIAS.find((e) => e.id === r.entreno.experiencia)!.nombre}.</dd></div></dl>
             <Link className="boton primario" to="/cuestionario?paso=objetivo">Revisar mis respuestas</Link>
-            <div className="fila envuelve"><Link className="boton chico" to="/cuestionario?paso=dias">Cambiar días</Link><Link className="boton chico" to="/cuestionario?paso=tiempo">Cambiar tiempos</Link><Link className="boton chico" to="/cuestionario?paso=restricciones">Alergias y alimentos</Link></div>
-            <p className="peq suave">Genera una propuesta nueva. Nada cambia hasta que la confirmes.{datos.planes.length > 0 && ` Primer entreno del plan: ${formatear(primerEntreno(datos, datos.planes.filter((p) => p.activo).at(-1)!.desde), 'largo')}.`}</p></div></details>
+            <div className="fila envuelve"><Link className="boton chico" to="/cuestionario?paso=dias">Cambiar días</Link><Link className="boton chico" to="/cuestionario?paso=tiempo">Cambiar tiempos</Link>{r.nutricion.restricciones.estado !== 'ninguna' && <Link className="boton chico" to="/cuestionario?paso=restricciones">Alergias y alimentos</Link>}</div></div></details>
         )}
         <details className="ficha ajuste"><summary><Icono n="entreno"/>Durante el entreno</summary><div className="pila"><div className="opciones">
           {interruptor('Descanso automático', 'Empieza al marcar una serie.', datos.ajustes.descansoAutomatico !== false, (v) => pref({ descansoAutomatico: v }))}</div></div></details>
-        <details className="ficha ajuste"><summary><Icono n="aviso"/>Borrar datos</summary><div className="pila"><div className="pila g6">{(Object.keys(BORRADOS) as (keyof typeof BORRADOS)[]).filter((k) => hay[k]).map((k) => <Boton key={k} peligro onClick={() => setBorra(k)}>{BORRADOS[k][0]}</Boton>)}</div><p className="peq suave">El menú y la compra de casa no se tocan.</p></div></details>
+        <details className="ficha ajuste"><summary><Icono n="aviso"/>Borrar datos</summary><div className="pila"><div className="pila g6">{(Object.keys(BORRADOS) as (keyof typeof BORRADOS)[]).filter((k) => hay[k]).map((k) => <Boton key={k} peligro onClick={() => setBorra(k)}>{BORRADOS[k][0]}</Boton>)}</div></div></details>
         <section className="pila"><Boton primario ancho onClick={() => { salir(); void ir('/', { replace: true }) }}>Cambiar de persona</Boton>{pendientes.length > 0 && <p className="peq suave">Lo que falta por enviar se queda en este móvil y se envía cuando {yo.nombre} vuelva a entrar.</p>}</section>
         {__FIT_DEMO__ && <Boton texto onClick={() => { salir(); for (const k of Object.keys(localStorage)) if (k.startsWith('fit-demo:')) localStorage.removeItem(k); location.hash = '#/'; location.reload() }}>Reiniciar la demo</Boton>}
         {ES_DEMO && <p className="peq suave">Esta es una demo con datos ficticios.</p>}

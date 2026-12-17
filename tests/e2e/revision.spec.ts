@@ -36,6 +36,11 @@ test('F1 · al evitar el pescado, el salmón puesto a mano se señala antes de c
   const compartida = page.getByRole('article', { name: 'Cena' })
   await expect(compartida.getByText('Por revisar')).toBeVisible()
   await expect(compartida).not.toContainText(/evita|lleva/i)
+  // Con una alergia indicada, el perfil sí lleva a cambiarla.
+  await cambiarPersona(page, 'jaime')
+  await page.goto('./#/ajustes')
+  await page.getByText('Mi plan', { exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Alergias y alimentos' })).toBeVisible()
 })
 
 test('F2 y F3 · cada ración, con sus ingredientes y sus pasos', async ({ page }) => {
@@ -117,9 +122,16 @@ test('F8 · el primer día es el elegido en todas partes, y adelantar una sesió
   await entrar(page, 'jaime')
   await responder(page, { ...JAIME_FICTICIO, entreno: { ...JAIME_FICTICIO.entreno, dias: [1, 3, 5] } })
   await confirmar(page)
+  await page.goto('./#/hoy')
+  await expect(page.locator('.portada-dia')).toContainText('Martes, 22 de diciembre')
+  // En el perfil, solo las respuestas: sin explicaciones, y las alergias solo si hay alguna.
   await page.goto('./#/ajustes')
   await page.getByText('Mi plan', { exact: true }).click()
-  await expect(page.getByText(/Primer entreno del plan: martes, 22 de diciembre/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Cambiar tiempos' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Alergias y alimentos' })).toHaveCount(0)
+  await expect(page.getByText(/propuesta nueva|Primer entreno/)).toHaveCount(0)
+  await page.getByText('Borrar datos', { exact: true }).click()
+  await expect(page.getByText('no se tocan')).toHaveCount(0)
   await cambiarFecha(page, '2026-12-21')
   await page.goto('./#/hoy')
   await page.getByRole('link', { name: 'Ver los ejercicios' }).click()

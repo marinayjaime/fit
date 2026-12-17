@@ -43,7 +43,7 @@ receta({
 
 `menus.ts` tiene cuatro semanas de siete días, de lunes a domingo. `sobras('receta', dia, tipo)` indica que ese plato se cocinó un día anterior de la misma semana (0 = lunes). Las semanas se repiten en ciclo a partir del 21-12-2026. Las pruebas comprueban las frecuencias orientativas de AESAN para pescado, carne, huevo, verdura y fruta.
 
-Para cambiar un producto de la compra o añadir uno frecuente, edita `src/contenido/mercadona.ts` con el número, el nombre y la foto de su ficha. En la compra solo hay comida y bebida de ese archivo y los ingredientes del recetario: no se puede apuntar un texto libre. Lo que falte al buscar se añade a `BASICOS`.
+Para cambiar un producto de la compra o añadir uno frecuente, edita `src/contenido/mercadona.ts` con el número, el nombre y la foto de su ficha. En la compra solo hay comida y bebida de ese archivo y los ingredientes del recetario: no se puede apuntar un texto libre. Lo que falte al buscar se añade a `BASICOS`. Sus datos nutricionales van en `src/contenido/nutricion.ts`, con el mismo número y su fuente; si no hay una fiable, no se pone ninguno y la ficha lo dice.
 
 Cambiar un menú base no modifica las semanas ya publicadas.
 

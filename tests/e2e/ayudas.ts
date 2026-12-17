@@ -120,25 +120,25 @@ export async function sinDesborde(page: Page): Promise<void> {
   expect(x, `desborde horizontal en ${page.url()}`).toBeLessThanOrEqual(0)
 }
 
-/** Pone en la lista los primeros productos que pide el menú: nada viene marcado. */
+/** Pone en el Carrito los primeros productos que pide el menú: nada viene marcado. */
 export async function elegirDelMenu(page: Page, cuantos: number): Promise<string[]> {
-  await verCompra(page, 'Hacer la lista')
+  await verCompra(page, 'Productos')
   const nombres: string[] = []
   for (let i = 0; i < cuantos; i++) {
     const x = page.locator('[data-menu]').getByRole('checkbox', { checked: false }).first()
-    nombres.push(await x.locator('.nom').innerText())
+    nombres.push((await x.getAttribute('aria-label'))!)
     await x.click()
-    await expect(page.getByRole('checkbox', { name: nombres[i]!, checked: true })).toBeVisible()
+    await expect(page.getByRole('checkbox', { name: nombres[i]!, exact: true, checked: true })).toBeVisible()
   }
   return nombres
 }
 /** Las dos pestañas de la compra. */
-export async function verCompra(page: Page, cual: 'Hacer la lista' | 'En el súper'): Promise<void> {
+export async function verCompra(page: Page, cual: 'Productos' | 'Carrito'): Promise<void> {
   await page.locator('.barra-compra label').filter({ hasText: cual }).click()
   await expect(page.locator('.barra-compra').getByRole('radio', { name: cual })).toBeChecked()
-  if (cual === 'Hacer la lista') await desplegar(page)
+  if (cual === 'Productos') await desplegar(page)
 }
-/** Las secciones de la lista empiezan plegadas: las abre todas. */
+/** Las secciones de productos empiezan plegadas: las abre todas. */
 export async function desplegar(page: Page): Promise<void> {
   const cerradas = page.locator('.pasillo details:not([open]) > summary')
   await expect(page.getByLabel('Buscar')).toBeVisible()

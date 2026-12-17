@@ -540,20 +540,31 @@ details[open] > summary::before { content: '−'; }
 .pasillo summary::after { content: ''; width: 9px; height: 9px; margin: -4px 10px 0 12px; border: solid var(--azul); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .pasillo details[open] > summary::after { margin-top: 5px; transform: rotate(225deg); }
 .pasillo summary::before { content: none !important; }
-/* El producto, grande; debajo, su nombre, y en la esquina el + o la marca de elegido. */
-.estante { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding-bottom: 8px; }
-.articulo { position: relative; }
-.articulo .marcar { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; height: 100%; padding: 10px 44px 12px 12px; border: 0; border-radius: 18px; background: #f3f7fe; text-align: left; line-height: 1.18; overflow-wrap: anywhere; }
-.articulo.puesto .marcar { background: #dff2e9; box-shadow: inset 0 0 0 2px var(--verde); }
-.articulo .foto { display: grid; place-items: center; align-self: center; width: calc(100% + 32px); height: 124px; margin: 0 -32px 4px 0; color: var(--azul); }
-.articulo .foto img { width: 120px; max-width: 100%; height: 120px; object-fit: contain; }
-.articulo .foto .de-tienda { mix-blend-mode: multiply; }
+/* Tres por fila para desplazarse poco. Tocar el producto abre su ficha; el círculo, sobre la foto, lo añade o lo marca. */
+.estante { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,6rem),1fr)); gap: 6px; padding-bottom: 8px; }
+.articulo { position: relative; min-width: 0; }
+.articulo .ver { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; height: 100%; padding: 4px 4px 8px; border: 0; border-radius: 16px; background: #f3f7fe; text-align: center; font-size: .9375rem; line-height: 1.12; overflow-wrap: anywhere; }
+.articulo.puesto .ver { background: #dff2e9; box-shadow: inset 0 0 0 2px var(--verde); }
+.articulo .foto { display: grid; place-items: center; width: 100%; height: 82px; color: var(--azul); }
+.articulo .foto img { width: 80px; max-width: 100%; height: 80px; object-fit: contain; }
+.foto-ficha { display: grid; place-items: center; color: var(--azul); }
+.foto-ficha img { width: 112px; height: 112px; object-fit: contain; }
+:is(.articulo .foto,.foto-ficha) .de-tienda { mix-blend-mode: multiply; }
 .articulo .nom { font-weight: 620; max-width: 100%; hyphens: auto; -webkit-hyphens: auto; }
 .articulo .num { color: var(--tinta-2); }
-.articulo .etiqueta { padding: 2px 6px; font-size: .875rem; line-height: 1.15; background: var(--ambar-claro); }
-.articulo .caja { position: absolute; right: 9px; bottom: 9px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--verde); color: #fff; }
+.articulo .etiqueta { padding: 2px 5px; font-size: .875rem; line-height: 1.12; background: var(--ambar-claro); }
+.articulo .marcar { position: absolute; top: 44px; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+.articulo .caja { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--verde); color: #fff; box-shadow: 0 0 0 2px #fff; }
 .articulo .caja.vacia { background: var(--azul); }
-.articulo .opciones { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none; color: #506080; font-size: .875rem; letter-spacing: 0; }
+.articulo .caja.hueca { border: 2px solid var(--linea-fuerte); background: #fff; }
+.macros { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap: 6px; margin: 0; }
+.macros > div { padding: 8px 12px 10px; border-radius: 14px; background: #eef3fd; }
+.macros dt { color: var(--tinta-2); }
+.macros dd { margin: 0; font-size: 1.35rem; font-weight: 680; line-height: 1.1; }
+.micros { display: grid; margin: 0; }
+.micros > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 5px 2px; border-bottom: 1px solid var(--linea); }
+.micros dd { margin: 0; font-weight: 620; }
+.pie-ficha { position: sticky; bottom: 0; z-index: 1; margin: 0 -18px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 18px calc(14px + env(safe-area-inset-bottom)); background: var(--papel); box-shadow: 0 -8px 16px -12px #121b3055; }
 .asoma { display: flex; }
 .asoma img { object-fit: contain; margin-left: -6px; }
 .cuenta { display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-left: 4px; padding-inline: 7px; border-radius: 13px; background: #e2eeff; color: var(--azul); font-size: .9375rem; letter-spacing: 0; }

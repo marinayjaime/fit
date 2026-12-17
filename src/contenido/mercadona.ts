@@ -5,13 +5,12 @@ import type { Seccion } from '../dominio/tipos.ts'
  * tienda.mercadona.es, que su mapa web enumera. Las fotos no se copian: se enseñan desde su servidor.
  * Sin precios ni existencias: están en la ficha. Nada de esto dice qué alérgenos lleva: eso, en la etiqueta.
  */
-export interface Producto { nombre: string; enlace: string; foto: string; envase?: string }
+export interface Producto { numero: string; nombre: string; enlace: string; foto: string; envase?: string }
 
 /** Número de ficha: [resto de la dirección, nombre corto, foto]. */
 const FICHAS: Record<string, [string, string, string]> = {
   '2789': ['contramuslos-pollo-deshuesados-sin-piel-bandeja', 'Contramuslos de pollo', '6f014202bb9ed41e5125106c87ef1c74.jpg'],
   '2868': ['preparado-carne-picada-vacuno-bandeja', 'Carne picada', '9b98483e96624180d8a01e2f7e085f87.jpeg'],
-  '2873': ['burger-vacuno-bandeja', 'Hamburguesas', '09de086f011cef23ee2910e3aa6e983d.jpeg'],
   '3028': ['manzana-golden-pieza', 'Manzanas', '12cc1ef38a5b781f364ca22e46a25ad7.jpg'],
   '3076': ['pina-pieza', 'Piña', '9dd42248e51d82317d3e48eaa166d56e.jpg'],
   '3119': ['pera-conferencia-pieza', 'Peras', 'debea7dc78060cb9cab5c608e7f9eb27.jpg'],
@@ -83,6 +82,7 @@ const FICHAS: Record<string, [string, string, string]> = {
   '35643': ['pasta-fusilli-sin-gluten-felicia-paquete', 'Pasta sin gluten', '3af5b4c2432b3edc314579b731b39d8a.jpg'],
   '35711': ['pan-molde-sin-gluten-blanco-hacendado-paquete', 'Pan sin gluten', '4b2fd6f2a42c76ccb71db2be51fa7ec5.jpg'],
   '35777': ['pasta-penne-integral-hacendado-paquete', 'Macarrones integrales', '231ef027d5b28f7040b3075da848399f.jpg'],
+  '35884': ['hamburguesa-lomo-vacuno-paquete', 'Hamburguesas', '6667fb8ff7383007b7c76e0ada348448.jpg'],
   '50546': ['queso-lonchas-cremoso-light-havarti-vaca-hacendado-paquete', 'Queso light', 'bf40cbb31507eaf48225f29f65c325b9.jpg'],
   '51050': ['mozzarella-fresca-vaca-hacendado-paquete', 'Mozzarella', '82991bcf404ead6164e1b3b4ad79eeea.jpeg'],
   '51197': ['queso-feta-mezcla-hacendado-dados-tarrina', 'Queso feta', '32a48eaa259c9728b5f4e60333eb2fea.jpg'],
@@ -125,7 +125,7 @@ const FICHAS: Record<string, [string, string, string]> = {
 const ENVASE: Record<string, string> = { '27314': '6 × 1,5 L', '31310': 'de 6' }
 const producto = (n: string): Producto => {
   const [direccion, nombre, foto] = FICHAS[n]!
-  return { nombre, enlace: `https://tienda.mercadona.es/product/${n}/${direccion}`, foto: `https://prod-mercadona.imgix.net/images/${foto}?fit=crop&h=200&w=200`, ...(ENVASE[n] ? { envase: ENVASE[n] } : {}) }
+  return { numero: n, nombre, enlace: `https://tienda.mercadona.es/product/${n}/${direccion}`, foto: `https://prod-mercadona.imgix.net/images/${foto}?fit=crop&h=200&w=200`, ...(ENVASE[n] ? { envase: ENVASE[n] } : {}) }
 }
 
 /**
@@ -210,7 +210,7 @@ export const PRODUCTO: Record<string, Producto> = Object.fromEntries(Object.entr
 export const FRECUENTES: { seccion: Seccion; productos: Producto[] }[] = ([
   ['fruta-verdura', ['3819', '3830', '69937']],
   ['frigorifico', ['20029', '67977', '22311', '10712', '50546', '8180', '59151', '5710', '31310']],
-  ['carne-pescado', ['2873']],
+  ['carne-pescado', ['35884']],
   ['legumbres-despensa', ['60354', '52602', '80942', '15611', '4740', '27314', '21896', '22245', '34822', '23579']],
 ] as [Seccion, string[]][]).map(([seccion, ns]) => ({ seccion, productos: ns.map(producto) }))
 

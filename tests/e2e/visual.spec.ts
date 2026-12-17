@@ -13,7 +13,7 @@ const PANTALLAS: [ruta: string, titulo: string | RegExp, propio: string | RegExp
   ['ejercicio/prensa-piernas', ejercicioPorId['prensa-piernas']!.nombre, /Errores/],
   ['menu', 'Menú', 'Ver lista de la compra'],
   ['compra?vista=lista', 'Compra', 'Frigorífico'],
-  ['compra?vista=super', 'Compra', 'La lista está vacía'],
+  ['compra?vista=super', 'Compra', 'El carrito está vacío'],
   ['recetas', 'Recetas', recetaPorId['guiso-pollo-patata']!.nombre],
   ['receta/guiso-pollo-patata', recetaPorId['guiso-pollo-patata']!.nombre, 'Preparación'],
   ['menu?semana=2026-12-21&dia=2026-12-22&comida=cena', 'Menú', 'Elegir otra receta'],

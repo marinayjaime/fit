@@ -22,14 +22,14 @@ test('con Google lento, cada botón responde al momento y todo acaba guardado en
 
   await p.goto('./#/compra')
   await elegirDelMenu(p, 5)
-  await verCompra(p, 'En el súper')
+  await verCompra(p, 'Carrito')
   for (let k = 0; k < 3; k++) {
     const x = p.getByRole('checkbox', { checked: false }).first()
-    const nombre = (await x.locator('strong').innerText())
+    const nombre = (await x.getAttribute('aria-label'))!
     await x.click()
     await expect(p.getByRole('checkbox', { name: nombre, checked: true })).toBeVisible(YA)
   }
-  await verCompra(p, 'Hacer la lista')
+  await verCompra(p, 'Productos')
   await p.getByRole('checkbox', { name: /^Ketchup/ }).click()
   await expect(p.getByRole('checkbox', { name: /^Ketchup/, checked: true })).toBeVisible(YA)
 
@@ -48,10 +48,10 @@ test('con Google lento, cada botón responde al momento y todo acaba guardado en
   await p.goto('./#/compra')
   await p.reload()
   red.esperaMs = 0
-  await verCompra(p, 'En el súper')
+  await verCompra(p, 'Carrito')
   // La cena nueva pide más cantidad: lo que ya no alcanza vuelve a la lista con su aviso.
   await expect.poll(async () => await p.getByRole('checkbox', { checked: true }).count() + await p.getByText('Ha subido').count()).toBe(3)
-  await expect(p.getByText(/^Ketchup/)).toBeVisible()
+  await expect(p.getByRole('checkbox', { name: 'Ketchup' })).toBeVisible()
   await expect.poll(() => p.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(':cola:')).length), { timeout: 40_000 }).toBe(0)
   expect((red.google.hojas.get('compra_articulos')?.getLastRow() ?? 0) - 1).toBe(6)
   await expect(p.getByText(/no se ha podido guardar|no se han podido guardar/)).toHaveCount(0)

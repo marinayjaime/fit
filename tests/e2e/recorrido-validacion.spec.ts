@@ -5,17 +5,19 @@ import { abrir, cenaDelLunes, letraAncha, preparar, sinDesborde, verCompra } fro
 const hoja = (page: Page) => page.getByRole('dialog')
 const cerrar = (page: Page) => page.getByRole('button', { name: 'Cerrar', exact: true }).click()
 /** El número y la unidad van unidos por un espacio que no se parte. */
-/** Lo que pide el menú está en las opciones de cada tarjeta. */
+/** Lo que pide el menú está en las ficha de cada tarjeta. */
 const cantidades = async (page: Page, l: Locator) => {
-  await l.locator('..').getByRole('button', { name: /^Opciones/ }).click()
+  await l.locator('..').getByRole('button', { name: /^Ver/ }).click()
   const t = await hoja(page).locator('p .num').allInnerTexts()
   await cerrar(page)
   return t.map((x) => x.replace(/\s+/g, ' ').trim())
 }
+/** La casilla es el círculo; los avisos y las unidades están en la tarjeta. */
+const tarjeta = (l: Locator) => l.locator('..')
 const cantidad = async (page: Page, l: Locator) => (await cantidades(page, l))[0]!
 const TORTILLAS = /tortillas.*maíz/i
 
-/** Deja 2 tortillas pendientes y las que pedía el menú, ya mantenidas, en el carro. */
+/** Deja 2 tortillas pendientes y las que pedía el menú, ya mantenidas, ya cogidas. */
 async function pendientesYCompradas(page: Page): Promise<string> {
   await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
   const casilla = page.getByRole('checkbox', { name: TORTILLAS })
@@ -23,36 +25,36 @@ async function pendientesYCompradas(page: Page): Promise<string> {
   await page.getByLabel('Buscar').fill('tortillas maíz')
   const pedidas = await cantidad(page, casilla)
   await casilla.click()
-  await verCompra(page, 'En el súper')
+  await verCompra(page, 'Carrito')
   await casilla.click()
-  await verCompra(page, 'Hacer la lista')
-  await page.getByRole('button', { name: /^Opciones de .*tortillas/i }).click()
+  await verCompra(page, 'Productos')
+  await page.getByRole('button', { name: /^Ver .*tortillas/i }).click()
   for (let k = 0; k < 2; k++) await hoja(page).getByRole('button', { name: /^Más: Además del menú/ }).click()
   await cerrar(page)
   await cenaDelLunes(page, 'revuelto', /Revuelto de champiñones/, null)
   await page.goto('./#/compra?vista=super')
-  await page.getByRole('button', { name: /^Opciones de .*tortillas.*, en el carro$/i }).click()
-  await page.getByRole('button', { name: 'Mantener en la lista' }).click()
+  await page.getByRole('button', { name: /^Ver .*tortillas.*, ya cogido$/i }).click()
+  await page.getByRole('button', { name: 'Mantener en el carrito' }).click()
   await cerrar(page)
   await expect(casilla).toHaveCount(2)
   return pedidas
 }
 
-test('«Quitar de la lista» quita lo pendiente y deja lo comprado en el carro', async ({ page }) => {
+test('«Quitar del carrito» quita lo pendiente y deja lo ya cogido', async ({ page }) => {
   await abrir(page, '2026-12-21')
   await preparar(page, 'jaime')
   const pedidas = await pendientesYCompradas(page)
   const casilla = page.getByRole('checkbox', { name: TORTILLAS })
-  const carro = page.getByRole('region', { name: 'En el carro' }).getByRole('checkbox', { name: TORTILLAS })
-  await page.getByRole('button', { name: /^Opciones de .*tortillas.*, pendientes$/i }).click()
+  const carro = page.getByRole('region', { name: 'Ya cogido' }).getByRole('checkbox', { name: TORTILLAS })
+  await page.getByRole('button', { name: /^Ver .*tortillas.*, por coger$/i }).click()
   // La hoja habla solo de la tarjeta que se ha abierto.
   await expect(hoja(page).locator('p .num')).toHaveText(['2 ud'])
-  await page.getByRole('button', { name: 'Quitar de la lista' }).click()
+  await page.getByRole('button', { name: 'Quitar del carrito' }).click()
   const quedan = async () => {
     await expect(casilla).toHaveCount(1)
     expect(await cantidades(page, carro)).toEqual([pedidas])
     await expect(carro).toHaveAttribute('aria-checked', 'true')
-    await expect(page.locator('.barra-compra')).toContainText('En el súper 0')
+    await expect(page.locator('.barra-compra')).toContainText('Carrito 0')
   }
   await quedan()
   await page.reload()
@@ -61,35 +63,35 @@ test('«Quitar de la lista» quita lo pendiente y deja lo comprado en el carro',
   await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
   await page.goto('./#/compra?vista=super')
   await quedan()
-  await expect(carro).not.toContainText('faltan')
+  await expect(tarjeta(carro)).not.toContainText('faltan')
 })
 
-test('«Quitar de la lista» desde el carro deja lo pendiente; en «Hacer la lista» quita el producto entero', async ({ page }) => {
+test('«Quitar del carrito» en lo ya cogido deja lo pendiente; en «Productos» quita el producto entero', async ({ page }) => {
   await abrir(page, '2026-12-21')
   await preparar(page, 'jaime')
   await pendientesYCompradas(page)
   const casilla = page.getByRole('checkbox', { name: TORTILLAS })
-  const opciones = (cual: string) => page.getByRole('button', { name: new RegExp(`^Opciones de .*tortillas.*, ${cual}$`, 'i') })
+  const opciones = (cual: string) => page.getByRole('button', { name: new RegExp(`^Ver .*tortillas.*, ${cual}$`, 'i') })
   // Bajar a cero lo pendiente y volver a subirlo no toca lo comprado.
-  await opciones('pendientes').click()
+  await opciones('por coger').click()
   for (let k = 0; k < 2; k++) await hoja(page).getByRole('button', { name: /^Menos: Además/ }).click()
-  await expect(page.getByRole('button', { name: 'Quitar de la lista' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Quitar del carrito' })).toHaveCount(0)
   for (let k = 0; k < 2; k++) await hoja(page).getByRole('button', { name: /^Más: Además/ }).click()
   await cerrar(page)
   await expect(casilla).toHaveCount(2)
-  await opciones('en el carro').click()
-  await page.getByRole('button', { name: 'Quitar de la lista' }).click()
+  await opciones('ya cogido').click()
+  await page.getByRole('button', { name: 'Quitar del carrito' }).click()
   await expect(casilla).toHaveCount(1)
   await page.reload()
   await expect(casilla).toHaveAttribute('aria-checked', 'false')
-  await expect(casilla.locator('.num')).toHaveText('2 ud')
-  await verCompra(page, 'Hacer la lista')
+  await expect(tarjeta(casilla).locator('.num')).toHaveText('2 ud')
+  await verCompra(page, 'Productos')
   await page.getByLabel('Buscar').fill('tortillas maíz')
-  await page.getByRole('button', { name: /^Opciones de .*tortillas/i }).click()
-  await page.getByRole('button', { name: 'Quitar de la lista' }).click()
+  await page.getByRole('button', { name: /^Ver .*tortillas/i }).click()
+  await page.getByRole('button', { name: 'Quitar del carrito' }).click()
   await expect(casilla).toHaveAttribute('aria-checked', 'false')
-  await verCompra(page, 'En el súper')
-  await expect(page.getByText('La lista está vacía').first()).toBeVisible()
+  await verCompra(page, 'Carrito')
+  await expect(page.getByText('El carrito está vacío').first()).toBeVisible()
 })
 
 test('«Mantener» conserva lo comprado y lo pendiente, cada uno con su cantidad', async ({ page }) => {
@@ -97,19 +99,19 @@ test('«Mantener» conserva lo comprado y lo pendiente, cada uno con su cantidad
   await preparar(page, 'jaime')
   await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
   const casilla = page.getByRole('checkbox', { name: TORTILLAS })
-  const carro = page.getByRole('region', { name: 'En el carro' }).getByRole('checkbox', { name: TORTILLAS })
-  const opciones = page.getByRole('button', { name: /^Opciones de .*tortillas.*maíz/i })
+  const carro = page.getByRole('region', { name: 'Ya cogido' }).getByRole('checkbox', { name: TORTILLAS })
+  const opciones = page.getByRole('button', { name: /^Ver .*tortillas.*maíz/i })
   await page.goto('./#/compra?vista=lista')
   await page.getByLabel('Buscar').fill('tortillas maíz')
   await casilla.click()
-  await verCompra(page, 'En el súper')
+  await verCompra(page, 'Carrito')
   const pedidas = await cantidad(page, casilla)
   expect(pedidas).toMatch(/^\d+ ud$/)
   expect(pedidas).not.toBe('2 ud')
   await casilla.click()
   await expect(carro).toBeVisible()
-  // Dos más, que aún no están en el carro.
-  await verCompra(page, 'Hacer la lista')
+  // Dos más, que aún no se han cogido.
+  await verCompra(page, 'Productos')
   await opciones.click()
   for (let k = 0; k < 2; k++) await hoja(page).getByRole('button', { name: /^Más: Además del menú/ }).click()
   await cerrar(page)
@@ -118,16 +120,16 @@ test('«Mantener» conserva lo comprado y lo pendiente, cada uno con su cantidad
   const pendiente = page.getByRole('checkbox', { name: TORTILLAS, checked: false })
   const comprobar = async () => {
     await expect(casilla).toHaveCount(2)
-    await expect(pendiente.locator('.num')).toHaveText('2 ud')
+    await expect(tarjeta(pendiente).locator('.num')).toHaveText('2 ud')
     expect(await cantidades(page, carro)).toEqual([pedidas])
-    await expect(page.locator('.barra-compra')).toContainText('En el súper 1')
+    await expect(page.locator('.barra-compra')).toContainText('Carrito 1')
   }
   await comprobar()
-  await expect(carro).toContainText('Ya no lo pide el menú')
-  await page.getByRole('button', { name: /^Opciones de .*tortillas.*, en el carro$/i }).click()
+  await expect(tarjeta(carro)).toContainText('Ya no lo pide el menú')
+  await page.getByRole('button', { name: /^Ver .*tortillas.*, ya cogido$/i }).click()
   // Dos toques seguidos valen por uno.
-  await page.getByRole('button', { name: 'Mantener en la lista' }).dblclick()
-  await expect(page.getByRole('button', { name: 'Se queda en la lista' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Mantener en el carrito' }).dblclick()
+  await expect(page.getByRole('button', { name: 'Se queda en el carrito' })).toBeDisabled()
   await cerrar(page)
   await expect(page.getByText('Ya no lo pide el menú')).toHaveCount(0)
   await comprobar()
@@ -137,11 +139,11 @@ test('«Mantener» conserva lo comprado y lo pendiente, cada uno con su cantidad
   await pendiente.click()
   await expect(casilla).toHaveCount(1)
   expect((await cantidades(page, carro)).sort()).toEqual(['2 ud', pedidas].sort())
-  // Si el menú vuelve a pedirlas, son las mismas: ya están en el carro.
+  // Si el menú vuelve a pedirlas, son las mismas: ya están cogidas.
   await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
   await page.goto('./#/compra?vista=super')
   await expect(casilla).toHaveCount(1)
-  await expect(carro).not.toContainText('faltan')
+  await expect(tarjeta(carro)).not.toContainText('faltan')
 })
 
 test('«Mantener» lo pendiente no lo da por comprado', async ({ page }) => {
@@ -155,16 +157,16 @@ test('«Mantener» lo pendiente no lo da por comprado', async ({ page }) => {
   await casilla.click()
   await cenaDelLunes(page, 'revuelto', /Revuelto de champiñones/, null)
   await page.goto('./#/compra?vista=super')
-  await page.getByRole('button', { name: /^Opciones de .*tortillas/i }).click()
-  await page.getByRole('button', { name: 'Mantener en la lista' }).click()
+  await page.getByRole('button', { name: /^Ver .*tortillas/i }).click()
+  await page.getByRole('button', { name: 'Mantener en el carrito' }).click()
   await cerrar(page)
   await expect(page.getByText('Ya no lo pide el menú')).toHaveCount(0)
   await page.reload()
   await expect(casilla).toHaveAttribute('aria-checked', 'false')
   expect(await cantidades(page, casilla)).toEqual([pedidas])
   // Quitarlo de la lista lo quita del todo.
-  await page.getByRole('button', { name: /^Opciones de .*tortillas/i }).click()
-  await page.getByRole('button', { name: 'Quitar de la lista' }).click()
+  await page.getByRole('button', { name: /^Ver .*tortillas/i }).click()
+  await page.getByRole('button', { name: 'Quitar del carrito' }).click()
   await expect(casilla).toHaveCount(0)
 })
 
@@ -230,7 +232,7 @@ test('la compra solo admite comida y bebida del catálogo', async ({ page }) => 
   // Los básicos que faltaban tienen su ficha.
   await buscar.fill('café')
   await page.getByRole('checkbox', { name: /^Café molido/ }).click()
-  await page.getByRole('button', { name: /^Opciones de Café molido/ }).click()
+  await page.getByRole('button', { name: /^Ver Café molido/ }).click()
   await expect(hoja(page).getByRole('link', { name: 'Ver precio en Mercadona' })).toHaveAttribute('href', 'https://tienda.mercadona.es/product/11172/cafe-molido-natural-hacendado-paquete')
   await cerrar(page)
   await buscar.fill('xyz')

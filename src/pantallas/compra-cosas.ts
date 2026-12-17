@@ -18,7 +18,7 @@ export const ORDEN_COMPRA: Seccion[] = [...new Set<Seccion>([...FRECUENTES.map((
 export const productoDe = (l: LineaCompra): Producto | undefined => PRODUCTO[l.clave] ?? productoPorNombre[l.nombre]
 export const nombreDe = (l: LineaCompra): string => productoDe(l)?.nombre ?? mayuscula(l.nombre)
 
-/** Está en la lista solo si alguien lo ha elegido. Que lo pida el menú no basta: eso solo se señala. */
+/** Está en el Carrito solo si alguien lo ha elegido. Que lo pida el menú no basta: eso solo se señala. */
 export const enLista = (l: LineaCompra): boolean => !!l.articulo && l.estado !== 'tenemos'
 export const lineasPorComprar = (c: Cosa): LineaCompra[] => c.lineas.filter(enLista)
 export const enCarro = (c: Cosa): boolean => { const xs = lineasPorComprar(c); return xs.length > 0 && xs.every((l) => l.estado === 'carro' && !l.falta) }
@@ -28,7 +28,7 @@ export const delMenu = (c: Cosa): boolean => c.lineas.some((l) => !esManual(l) &
 export const esManual = (l: LineaCompra): boolean => l.articulo?.origen === 'manual' && l.necesaria === null
 /** Lo que alguien añade por su cuenta, con su contador. Lo que se mantuvo del menú va aparte, con la cantidad que tenía. */
 export const esExtra = (l: LineaCompra): boolean => esManual(l) && !l.articulo?.ingrediente
-/** En el súper, lo que falta y lo que ya está en el carro del mismo producto se ven por separado. */
+/** En el Carrito, lo que falta y lo que ya se ha cogido del mismo producto se ven por separado. */
 export function porEstado(c: Cosa): Cosa[] {
   const xs = lineasPorComprar(c), dentro = xs.filter((l) => l.estado === 'carro' && !l.falta)
   return [xs.filter((l) => !dentro.includes(l)), dentro].filter((ls) => ls.length > 0).map((lineas) => ({ ...c, lineas }))

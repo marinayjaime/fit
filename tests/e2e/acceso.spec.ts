@@ -44,7 +44,7 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   await confirmar(page)
   await page.goto('./#/compra')
   await elegirDelMenu(page, 3)
-  await verCompra(page, 'En el súper')
+  await verCompra(page, 'Carrito')
   await expect(page.getByRole('checkbox')).toHaveCount(3)
   await page.goto('./#/ajustes')
   await page.getByText('Borrar datos', { exact: true }).click()
@@ -56,7 +56,7 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   await expect(page, 'la otra persona sigue con su plan').toHaveURL(/#\/hoy$/)
   await semanaEnEntreno(page, '0 de 3 sesiones')
   await page.goto('./#/compra')
-  await verCompra(page, 'En el súper')
+  await verCompra(page, 'Carrito')
   await expect(page.getByRole('checkbox')).toHaveCount(3)
 })
 

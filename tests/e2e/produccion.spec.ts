@@ -32,14 +32,14 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   // La compra que sale del menú de Marina aparece en el móvil de Jaime, y lo que marca vuelve al de Marina.
   await j.goto('./#/compra')
   await elegirDelMenu(j, 1)
-  await verCompra(j, 'En el súper')
+  await verCompra(j, 'Carrito')
   const primero = j.getByRole('checkbox').first()
-  const nombre = (await primero.innerText()).split('\n')[0]!
+  const nombre = (await primero.getAttribute('aria-label'))!
   await primero.click()
   await expect(j.getByRole('checkbox', { name: nombre, checked: true })).toBeVisible()
   await m.goto('./#/compra')
   await m.reload()
-  await verCompra(m, 'En el súper')
+  await verCompra(m, 'Carrito')
   await expect(m.getByRole('checkbox', { name: nombre, checked: true })).toBeVisible()
 
   for (const [c, p] of [[m, 'marina']] as const) {

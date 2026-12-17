@@ -85,7 +85,7 @@ export function compraDe(d: Datos, semana: FechaCivil): { lineas: LineaCompra[];
   const lineas = listaCompra(necesidades(d.menu, semana, TIPOS_COMIDA, COCINA), d.articulos, semana, COCINA.ingredientes)
   const elegidas = cosasDe(lineas).flatMap(porEstado)
   const porComprar = elegidas.filter((c) => !enCarro(c)).length
-  return { lineas, porComprar, texto: !elegidas.length ? 'La lista está vacía' : porComprar ? `${porComprar} por comprar` : 'Todo en el carro' }
+  return { lineas, porComprar, texto: !elegidas.length ? 'El carrito está vacío' : porComprar ? `${porComprar} por comprar` : 'Ya lo tenéis todo' }
 }
 
 export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {

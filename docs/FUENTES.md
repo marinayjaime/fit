@@ -24,6 +24,17 @@ Las páginas consultadas por movimiento están en [INVENTARIO_VISUAL.md](INVENTA
 
 Son originales de este proyecto. Los alérgenos siguen las 14 categorías del Reglamento (UE) 1169/2011. En la lista de la compra, cada ingrediente enlaza a un producto de Mercadona (`src/contenido/mercadona.ts`). Son fichas públicas de su tienda, localizadas en su mapa web el 17-12-2026; en la app llevan un nombre corto y el completo está en la ficha. Su `robots.txt` no permite consultar la API de forma automática, así que la app no la usa: no hay precios ni existencias. Las fotos son suyas, no se copian en el proyecto y se cargan desde su servidor al abrir la compra, sin enviar de qué página vienen; sin conexión sale un dibujo propio. El proyecto no tiene relación con Mercadona.
 
+## Información nutricional de la compra
+
+Está en `src/contenido/nutricion.ts`, por 100 g o 100 ml, con el origen de cada dato. Consultada el 17-12-2026. La ficha de cada producto enlaza a su fuente.
+
+| Fuente | Qué se ha usado | Licencia |
+| --- | --- | --- |
+| [Open Food Facts](https://es.openfoodfacts.org/) | La etiqueta de los productos envasados, por su código de barras. La base se hace entre muchas personas y puede tener errores o ir por detrás de la etiqueta | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); los contenidos, DbCL |
+| [FoodData Central, USDA](https://fdc.nal.usda.gov/) (SR Legacy, 2018) | El valor medio de fruta, verdura, carne, pescado y lo que no tenía etiqueta en la otra base. No es el del producto concreto, y la ficha lo dice. A los hidratos se les resta la fibra, como en las etiquetas europeas | Dominio público |
+
+Se descartaron las etiquetas cuyas calorías no cuadraban con sus nutrientes; una prueba lo comprueba. El pan de hamburguesa y la pasta sin gluten no tienen una fuente fiable, y su ficha lo dice en vez de dar una cifra. La etiqueta del envase manda siempre.
+
 ## Imágenes, iconos y sonido
 
 | Recurso | Autoría | Licencia |

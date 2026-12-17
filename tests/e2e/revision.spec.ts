@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { abrir, cambiarFecha, cambiarPersona, cambiarRestricciones, cenaDelLunes, confirmar, entrar, JAIME_FICTICIO, letraAncha, poner, preparar, responder, sinDesborde, verCompra } from './ayudas.ts'
+import { abrir, cambiarFecha, cambiarPersona, cambiarRestricciones, cenaDelLunes, confirmar, entrar, JAIME_FICTICIO, letraAncha, poner, preparar, responder, sinDesborde, verCompra, semanaEnEntreno } from './ayudas.ts'
 
 /** Los fallos de la revisión del 17 de diciembre de 2026, con el número con el que se describieron. */
 const dia = (page: Page, d: string) => page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${d}:`, 'i') })
@@ -19,7 +19,7 @@ test('F1 · al evitar el pescado, el salmón puesto a mano se señala antes de c
   await preparar(page, 'jaime')
   await cenaDelLunes(page, 'salmón al horno con brócoli', /Salmón al horno con brócoli/, 'Solo para mí')
   await page.goto('./#/hoy')
-  const cena = page.locator('.comidas-hoy').getByRole('link', { name: /Salmón al horno con brócoli/ })
+  const cena = page.locator('.eventos').getByRole('link', { name: /Salmón al horno con brócoli/ })
   await expect(cena).not.toContainText('Por revisar')
   await cambiarRestricciones(page, JAIME_FICTICIO, /^Pescado/i)
   await expect(page.getByText('Revisa la cena del lunes, 21 de diciembre. Lleva lomos de salmón.')).toBeVisible()
@@ -75,15 +75,15 @@ test('F6 · una sesión omitida deja de ser lo de hoy y se recupera desde Entren
   await page.getByRole('button', { name: 'Omitir esta sesión' }).click()
   await page.goto('./#/hoy')
   const portada = page.locator('.portada-dia')
-  await expect(portada).toContainText('Hoy descansas')
-  await expect(portada).toContainText('Próxima: mié, 23 dic')
+  await expect(portada).toContainText('Tu próxima sesión')
+  await expect(portada).toContainText('Miércoles, 23 de diciembre')
   await expect(portada.getByRole('button', { name: /Marcar como hecha/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'lunes, 21 de diciembre: sesión omitida' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^lunes, 21 de diciembre: .*, omitida$/ })).toBeVisible()
   await page.goto('./#/entreno')
   await dia(page, 'lunes, 21 de diciembre').click()
   await page.getByRole('button', { name: 'Recuperar la sesión' }).click()
   await page.goto('./#/hoy')
-  await expect(portada).toContainText('Hoy entrenas')
+  await expect(portada.getByRole('link', { name: 'Empezar entrenamiento' })).toBeVisible()
 })
 
 test('F7 · marcada en el gimnasio y hecha en casa: una sola visita, y la ficha va con ella', async ({ page }) => {
@@ -98,9 +98,9 @@ test('F7 · marcada en el gimnasio y hecha en casa: una sola visita, y la ficha 
   await accesible(page)
   await page.getByRole('button', { name: 'Fue en casa' }).click()
   await expect(page.locator('.lograda')).toContainText('en casa')
-  await expect(page.getByText('1 entreno en casa')).toBeVisible()
+  await semanaEnEntreno(page, '1 entreno en casa')
   await page.getByRole('button', { name: 'Fue en el gimnasio' }).click()
-  await expect(page.getByText('1 visita al gimnasio')).toBeVisible()
+  await semanaEnEntreno(page, '1 visita al gimnasio')
   await page.getByRole('link', { name: 'Ver lo registrado' }).click()
   await expect(page.getByRole('radio', { name: 'Gimnasio' })).toBeChecked()
   await poner(page.getByRole('radio', { name: 'En casa' }))

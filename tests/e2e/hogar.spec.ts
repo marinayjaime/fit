@@ -12,6 +12,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await preparar(page, 'marina')
     // Una sola confirmación deja hecho el menú; la lista la hace cada casa y empieza vacía.
     await expect(page.getByText('Todo listo: entreno y menú.')).toBeVisible()
+    await page.goto('./#/menu')
     await page.getByRole('link', { name: /^Ver lista de la compra/ }).click()
     await expect(page.getByText('La lista está vacía')).toBeVisible()
     await expect(page.getByRole('checkbox', { name: /Menú/ }).first()).toBeVisible()
@@ -123,7 +124,7 @@ test('de un plato a su receta, de ahí a cambiarlo, y de la compra a la receta',
   await preparar(page, 'jaime')
   await cambiarFecha(page, '2026-12-21')
   await page.goto('./#/hoy')
-  await page.locator('.comidas-hoy').getByRole('link', { name: /Guiso de pollo/ }).click()
+  await page.locator('.eventos').getByRole('link', { name: /Guiso de pollo/ }).click()
   await expect(page.getByText('Comida, lun, 21 dic')).toBeVisible()
   await page.getByRole('link', { name: 'Cambiar plato' }).click()
   await expect(page.getByRole('dialog', { name: 'Comida, lun, 21 dic' })).toBeVisible()

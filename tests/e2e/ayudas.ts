@@ -165,3 +165,9 @@ export async function letraAncha(page: Page): Promise<void> {
     document.head.append(x)
   })
 }
+/** Hoy solo enseña la próxima sesión y el calendario: la cuenta de la semana está en Entreno. Vuelve a Hoy. */
+export async function semanaEnEntreno(page: Page, texto: string): Promise<void> {
+  await page.goto('./#/entreno')
+  await expect(page.getByText(texto).first()).toBeVisible()
+  await page.goto('./#/hoy')
+}

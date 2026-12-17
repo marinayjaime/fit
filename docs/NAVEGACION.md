@@ -15,7 +15,8 @@
 
 | Antes | Ahora |
 | --- | --- |
-| «Marcar asistencia», pequeño y solo en Hoy o dentro del día | «Marcar como hecha»: botón grande en Hoy, en la ficha y en el día, y un círculo en cada sesión de «Mi semana». Si una se queda sin marcar, Hoy pregunta «¿Hiciste…?» |
+| «Marcar asistencia», pequeño y solo en Hoy o dentro del día | «Marcar como hecha»: botón grande en Hoy, en la ficha y en el día, y un círculo en cada sesión de «Mi semana». Si una se queda sin marcar, el calendario de Hoy la señala |
+| Hoy reunía sesión, comidas, compra, avisos y la semana | Dos cosas: «Tu próxima sesión» y un calendario del mes. Al tocar un día salen su entreno y sus comidas |
 | La inicial y «Ajustes», arriba a la derecha | «Perfil», en la barra de abajo. Sin «Privacidad»; mostrar u ocultar el peso está en Progreso |
 | El cuestionario mezclaba controles distintos y juntos | Una pregunta por pantalla, los mismos controles en todas, barra de avance y «Siguiente» siempre abajo. Sin la barra de secciones mientras se contesta |
 
@@ -23,7 +24,7 @@
 
 | Sección | Responde a | Lleva a |
 | --- | --- | --- |
-| Hoy | ¿Qué me toca hoy? | La sesión, cada receta, la compra y la semana |
+| Hoy | ¿Cuál es mi próxima sesión y qué toca cada día? | La sesión, cada día del calendario y cada receta |
 | Entreno | ¿Qué entreno esta semana? | La ficha de cada día y cambiar el plan |
 | Menú | ¿Qué comemos? | La receta, cambiar un plato y la compra |
 | Compra | ¿Qué hace falta? | «Hacer la lista» enseña todos los productos, ninguno marcado, y se tocan los necesarios (lo que pide el menú lleva la etiqueta «Menú»); «En el súper» solo los elegidos |
@@ -35,4 +36,4 @@
 - Cada cosa tiene un solo sitio. Desde los demás se enlaza, no se repite.
 - El mismo gesto hace lo mismo en todas partes: un plato abre su receta; un día abre lo que se puede hacer con él.
 - Los caminos a otra sección usan `FilaEnlace`.
-- Hoy avisa de lo que falta cuando toca: menú sin guardar, semana siguiente vacía y fin del plan.
+- Hoy solo avisa si falta guardar el menú o si no quedan sesiones. Una semana sin menú se ve en Menú.

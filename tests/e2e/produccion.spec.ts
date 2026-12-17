@@ -33,7 +33,7 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   await expect(j.getByText('Pregunta 1 de 11'), 'cada persona empieza por sus preguntas').toBeVisible()
   await responder(j, JAIME_FICTICIO)
   await confirmar(j)
-  await expect(j.getByText('0 de 3 sesiones')).toBeVisible()
+  await expect(j.locator('.portada-dia')).toContainText('Lunes, 21 de diciembre')
   // La compra que sale del menú de Marina aparece en el móvil de Jaime, y lo que marca vuelve al de Marina.
   await j.goto('./#/compra')
   await elegirDelMenu(j, 1)
@@ -66,7 +66,7 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   await red.conectar(cn)
   const n = await movil(cn, red, DIA)
   await entrar(n, 'marina')
-  await expect(n.getByText('1 de 2 sesiones')).toBeVisible()
+  await expect(n.locator('.portada-dia')).toContainText('Hecha hoy')
   await n.goto('./#/progreso')
   await expect(n.getByRole('region', { name: 'Entrenos hechos' }).locator('li')).toHaveCount(1)
   for (const c of [cm, cj, cn]) await c.close()
@@ -81,7 +81,7 @@ test('si al confirmar falla solo el menú, se ve igualmente y se guarda después
   await responder(p, MARINA_FICTICIA)
   await confirmar(p)
   await expect(p.getByText(/Pendiente de sincronizar: 1 cambio/)).toBeVisible()
-  await expect(p.getByRole('link', { name: /^Ver lista de la compra/ })).toContainText('La lista está vacía')
+  await expect(p.locator('.evento.comida').first(), 'los platos se ven aunque falte guardarlos').toBeVisible()
   expect(red.google.hojas.get('asignaciones')?.getLastRow() ?? 0).toBeLessThan(2)
   red.sinMenu = false
   await p.getByRole('button', { name: 'Sincronizar' }).click()

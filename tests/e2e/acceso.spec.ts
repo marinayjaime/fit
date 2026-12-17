@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { abrir, elegirDelMenu, verCompra, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
+import { abrir, elegirDelMenu, verCompra, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder, semanaEnEntreno } from './ayudas.ts'
 
 test.describe('Criterio 1: acceso', () => {
   test('dos botones, sin correo ni contraseña, y cada cual ve lo suyo', async ({ page }) => {
@@ -17,7 +17,7 @@ test.describe('Criterio 1: acceso', () => {
     await expect(page.getByText('Pregunta 1 de 11')).toBeVisible()
     await cambiarPersona(page, 'marina')
     await expect(page, 'ya respondió: directo a Hoy').toHaveURL(/#\/hoy$/)
-    await expect(page.getByText('0 de 2 sesiones')).toBeVisible()
+    await semanaEnEntreno(page, '0 de 2 sesiones')
     await page.getByRole('navigation').getByRole('link', { name: 'Perfil de Marina' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Marina')
   })
@@ -54,7 +54,7 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   await expect(page.getByRole('radio', { name: /^Ganar fuerza/ })).not.toBeChecked()
   await cambiarPersona(page, 'jaime')
   await expect(page, 'la otra persona sigue con su plan').toHaveURL(/#\/hoy$/)
-  await expect(page.getByText('0 de 3 sesiones')).toBeVisible()
+  await semanaEnEntreno(page, '0 de 3 sesiones')
   await page.goto('./#/compra')
   await verCompra(page, 'En el súper')
   await expect(page.getByRole('checkbox')).toHaveCount(3)
@@ -130,10 +130,10 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await expect(region.locator('summary strong')).toHaveText(['Lunes, 21 de diciembre', 'Miércoles, 23 de diciembre', 'Sábado, 26 de diciembre'])
     await expect(region.getByText('Sentadilla con mancuerna al pecho')).toHaveCount(0)
     await confirmar(page)
-    await expect(page.getByText('0 de 3 sesiones')).toBeVisible()
+    await semanaEnEntreno(page, '0 de 3 sesiones')
     await cambiarPersona(page, 'marina')
     await page.goto('./#/hoy')
-    await expect(page.getByText('0 de 2 sesiones')).toBeVisible()
+    await semanaEnEntreno(page, '0 de 2 sesiones')
     // Antes del inicio se prepara, pero no se registra.
     await expect(page.getByRole('button', { name: 'Marcar como hecha' })).toHaveCount(0)
     await page.getByRole('link', { name: 'Ver los ejercicios' }).click()
@@ -148,7 +148,7 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await expect(page.getByRole('heading', { name: 'Empiezas el martes, 22 de diciembre' })).toBeVisible()
     await expect(page.getByText(/lunes|Criterios de cocina|ajustar raciones|profesional sanitario/i)).toHaveCount(0)
     await confirmar(page)
-    await expect(page.getByText('mar, 22 dic')).toBeVisible()
+    await expect(page.locator('.portada-dia')).toContainText('Martes, 22 de diciembre')
   })
 
   test('cambiar días desde la semana siguiente respeta lo hecho y la semana complicada ajusta el objetivo', async ({ page }) => {
@@ -158,13 +158,13 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await poner(page.getByRole('radio', { name: /Esta misma semana/ }))
     await confirmar(page)
     await page.getByRole('button', { name: 'Marcar como hecha' }).click()
-    await expect(page.getByText('1 de 2 sesiones')).toBeVisible()
+    await semanaEnEntreno(page, '1 de 2 sesiones')
     await page.goto('./#/cuestionario?paso=objetivo')
     await responder(page, { ...MARINA_FICTICIA, entreno: { ...MARINA_FICTICIA.entreno, diasPorSemana: 3, dias: [0, 2, 4] } })
     await expect(page.getByText('Tu menú y la compra se quedan como están.')).toBeVisible()
     await confirmar(page)
-    await expect(page.getByText('1 de 2 sesiones'), 'la semana en curso no cambia').toBeVisible()
     await page.goto('./#/entreno')
+    await expect(page.getByText('1 de 2 sesiones').first(), 'la semana en curso no cambia').toBeVisible()
     await page.getByRole('button', { name: 'Semana siguiente' }).click()
     await expect(page.getByText('0 de 3 sesiones')).toBeVisible()
     await page.getByRole('button', { name: 'Semana anterior' }).click()

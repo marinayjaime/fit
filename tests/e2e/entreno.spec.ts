@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { abrir, cambiarFecha, poner, preparar } from './ayudas.ts'
+import { abrir, cambiarFecha, poner, preparar, semanaEnEntreno } from './ayudas.ts'
 
 const dia = (page: import('@playwright/test').Page, d: string) => page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${d}:`, 'i') })
 
@@ -50,7 +50,7 @@ test('visitas: marcar y finalizar es una, otra visita real suma, y casa va apart
   await cambiarFecha(page, '2026-12-21')
   await page.goto('./#/hoy')
   await page.getByRole('button', { name: 'Marcar como hecha' }).click()
-  await expect(page.getByText('1 visita al gimnasio')).toBeVisible()
+  await semanaEnEntreno(page, '1 visita al gimnasio')
   await page.getByRole('link', { name: 'Ver lo registrado' }).click()
   await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
   await page.getByRole('button', { name: /^Marcar hecha la serie 1/ }).first().click()
@@ -91,7 +91,7 @@ test('semana complicada el domingo: el objetivo cabe en los días que quedan', a
   await expect(page.getByText('0 de 1 sesión').first()).toBeVisible()
   await page.goto('./#/hoy')
   await page.getByRole('button', { name: 'Marcar como hecha' }).click()
-  await expect(page.getByText('1 de 1 sesión').first()).toBeVisible()
+  await semanaEnEntreno(page, '1 de 1 sesión')
 })
 
 test.describe('Criterio 6: entrenamiento', () => {
@@ -101,7 +101,7 @@ test.describe('Criterio 6: entrenamiento', () => {
     await cambiarFecha(page, '2026-12-21')
     await page.goto('./#/hoy')
     await page.getByRole('button', { name: 'Marcar como hecha' }).click()
-    await expect(page.getByText('1 de 3 sesiones')).toBeVisible()
+    await semanaEnEntreno(page, '1 de 3 sesiones')
     await page.getByRole('link', { name: 'Ver lo registrado' }).click()
     await poner(page.getByRole('radio', { name: /^Con prisa/ }))
     await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
@@ -197,19 +197,66 @@ test.describe('Criterio 6: entrenamiento', () => {
   })
 })
 
-test('marcar como hecha: el círculo de la semana, y Hoy pregunta por la que se quedó sin marcar', async ({ page }) => {
+test('marcar como hecha: el círculo de la semana, y en el calendario de Hoy la que se quedó sin marcar', async ({ page }) => {
   await abrir(page, '2026-12-16')
   await preparar(page, 'jaime')
   await page.goto('./#/entreno')
   await expect(page.getByRole('button', { name: /^Marcar como hecha/ }), 'antes de empezar no se marca nada').toHaveCount(0)
   await cambiarFecha(page, '2026-12-23')
   await page.goto('./#/hoy')
-  await expect(page.getByRole('heading', { name: /^¿Hiciste «/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Sí, hecha' }).click()
-  await expect(page.getByText('1 de 3 sesiones')).toBeVisible()
-  await expect(page.getByRole('heading', { name: /^¿Hiciste «/ })).toHaveCount(0)
+  const lunes = page.getByRole('group', { name: 'diciembre 2026' }).getByRole('button', { name: /^lunes, 21 de diciembre:/ })
+  await expect(lunes).toHaveAccessibleName(/sin marcar$/)
+  await lunes.click()
+  await page.locator('.eventos').getByRole('button', { name: /Sin marcar/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Marcar como hecha/ }).click()
+  await expect(lunes).toHaveAccessibleName(/entreno hecho$/)
+  await expect(page.locator('.eventos').getByRole('button', { name: /Hecha/ })).toBeVisible()
+  await semanaEnEntreno(page, '1 de 3 sesiones')
   await page.goto('./#/entreno')
   await page.getByRole('button', { name: /^Marcar como hecha: .*miércoles, 23 de diciembre$/ }).click()
   await expect(page.getByText('2 de 3 sesiones').first()).toBeVisible()
   await expect(page.getByRole('button', { name: /^Marcar como hecha/ })).toHaveCount(0)
+})
+
+test('Hoy: la próxima sesión y un calendario con el entreno y las comidas de cada día', async ({ page }) => {
+  await abrir(page, '2026-12-17')
+  await preparar(page, 'jaime')
+  await page.goto('./#/hoy')
+  // Solo dos cosas, sin más textos.
+  await expect(page.locator('main > section')).toHaveCount(2)
+  await expect(page.locator('.portada-dia')).toContainText('Tu próxima sesión')
+  await expect(page.locator('.portada-dia')).toContainText('Lunes, 21 de diciembre')
+  await expect(page.getByText(/Ese día podrás|primera semana|Antes de empezar|Hoy comes|lista de la compra/i)).toHaveCount(0)
+  const mes = (nombre: string) => page.getByRole('group', { name: nombre })
+  const dia = (d: string) => page.getByRole('button', { name: new RegExp(`^${d}:`) })
+  await expect(mes('diciembre 2026').getByRole('button')).toHaveCount(31)
+  await expect(dia('jueves, 17 de diciembre')).toHaveAttribute('aria-current', 'date')
+  // Se abre por el primer día de entreno, con lo que toca.
+  await expect(dia('lunes, 21 de diciembre')).toHaveAttribute('aria-pressed', 'true')
+  const eventos = page.locator('.eventos').getByRole('listitem')
+  await expect(eventos).toHaveCount(4)
+  await expect(page.getByRole('button', { name: 'Apuntar un entreno' }), 'un día que no ha llegado no se apunta').toHaveCount(0)
+  await dia('viernes, 25 de diciembre').click()
+  await expect(eventos.first()).toContainText('Navidad')
+  // Enero, donde acaba el plan; más allá no hay nada que ver.
+  await page.getByRole('button', { name: 'Mes siguiente' }).click()
+  await expect(mes('enero 2027').getByRole('button')).toHaveCount(31)
+  await expect(page.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Hoy', exact: true }).click()
+  await expect(dia('jueves, 17 de diciembre')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('Nada previsto.')).toBeVisible()
+  // El entreno abre su día; el plato, su receta.
+  await dia('lunes, 21 de diciembre').click()
+  await eventos.first().getByRole('button').click()
+  await expect(page.getByRole('dialog', { name: 'Lunes, 21 de diciembre' }).getByRole('link', { name: 'Ver la ficha' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await eventos.last().getByRole('link').click()
+  await expect(page).toHaveURL(/#\/receta\//)
+  // Un día pasado sin sesión se puede apuntar desde aquí.
+  await cambiarFecha(page, '2026-12-22')
+  await page.goto('./#/hoy')
+  await page.getByRole('button', { name: 'Apuntar un entreno' }).click()
+  await page.getByRole('button', { name: 'Guardar visita' }).click()
+  await expect(dia('martes, 22 de diciembre')).toHaveAccessibleName(/entreno hecho$/)
+  await expect(eventos.first()).toContainText('Entreno por tu cuenta')
 })

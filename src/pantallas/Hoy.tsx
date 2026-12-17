@@ -5,63 +5,43 @@ import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
-import { diasDeSemana, diaSemana, festivo, formatear, LETRA_DIA, lunesDe, sumarDias } from '../dominio/fechas.ts'
+import { festivo, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { estadoVisto, recetaDe, revisarReceta } from '../dominio/menu.ts'
-import { estadoSesion, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
-import { Boton, Icono, Vacio } from '../ui/base.tsx'
-import { FilaEnlace } from '../ui/fila.tsx'
+import { estadoSesion, type SesionGuardada } from '../dominio/planificacion.ts'
+import type { FechaCivil } from '../dominio/tipos.ts'
+import { Icono, Vacio } from '../ui/base.tsx'
+import { Calendario, mesDe, type Marca } from '../ui/calendario.tsx'
 import { CambiarLugar, enLugar, MarcarHecha } from '../ui/hecha.tsx'
-import { letraDe } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Plato } from '../ui/plato.tsx'
-import { compraDe, conCambios, entrenoDe, mayuscula } from './comun.ts'
-import { HojaDia } from './HojaDia.tsx'
+import { conCambios, entrenoDe, mayuscula } from './comun.ts'
+import { EtiquetaEstado, HojaDia } from './HojaDia.tsx'
 
-/** El punto de partida: qué toca hoy y el camino a cada sección. */
+/** Dos cosas: la próxima sesión y un calendario con lo que toca cada día. */
 export function Hoy() {
-  const { datos, yo, almacen } = useFit()
-  const [dia, setDia] = useState<string | null>(null)
+  const { datos } = useFit()
   const f = hoy()
-  const antes = f < datos.hogar.inicio
-  const semana = antes ? datos.hogar.inicio : lunesDe(f)
-  const siguienteSemana = sumarDias(semana, 7)
-  const res = resumenSemana(semana, datos.sesiones, datos.semanas, datos.visitas)
   const enCurso = new Set(datos.entrenos.filter((e) => e.estado === 'en-curso' && e.sesionId).map((e) => e.sesionId!))
   const deHoy = datos.sesiones.find((s) => s.fecha === f)
   const abierta = datos.entrenos.find((e) => e.estado === 'en-curso' && e.sesionId && !datos.visitas.some((v) => v.sesionId === e.sesionId))
-  const pendiente = (s: (typeof datos.sesiones)[number]) => ['planificada', 'en-curso'].includes(estadoSesion(s, f, datos.visitas, enCurso))
+  const pendiente = (s: SesionGuardada) => ['planificada', 'en-curso'].includes(estadoSesion(s, f, datos.visitas, enCurso))
   const sesion = datos.sesiones.find((s) => s.id === abierta?.sesionId) ?? (deHoy?.estado === 'omitida' && !datos.visitas.some((v) => v.sesionId === deHoy.id) ? undefined : deHoy) ?? datos.sesiones.find((s) => s.fecha > f && pendiente(s))
   const estado = sesion && estadoSesion(sesion, f, datos.visitas, enCurso)
   const entreno = sesion && entrenoDe(datos, sesion.id)
   const hecha = sesion && datos.visitas.find((v) => v.sesionId === sesion.id)
-  const visitaHoy = datos.visitas.find((v) => v.fecha === f)
   const siguiente = entreno && estado === 'en-curso' ? entreno.contenido.ficha.principal.find((i) => datos.series.filter((s) => s.entreno === entreno.id && s.clave === i.clave && s.hecha).length < i.series) : null
-  // La última de los días anteriores que se quedó sin marcar: se pregunta una vez y se resuelve aquí.
-  const olvidada = datos.sesiones.filter((s) => s.fecha < f && s.fecha >= sumarDias(f, -6) && s.id !== sesion?.id && estadoSesion(s, f, datos.visitas, enCurso) === 'sin-registrar').sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
-  const restr = datos.confirmadas!.nutricion.restricciones
-  const comidas = TIPOS_COMIDA.map((t) => {
-    const c = datos.menu.comidas.find((x) => x.fecha === f && x.tipo === t)
-    const a = c && datos.menu.asignaciones.find((x) => x.comida === c.id && x.para === yo.id)
-    if (!a) return null
-    const receta = recetaDe(datos.menu, a, COCINA)
-    return { t, a, receta, estado: receta ? estadoVisto(a, receta, restr, COCINA.ingredientes) : a.estado, evito: receta ? revisarReceta(receta, a.sustituciones, restr, COCINA.ingredientes).conflictos : [] }
-  }).filter((x) => x !== null)
-  const compra = compraDe(datos, semana)
-  const finde = !antes && diaSemana(f) >= 5
-  const hayMenu = (s: string) => datos.menu.comidas.some((c) => c.fecha >= s && c.fecha <= sumarDias(s, 6) && datos.menu.asignaciones.some((a) => a.comida === c.id && a.para === yo.id))
-  const hayPlan = datos.sesiones.some((s) => s.fecha >= siguienteSemana) || datos.semanas.some((s) => s.semana >= siguienteSemana)
 
   return (
     <>
-      <Cabecera destacado="Hoy" titulo={mayuscula(formatear(f, 'largo'))} sub={festivo(f) ? `${festivo(f)}. Comprueba el horario del gimnasio.` : undefined} />
+      <Cabecera destacado="Hoy" titulo={mayuscula(formatear(f, 'largo'))} />
       <main className="contenido inicio">
         {sesion ? (
           <section className="portada-dia" aria-labelledby="prox">
             <div className="resumen-dia">
               <div>
-                <span className="rotulo">{estado === 'en-curso' ? 'En curso' : sesion.fecha === f ? 'Hoy entrenas' : antes ? 'Primera sesión' : visitaHoy ? 'Hoy ya has entrenado' : 'Hoy descansas'}</span>
+                <span className="rotulo">{estado === 'en-curso' ? 'En curso' : estado === 'realizada' ? 'Sesión de hoy' : 'Tu próxima sesión'}</span>
                 <h2 id="prox">{sesion.contenido.titulo}</h2>
-                {sesion.fecha > f && <div className="peq">{estado === 'en-curso' ? `Empezada ${entreno!.fecha === f ? 'hoy' : `el ${formatear(entreno!.fecha, 'medio')}`}` : `${antes ? '' : 'Próxima: '}${formatear(sesion.fecha, 'medio')}`}</div>}
+                {estado !== 'realizada' && <div className="peq">{estado === 'en-curso' ? `Empezada ${entreno!.fecha === f ? 'hoy' : `el ${formatear(entreno!.fecha, 'medio')}`}` : sesion.fecha === f ? 'Hoy' : sesion.fecha === sumarDias(f, 1) ? 'Mañana' : mayuscula(formatear(sesion.fecha, 'largo'))}</div>}
                 <div className="fila peq"><Icono n="reloj" t={18}/>{entreno?.contenido.ficha.minutos ?? sesion.contenido.habitual.minutos} min</div>
               </div>
               <img className="pesa" alt="" src={`${import.meta.env.BASE_URL}volumen/fuerza.png`} />
@@ -72,7 +52,6 @@ export function Hoy() {
               <>
                 <Link className="boton primario" to={`/sesion/${sesion.id}`}>{(estado === 'en-curso' || sesion.fecha === f) && <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M4 3Q4 1 6 2L18 9Q20 10 18 11L6 18Q4 19 4 17Z" fill="currentColor"/></svg>}{estado === 'en-curso' ? 'Seguir entrenando' : sesion.fecha === f ? 'Empezar entrenamiento' : 'Ver los ejercicios'}</Link>
                 {sesion.fecha === f && estado !== 'en-curso' && <MarcarHecha sesion={sesion} />}
-                {sesion.fecha > f && estado !== 'en-curso' && <p className="peq">Ese día podrás marcarla como hecha aquí mismo.</p>}
               </>
             )}
           </section>
@@ -80,48 +59,66 @@ export function Hoy() {
           <Vacio titulo="No te quedan sesiones"><p>Prepara las próximas cuatro semanas.</p><Link className="boton" to="/entreno">Ir a Entreno</Link></Vacio>
         )}
 
-        {olvidada && <section className="ficha pila g6 olvidada" aria-labelledby="olv">
-          <span className="rotulo">{formatear(olvidada.fecha, 'largo')}</span>
-          <h2 id="olv">¿Hiciste «{olvidada.contenido.titulo}»?</h2>
-          <div className="fila"><Boton primario className="crece" onClick={() => { almacen.marcarAsistencia(olvidada.fecha, 'gimnasio', olvidada.id); almacen.avisar('Apuntada en el gimnasio. Si fue en casa, toca ese día en «Tu semana».') }}><Icono n="ok" t={18} />Sí, hecha</Boton>
-            <Boton className="crece" onClick={() => void almacen.hacer((b) => b.rpc('omitir_sesion', { p_sesion: olvidada.id, p_omitir: true }), 'Sin problema: no hace falta recuperarla.')}>No la hice</Boton></div>
-        </section>}
-
         {datos.propuesta && <div className="nota verde pila g6"><p><strong>Falta guardar tu menú.</strong></p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Ver el menú propuesto</Link></div>}
 
-        {!antes && <section aria-labelledby="com">
-          <div className="fila entre"><h2 id="com">Hoy comes</h2><Link className="paso peq" to="/menu">Ver la semana<Icono n="der" t={18}/></Link></div>
-          {comidas.length > 0 ? <div className="comidas-hoy">{comidas.map(({ t, a, receta, estado, evito }) => receta
-            ? <Link key={t} className="bocado" to={`/receta/${receta.id}?asignacion=${a.id}`}><Plato id={receta.id}/><span><span className="rotulo">{NOMBRE_TIPO[t]}</span><br />{receta.nombre}{a.sustituciones.length > 0 && <span className="peq"> {conCambios(a.sustituciones)}</span>}{estado === 'revisar' && <><br /><span className="etiqueta roja">{evito.length ? `Por revisar: lleva ${evito.map((i) => COCINA.ingredientes[i]!.nombre).join(', ')}` : 'Por revisar'}</span></>}{estado === 'por-verificar' && <><br /><span className="etiqueta ambar">Por verificar</span></>}</span><Icono n="der" t={17}/></Link>
-            : <Link key={t} className="bocado sin-plato" to={`/menu?semana=${semana}&dia=${f}&comida=${t}`}><span><span className="rotulo">{NOMBRE_TIPO[t]}</span><br />{a.come === 'fuera' ? 'Comes fuera' : 'Elige un plato'}</span><Icono n="der" t={17}/></Link>)}</div>
-            : !datos.propuesta && <p className="suave">No hay comidas para hoy en el menú.</p>}
-        </section>}
-
-        <section className="pila g6" aria-label={antes ? 'Antes de empezar' : 'La semana'}>
-          {antes && <h2>Antes de empezar</h2>}
-          <FilaEnlace a={`/compra?semana=${semana}`} icono="compra" titulo="Ver lista de la compra" sub={compra.texto} />
-          {antes && <FilaEnlace a={`/menu?semana=${semana}`} icono="menu" titulo="Mirar el menú" sub="Cambia lo que no te apetezca" />}
-          {finde && !datos.propuesta && !hayMenu(siguienteSemana) && <FilaEnlace a={`/menu/propuesta?semana=${siguienteSemana}`} icono="menu" titulo="Hacer el menú de la semana que viene" sub="Aún no tiene platos" />}
-          {finde && sesion && !hayPlan && <FilaEnlace a="/entreno" icono="entreno" titulo="Preparar más semanas de entreno" sub="Tu plan acaba esta semana" />}
-        </section>
-
-        <section aria-labelledby="sem">
-          <div className="fila entre"><h2 id="sem">{antes ? 'Tu primera semana' : 'Tu semana'}</h2><Link className="paso peq" aria-label={`Entreno, ${res.texto}`} to={`/entreno?semana=${semana}`}><strong>{res.texto}</strong><Icono n="der" t={18}/></Link></div>
-          {res.gimnasio + res.casa > 0 && <p className="peq">{textoVisitas(res)}</p>}
-          <div className="tira">
-            {diasDeSemana(semana).map((d, i) => {
-              const s = datos.sesiones.find((x) => x.fecha === d)
-              const v = datos.visitas.find((x) => x.fecha === d)
-              const hecha = s && datos.visitas.some((x) => x.sesionId === s.id)
-              const texto = v ? 'asistencia registrada' : hecha ? 'sesión hecha otro día' : s?.estado === 'omitida' ? 'sesión omitida' : s ? (d < f ? 'sin registrar' : `sesión ${letraDe(s.contenido.clase)}`) : 'sin sesión'
-              return <button type="button" key={d} aria-label={`${formatear(d, 'largo')}: ${texto}`} aria-current={d === f ? 'date' : undefined} className={d === f ? 'es-hoy' : ''} onClick={() => setDia(d)}><span aria-hidden="true">{LETRA_DIA[i]}</span>
-                <span aria-hidden="true" className={`punto ${v?.sesionId || hecha ? 'hecha' : v ? 'visita' : s ? (d < f || s.estado === 'omitida' ? 'pasada' : 'plan') : ''}`}>{v ? <Icono n="ok" t={16} /> : s ? letraDe(s.contenido.clase) : '·'}</span></button>
-            })}
-          </div>
-          {!antes && deHoy?.id !== sesion?.id && !visitaHoy && <Boton chico texto onClick={() => setDia(f)}>¿Has entrenado hoy? Apúntalo</Boton>}
-        </section>
+        {/* Antes de empezar, hoy no tiene nada: se abre por el primer día con algo. */}
+        <Agenda inicial={f < datos.hogar.inicio && sesion ? sesion.fecha : f} />
       </main>
-      <HojaDia fecha={dia} cerrar={() => setDia(null)} />
     </>
+  )
+}
+
+function Agenda({ inicial }: { inicial: FechaCivil }) {
+  const { datos, yo } = useFit()
+  const f = hoy()
+  const [dia, setDia] = useState(inicial)
+  const [mes, setMes] = useState(mesDe(inicial))
+  const [hoja, setHoja] = useState<'ver' | 'visita' | null>(null)
+  const enCurso = new Set(datos.entrenos.filter((e) => e.estado === 'en-curso' && e.sesionId).map((e) => e.sesionId!))
+  const sesionDe = (d: FechaCivil) => datos.sesiones.find((s) => s.fecha === d)
+  const estadoDe = (s: SesionGuardada) => estadoSesion(s, f, datos.visitas, enCurso)
+  const marca = (d: FechaCivil): Marca | null => {
+    if (datos.visitas.some((v) => v.fecha === d)) return 'hecha'
+    const s = sesionDe(d), e = s && estadoDe(s)
+    return !e || e === 'omitida' ? null : e === 'realizada' ? 'hecha' : e === 'sin-registrar' ? 'sin-marcar' : 'plan'
+  }
+  const describir = (d: FechaCivil) => { const s = sesionDe(d), m = marca(d); return m === 'hecha' ? 'entreno hecho' : s ? `${s.contenido.titulo}${m === 'sin-marcar' ? ', sin marcar' : m ? '' : ', omitida'}` : festivo(d) ?? 'sin entreno' }
+  // De mes en mes, mientras haya algo que ver.
+  const fechas = [f, ...datos.sesiones.map((s) => s.fecha), ...datos.visitas.map((v) => v.fecha)].sort()
+  const elegir = (d: FechaCivil) => { setDia(d); setMes(mesDe(d)) }
+  const cambiarMes = (m: string) => elegir(mesDe(f) === m ? f : datos.sesiones.map((s) => s.fecha).filter((d) => mesDe(d) === m).sort()[0] ?? `${m}-01`)
+
+  const sesion = sesionDe(dia)
+  const estado = sesion && estadoDe(sesion)
+  const visitaSesion = sesion && datos.visitas.find((v) => v.sesionId === sesion.id)
+  const otras = datos.visitas.filter((v) => v.fecha === dia && v.id !== visitaSesion?.id)
+  const restr = datos.confirmadas!.nutricion.restricciones
+  const comidas = TIPOS_COMIDA.flatMap((t) => {
+    const c = datos.menu.comidas.find((x) => x.fecha === dia && x.tipo === t)
+    const a = c && datos.menu.asignaciones.find((x) => x.comida === c.id && x.para === yo.id)
+    if (!a) return []
+    const receta = recetaDe(datos.menu, a, COCINA)
+    return [{ t, a, receta, estado: receta ? estadoVisto(a, receta, restr, COCINA.ingredientes) : a.estado, evito: receta ? revisarReceta(receta, a.sustituciones, restr, COCINA.ingredientes).conflictos : [] }]
+  })
+  const fiesta = festivo(dia)
+
+  return (
+    <section className="agenda" aria-labelledby="cal">
+      <Calendario mes={mes} dia={dia} hoy={f} desde={mesDe(fechas[0]!)} hasta={mesDe(fechas.at(-1)!)} marca={marca} describir={describir} elegir={elegir} cambiarMes={cambiarMes} />
+      <div className="agenda-dia">
+        <div className="fila entre"><h3 id="dia" aria-live="polite">{mayuscula(formatear(dia, 'largo'))}</h3>
+          {dia <= f && dia >= datos.hogar.inicio && <button type="button" className="apuntar" aria-label="Apuntar un entreno" onClick={() => setHoja('visita')}><Icono n="mas" t={22} /></button>}</div>
+        <ul className="eventos" aria-labelledby="dia">
+          {fiesta && <li><div className="evento fiesta"><span><strong>{fiesta}</strong><span className="peq">Comprueba el horario del gimnasio</span></span></div></li>}
+          {sesion && <li><button type="button" className={`evento entreno${estado === 'realizada' ? ' hecho' : ''}`} onClick={() => setHoja('ver')}><span><strong>{sesion.contenido.titulo}</strong><span className="peq">{visitaSesion && visitaSesion.fecha !== dia ? `Hecha el ${formatear(visitaSesion.fecha, 'largo')}` : `${sesion.contenido.habitual.minutos} min`}</span></span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}<Icono n="der" t={17} /></button></li>}
+          {otras.map((v) => <li key={v.id}><button type="button" className="evento entreno hecho" onClick={() => setHoja('ver')}><span><strong>{datos.sesiones.find((s) => s.id === v.sesionId)?.contenido.titulo ?? 'Entreno por tu cuenta'}</strong><span className="peq">{mayuscula(enLugar(v.lugar))}</span></span><EtiquetaEstado estado="realizada" /><Icono n="der" t={17} /></button></li>)}
+          {comidas.map(({ t, a, receta, estado, evito }) => <li key={t}>{receta
+            ? <Link className="evento comida" to={`/receta/${receta.id}?asignacion=${a.id}`}><span><span className="peq">{NOMBRE_TIPO[t]}</span><strong>{receta.nombre}{a.sustituciones.length > 0 && <span className="peq"> {conCambios(a.sustituciones)}</span>}</strong>{estado === 'revisar' && <span className="etiqueta roja">{evito.length ? `Por revisar: lleva ${evito.map((i) => COCINA.ingredientes[i]!.nombre).join(', ')}` : 'Por revisar'}</span>}{estado === 'por-verificar' && <span className="etiqueta ambar">Por verificar</span>}</span><Plato id={receta.id} /></Link>
+            : <Link className="evento comida" to={`/menu?semana=${lunesDe(dia)}&dia=${dia}&comida=${t}`}><span><span className="peq">{NOMBRE_TIPO[t]}</span><strong>{a.come === 'fuera' ? 'Comes fuera' : 'Elige un plato'}</strong></span><Icono n="der" t={17} /></Link>}</li>)}
+        </ul>
+        {!fiesta && !sesion && !otras.length && !comidas.length && <p className="suave">Nada previsto.</p>}
+      </div>
+      <HojaDia key={hoja} fecha={hoja && dia} inicial={hoja ?? 'ver'} cerrar={() => setHoja(null)} />
+    </section>
   )
 }

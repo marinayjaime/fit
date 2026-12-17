@@ -14,13 +14,13 @@ import { entrenoDe, mayuscula } from './comun.ts'
 type Modo = 'ver' | 'mover' | 'visita' | 'corregir'
 
 /** Todo lo que se puede hacer con un día del calendario. */
-export function HojaDia({ fecha, cerrar }: { fecha: FechaCivil | null; cerrar: () => void }) {
-  return fecha ? <Contenido key={fecha} fecha={fecha} cerrar={cerrar} /> : null
+export function HojaDia({ fecha, inicial = 'ver', cerrar }: { fecha: FechaCivil | null; inicial?: 'ver' | 'visita'; cerrar: () => void }) {
+  return fecha ? <Contenido key={fecha} fecha={fecha} inicial={inicial} cerrar={cerrar} /> : null
 }
 
-function Contenido({ fecha, cerrar }: { fecha: FechaCivil; cerrar: () => void }) {
+function Contenido({ fecha, inicial, cerrar }: { fecha: FechaCivil; inicial: Modo; cerrar: () => void }) {
   const { datos, almacen } = useFit()
-  const [modo, setModo] = useState<Modo>('ver')
+  const [modo, setModo] = useState<Modo>(inicial)
   const [elegida, setElegida] = useState<Visita | null>(null)
   const [quitar, setQuitar] = useState<Visita | null>(null)
   const f = hoy()

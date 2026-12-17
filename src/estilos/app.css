@@ -223,12 +223,6 @@ body:has(.bienvenida) { background: #eef4ff; }
 .leyenda i { width: 16px; height: 16px; border-radius: 4px; border: 2px solid var(--tinta); background: #fff; }
 .leyenda i.r { background: var(--tomate); border-color: var(--tomate); border-radius: 50%; }
 .leyenda i.s { border: 2px dashed var(--linea-fuerte); }
-.tira { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.punto { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 1rem/1 var(--titular); }
-.punto.plan { border: 2px solid var(--tinta); background: var(--papel); }
-.punto.hecha { background: var(--tomate); color: #fff; }
-.punto.visita { border: 2px solid var(--tomate); color: var(--tomate); background: #fff; }
-.punto.pasada { border: 2px dashed var(--tinta-2); }
 
 /* Sello de asistencia: el único adorno con movimiento. */
 .sello { flex: none; display: grid; place-items: center; width: 88px; height: 88px; border: 4px solid var(--tomate); border-radius: 50%; color: var(--tomate); transform: rotate(-9deg); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 5px var(--tomate); background: var(--papel); font: 850 1.1rem/1 var(--titular); text-align: center; }
@@ -364,7 +358,7 @@ details[open] > summary::before { content: '−'; }
 .movil .temporizador .boton { color: white; border: 1px solid white; }
 .movil :is(button,a):active { opacity: .8; }
 .movil .hoja-cuerpo { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
-.movil .contenido.inicio { gap: 8px; padding-top: 10px; }
+.movil .contenido.inicio { gap: 14px; padding-top: 10px; }
 .rotulo { font-size: .875rem; line-height: 1.22; font-weight: 680; letter-spacing: .045em; text-transform: uppercase; color: var(--azul); }
 .paso { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; gap: 2px; font-weight: 580; color: var(--azul); }
 .paso strong { font-weight: 590; }
@@ -381,21 +375,49 @@ details[open] > summary::before { content: '−'; }
 .resumen-dia .rotulo { color: #cde7ff; }
 .resumen-dia h2 { font-size: clamp(1.7rem,7.6vw,2rem); margin-block: 4px 8px; line-height: 1.03; }
 .resumen-dia .fila { gap: 5px; font-weight: 550; }
-.inicio .tira { background: white; padding: 8px; border-radius: 22px; box-shadow: var(--sombra); gap: 0; }
-.inicio .tira > button { display: grid; justify-items: center; min-height: 52px; border: 0; background: none; border-radius: 14px; font-size: .875rem; padding: 0; gap: 4px; color: var(--tinta-2); font-weight: 580; line-height: 1.2; }
-.inicio .tira .es-hoy { color: var(--azul); font-weight: 750; box-shadow: none; }
-.inicio .punto { background: #f0f3f8; font-weight: 690; }
-.inicio .punto.plan { color: var(--azul); background: #eaf3ff; border: 2px solid #4386ee; }
-.inicio .punto.hecha, .inicio .punto.visita { background: #007861; color: white; border-color: #007861; }
-.inicio .es-hoy .plan { background: var(--azul); color: white; border: none; box-shadow: 0 0 0 2px white,0 0 0 4px #a5cbff; }
-.comidas-hoy { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr); margin-bottom: 12px; }
-.bocado, .plato-dia, .registro { background: #fff; box-shadow: var(--sombra); border: none; border-radius: 22px; }
-.bocado { display: flex; padding: 6px 12px 6px 8px; align-items: center; gap: 10px; font-weight: 590; text-decoration: none; line-height: 1.17; }
-.bocado > svg { color: #647189; margin-left: auto; }
+/* Calendario de Hoy, al modo del de Apple: hoy en rojo y lo demás en blanco y negro. */
+.agenda { background: #fff; border-radius: 26px; box-shadow: var(--sombra); overflow: hidden; }
+.calendario { --rojo: #d70015; container-type: inline-size; padding: 10px 8px 8px; touch-action: pan-y; }
+.cal-cabeza { display: flex; align-items: center; padding-left: 10px; }
+.cal-cabeza h2 { margin-right: auto; font-size: 1.5rem; font-weight: 720; }
+.cal-cabeza h2 span:first-child { display: inline-block; }
+.cal-cabeza h2 span:first-child::first-letter { text-transform: uppercase; }
+.cal-cabeza .ano { color: var(--tinta-2); font-weight: 450; }
+.cal-cabeza button { display: grid; place-items: center; flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--rojo); border-radius: 50%; font-weight: 600; }
+.cal-cabeza button:disabled { color: #a3acba; }
+.cal-dias { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); justify-items: center; }
+.cal-letras { color: var(--tinta-2); font-size: min(.8125rem, 5cqi); font-weight: 600; padding: 4px 0; }
+.cal-mes button { display: grid; justify-items: center; align-content: start; width: 100%; min-height: 52px; padding: 2px 0 0; border: 0; background: none; }
+.cal-mes > :is(button,span) { border-top: 1px solid #e8ecf3; width: 100%; }
+.cal-mes .num { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: min(1.1875rem, 6.4cqi); font-weight: 480; line-height: 1; font-variant-numeric: tabular-nums; }
+.cal-mes > :nth-child(7n) .num, .cal-mes > :nth-child(7n-1) .num { color: var(--tinta-2); }
+.cal-mes [aria-current] .num { color: var(--rojo); font-weight: 720; }
+.cal-mes [aria-pressed=true] .num { background: var(--tinta); color: #fff; font-weight: 700; }
+.cal-mes [aria-current][aria-pressed=true] .num { background: var(--rojo); color: #fff; }
+.cal-mes .marca { display: grid; place-items: center; height: 12px; color: var(--verde); }
+.cal-mes .marca::before { content: ''; width: 7px; height: 7px; border-radius: 50%; }
+.cal-mes .marca.plan::before { background: var(--azul); }
+.cal-mes .marca.sin-marcar::before { border: 2px solid #a35f00; }
+.cal-mes .marca.hecha::before { display: none; }
+.cal-mes .marca svg { stroke-width: 3; }
+.agenda-dia { padding: 10px 14px 14px; background: #f8fafd; border-top: 1px solid #e0e6ef; }
+.agenda-dia .fila.entre { min-height: 44px; }
+.agenda-dia h3 { font-size: 1.0625rem; font-weight: 680; }
+.agenda-dia .apuntar { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -8px; padding: 0; border: 0; background: none; color: #d70015; border-radius: 50%; }
+.evento { --franja: var(--azul); position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 8px 0 8px 14px; border: 0; background: none; text-align: left; text-decoration: none; line-height: 1.22; }
+.evento::before { content: ''; position: absolute; left: 0; inset-block: 8px; width: 4px; border-radius: 2px; background: var(--franja); }
+.evento.hecho { --franja: var(--verde); } .evento.comida { --franja: #e08600; } .evento.fiesta { --franja: #8793a8; }
+.evento > span:first-child { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 2px; overflow-wrap: anywhere; hyphens: auto; }
+.evento strong { font-weight: 620; }
+.evento > span:first-child .peq { color: var(--tinta-2); font-weight: 450; }
+.evento > svg { flex: none; color: #647189; }
+.evento > .etiqueta { flex: none; }
+.evento .vajilla { flex: 0 0 52px; width: 52px; }
+.eventos li + li { border-top: 1px solid #e6ebf3; }
+@media (prefers-reduced-motion: no-preference) { .cal-mes { animation: mes .18s ease-out; } @keyframes mes { from { opacity: .3; } } }
+.plato-dia, .registro { background: #fff; box-shadow: var(--sombra); border: none; border-radius: 22px; }
 .vajilla { height: auto; filter: drop-shadow(0 5px 4px #232b4930); }
-.bocado .vajilla { flex: 0 0 62px; width: 62px; }
-.bocado.sin-plato { min-height: 62px; padding-left: 14px; }
-.bocado .rotulo, .plato-dia .rotulo { color: #566581; font-size: .875rem; }
+.plato-dia .rotulo { color: #566581; font-size: .875rem; }
 .movil .contenido.cocina-dia { gap: 10px; padding-top: 4px; }
 .cocina-dia .semana-nav button { border: none; border-radius: 50%; color: var(--azul); box-shadow: var(--sombra); }
 .cocina-dia .semana-nav h2 { font-weight: 650; }
@@ -674,8 +696,6 @@ button, a, summary, label { touch-action: manipulation; }
 .portada-dia .marcar .aro { background: none; border-color: #fff; color: #fff; }
 .lograda { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; font-weight: 680; }
 .lograda .aro { border-color: #fff; }
-.olvidada .rotulo { text-transform: none; letter-spacing: 0; }
-.olvidada .rotulo::first-letter { text-transform: uppercase; }
 .guia-hecha { display: flex; align-items: center; gap: 8px; color: var(--tinta-2); }
 .guia-hecha .aro { width: 22px; height: 22px; }
 .semana-dias li { position: relative; }

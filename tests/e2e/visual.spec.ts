@@ -6,7 +6,7 @@ import { abrir, cambiarPersona, cambiarFecha, preparar, abrirMenu, sinDesborde }
 
 /** Ruta, título de la pantalla y un texto que solo aparece en ella. */
 const PANTALLAS: [ruta: string, titulo: string | RegExp, propio: string | RegExp][] = [
-  ['hoy', 'Lunes, 21 de diciembre', /de 3 sesiones/],
+  ['hoy', 'Lunes, 21 de diciembre', 'Piernas y empuje'],
   ['entreno', 'Entreno', '21-27 de diciembre'],
   ['entreno?vista=mes', 'Entreno', 'Diciembre de 2026'],
   ['entreno?vista=catalogo', 'Entreno', ejercicioPorId['prensa-piernas']!.nombre],

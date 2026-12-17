@@ -68,4 +68,4 @@ El historial guarda una copia de cada ficha, así que los cambios no alteran lo 
 Desde la app, sin tocar código:
 
 - **Entreno → «Añadir cuatro semanas más»:** con las respuestas actuales. En la última semana del plan sale a la vista; antes, en «Cambiar mi plan».
-- **Menú → semana vacía:** «Hacer el menú de esta semana», o «Copiar otra semana» para editarla. El fin de semana, Hoy avisa si la siguiente está vacía.
+- **Menú → semana vacía:** «Hacer el menú de esta semana», o «Copiar otra semana» para editarla.

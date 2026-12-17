@@ -33,6 +33,7 @@ test.describe('Criterio 10: subdirectorio y uso sin conexión', () => {
     await context.setOffline(true)
     await expect(page.getByText('Sin conexión.')).toBeVisible()
     await page.goto('./#/entreno?vista=catalogo')
+    await page.getByRole('heading', { name: 'Piernas y glúteos' }).click()
     await page.locator('main .item').first().click()
     await expect(page.locator('main img').first()).toBeVisible()
     expect(await page.locator('main img').first().evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBeGreaterThan(0)

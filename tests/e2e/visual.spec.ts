@@ -9,7 +9,7 @@ const PANTALLAS: [ruta: string, titulo: string | RegExp, propio: string | RegExp
   ['hoy', 'Lunes, 21 de diciembre', 'Piernas y empuje'],
   ['entreno', 'Entreno', '21-27 de diciembre'],
   ['entreno?vista=mes', 'Entreno', 'Piernas y empuje'],
-  ['entreno?vista=catalogo', 'Entreno', ejercicioPorId['prensa-piernas']!.nombre],
+  ['entreno?vista=catalogo&grupo=pierna', 'Entreno', ejercicioPorId['prensa-piernas']!.nombre],
   ['ejercicio/prensa-piernas', ejercicioPorId['prensa-piernas']!.nombre, /Errores/],
   ['menu', 'Menú', 'Ver lista de la compra'],
   ['compra?vista=lista', 'Compra', 'Frigorífico'],

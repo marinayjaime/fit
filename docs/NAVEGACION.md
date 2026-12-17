@@ -25,7 +25,7 @@
 | Sección | Responde a | Lleva a |
 | --- | --- | --- |
 | Hoy | ¿Cuál es mi próxima sesión y qué toca cada día? | La sesión, cada día del calendario y cada receta |
-| Entreno | ¿Qué entreno esta semana? | La ficha de cada día de entreno, el mismo calendario que en Hoy y cambiar el plan |
+| Entreno | ¿Qué entreno esta semana? | La ficha de cada día de entreno, el mismo calendario que en Hoy y cambiar el plan. «Ejercicios» tiene cuatro apartados plegados, con una línea por ejercicio |
 | Menú | ¿Qué comemos? | La receta, cambiar un plato y la compra |
 | Compra | ¿Qué hace falta? | «Productos» tiene las secciones plegadas; al abrir una salen tres productos por fila. Tocar uno abre su ficha: qué lleva por 100 g, cuánto pide el menú, las unidades y «Añadir». El círculo de la foto lo añade sin abrirla. «Carrito» tiene solo lo añadido, y su círculo marca lo ya cogido |
 | Progreso | ¿Cómo voy? | Los entrenos hechos y el peso |

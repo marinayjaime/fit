@@ -171,12 +171,29 @@ test.describe('Criterio 6: entrenamiento', () => {
     await abrir(page, '2026-12-16')
     await preparar(page, 'marina')
     await page.goto('./#/entreno?vista=catalogo')
-    await expect(page.locator('main .item')).toHaveCount(8)
-    await page.getByRole('button', { name: /^Ver los .* ejercicios/ }).click()
-    const n = await page.locator('main .item').count()
-    expect(n).toBe(38)
-    const rotas = await page.evaluate(async () => {
-      const ids = [...document.querySelectorAll<HTMLAnchorElement>('main .item')].map((a) => a.hash.split('/').pop()!)
+    // Cuatro apartados plegados: al abrir uno se cierra el anterior, y entre todos están los 38, cada uno una vez.
+    const grupos = page.locator('.grupo summary')
+    await expect(grupos).toHaveCount(4)
+    await expect(page.locator('main .item')).toHaveCount(0)
+    const ids: string[] = []
+    for (let k = 0; k < 4; k++) {
+      await grupos.nth(k).click()
+      await expect(page.locator('.grupo details[open]')).toHaveCount(1)
+      await expect(page.locator('.grupo').nth(k).locator('.item').first()).toBeVisible()
+      await expect(grupos.nth(k), 'el título tocado sigue a la vista').toBeInViewport({ ratio: 0.9 })
+      ids.push(...await page.locator('main .item').evaluateAll((xs) => xs.map((a) => (a as HTMLAnchorElement).hash.split('/').pop()!)))
+    }
+    expect(ids).toHaveLength(38)
+    expect(new Set(ids).size).toBe(38)
+    // Al volver de una ficha, el apartado sigue abierto.
+    await page.locator('main .item').first().click()
+    await page.getByRole('button', { name: 'Volver' }).click()
+    await expect(page.locator('.grupo').nth(3).locator('.item').first()).toBeVisible()
+    await page.getByLabel('Buscar').fill('gluteos')
+    await expect(page.locator('main .item').filter({ hasText: 'Prensa de piernas sentada' })).toBeVisible()
+    await page.getByLabel('Buscar').fill('zzz')
+    await page.getByRole('button', { name: 'Ver todos' }).click()
+    const rotas = await page.evaluate(async (ids) => {
       const src = document.querySelector<HTMLImageElement>('main .item img')!.getAttribute('src')!
       const dir = src.slice(0, src.lastIndexOf('videos/'))
       const urls = ids.flatMap((id) => [1, 2].map((k) => `${dir}videos/${id}-${k}.webp`))
@@ -184,7 +201,7 @@ test.describe('Criterio 6: entrenamiento', () => {
       for (const u of urls) await new Promise<void>((r) => { const i = new Image(); i.onload = () => { if (!i.naturalWidth) malas.push(u); r() }; i.onerror = () => { malas.push(u); r() }; i.src = u })
       for (const id of ids) { const r = await fetch(`${dir}videos/${id}.mp4`); if (!r.ok || !r.headers.get('content-type')?.startsWith('video/')) malas.push(`${id}.mp4`) }
       return malas
-    })
+    }, ids)
     expect(rotas).toEqual([])
   })
 

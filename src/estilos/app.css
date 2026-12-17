@@ -520,12 +520,9 @@ details[open] > summary::before { content: '−'; }
   background: linear-gradient(160deg,#fff1d9,white 58%); box-shadow: var(--sombra); line-height: 1.14;
 }
 .mosaico .baldosa:nth-child(3n+2) { background: linear-gradient(160deg,#d9f6ec,white 58%); }
-.mosaico .baldosa:nth-child(3n), .catalogo .baldosa { background: linear-gradient(165deg,#e1ebff,white 70%); }
+.mosaico .baldosa:nth-child(3n) { background: linear-gradient(165deg,#e1ebff,white 70%); }
 .mosaico .baldosa strong { font-weight: 640; overflow-wrap: anywhere; }
 .mosaico .baldosa img { align-self: center; object-fit: contain; width: 100%; height: 95px; }
-.catalogo .baldosa { padding: 0 0 12px; overflow: hidden; }
-.mosaico.catalogo .baldosa img { height: auto; aspect-ratio: 4/3; object-fit: cover; }
-.catalogo .baldosa strong { padding-inline: 12px; }
 .mosaico .baldosa .fila { gap: 4px; margin-top: auto; flex-wrap: wrap; }
 .receta-cab { display: flex; align-items: center; gap: 14px; background: linear-gradient(115deg,#fff1d9,white); border-radius: 24px; padding: 12px; }
 .receta-cab img { width: 42%; }
@@ -540,6 +537,15 @@ details[open] > summary::before { content: '−'; }
 .pasillo summary::after { content: ''; width: 9px; height: 9px; margin: -4px 10px 0 12px; border: solid var(--azul); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .pasillo details[open] > summary::after { margin-top: 5px; transform: rotate(225deg); }
 .pasillo summary::before { content: none !important; }
+/* Catálogo de ejercicios: cuatro apartados plegados y, dentro, una línea por ejercicio. */
+.grupo summary { gap: 10px; min-height: 68px; scroll-margin: 12px; }
+.grupo summary h2 { min-width: 0; padding-inline: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.grupo summary img, .ejercicios img { flex: 0 0 auto; width: 68px; height: 51px; border-radius: 12px; object-fit: cover; }
+.ejercicios li + li { border-top: 1px solid var(--linea); }
+.ejercicios .item { display: flex; align-items: center; gap: 12px; min-height: 63px; padding: 5px 6px 5px 0; color: inherit; text-decoration: none; line-height: 1.15; }
+.ejercicios .crece { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ejercicios strong { font-weight: 620; }
+.ejercicios .item > svg { flex: 0 0 auto; color: var(--azul); }
 /* Tres por fila para desplazarse poco. Tocar el producto abre su ficha; el círculo, sobre la foto, lo añade o lo marca. */
 .estante { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,6rem),1fr)); gap: 6px; padding-bottom: 8px; }
 .articulo { position: relative; min-width: 0; }

@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
-import { EJERCICIOS, NOMBRE_PATRON } from '../contenido/ejercicios.ts'
+import { EJERCICIOS } from '../contenido/ejercicios.ts'
 import type { Datos } from '../datos/almacen.ts'
 import { minutosPrevistos } from '../dominio/ajuste.ts'
 import { hoy } from '../datos/entorno.ts'
@@ -10,7 +10,7 @@ import { NOMBRE_CLASE } from '../dominio/entreno.ts'
 import { diasDeSemana, diaSemana, esFechaCivil, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { uuidNuevo } from '../dominio/ids.ts'
 import { estadoSesion, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
-import type { Experiencia, FechaCivil, Patron } from '../dominio/tipos.ts'
+import type { Ejercicio, Experiencia, FechaCivil } from '../dominio/tipos.ts'
 import { Boton, Campo, Contador, Hoja, Icono, NavSemana, Segmento, Vacio } from '../ui/base.tsx'
 import { MiniFigura, rutaFoto } from '../ui/figura.tsx'
 import { enLugar } from '../ui/hecha.tsx'
@@ -152,21 +152,36 @@ function SiguienteBloque({ dentro = false }: { dentro?: boolean }) {
   )
 }
 
+/** Cuatro apartados que entre todos tienen cada ejercicio una sola vez. El paseo del granjero va con los de brazos: lo que limita es el agarre. */
+const GRUPOS: { id: string; nombre: string; foto: string; tiene: (e: Ejercicio) => boolean }[] = [
+  { id: 'pierna', nombre: 'Piernas y glúteos', foto: 'prensa-piernas', tiene: (e) => ['rodilla', 'bisagra'].includes(e.patron) || e.id === 'elevacion-gemelos' },
+  { id: 'torso', nombre: 'Pecho, espalda y brazos', foto: 'press-pecho-maquina', tiene: (e) => /^(empuje|traccion)/.test(e.patron) || (e.patron === 'accesorio' && e.id !== 'elevacion-gemelos') },
+  { id: 'abdomen', nombre: 'Abdomen', foto: 'plancha-frontal', tiene: (e) => e.patron === 'tronco' },
+  { id: 'cardio', nombre: 'Cardio y estiramientos', foto: 'bici-estatica', tiene: (e) => ['cardio', 'movilidad'].includes(e.patron) },
+]
+
 function Catalogo() {
-  const [patron, setPatron] = useState<Patron | ''>('')
-  const [equipo, setEquipo] = useState<'' | 'casa' | 'gimnasio'>('')
-  const [ampliado, setAmpliado] = useState(false)
+  const [q, setQ] = useSearchParams()
   const [texto, setTexto] = useState('')
   const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  const xs = EJERCICIOS.filter((e) => (!patron || e.patron === patron) && (!equipo || (equipo === 'casa') === e.casa) && (!texto || norm(`${e.nombre} ${e.musculos.join(' ')}`).includes(norm(texto))))
+  const buscado = norm(texto.trim())
+  const hallados = buscado ? EJERCICIOS.filter((e) => norm(`${e.nombre} ${e.musculos.join(' ')}`).includes(buscado)) : []
+  // El apartado abierto va en la dirección: al volver de una ficha sigue abierto. Abrir uno cierra el otro, para que la pantalla sea corta.
+  const abierto = q.get('grupo')
+  const tocado = useRef<HTMLElement | null>(null)
+  const abrir = (id: string, cabecera: HTMLElement) => { tocado.current = cabecera; setQ({ vista: 'catalogo', ...(abierto === id ? {} : { grupo: id }) }, { replace: true }) }
+  // Al cerrarse el de arriba todo sube: el título que se acaba de tocar tiene que seguir a la vista.
+  useLayoutEffect(() => { tocado.current?.scrollIntoView({ block: 'nearest' }) }, [abierto])
+  const lista = (xs: readonly Ejercicio[]) => <ul className="ejercicios">{xs.map((e) => <li key={e.id}><Link className="item" to={`/ejercicio/${e.id}`}><img src={rutaFoto(e.id, 2)} alt="" width={640} height={480} loading="lazy" /><span className="crece"><strong>{e.nombre}</strong><span className="peq suave">{mayuscula(e.musculos.join(', '))}</span></span><Icono n="der" t={18} /></Link></li>)}</ul>
   return (
     <section className="pila" aria-label="Catálogo de ejercicios">
       <Campo etiqueta="Buscar">{(p) => <input {...p} type="search" value={texto} placeholder="Nombre o músculo" onChange={(e) => setTexto(e.target.value)} />}</Campo>
-      <div className="fila"><div className="crece"><Campo etiqueta="Movimiento">{(p) => <select {...p} value={patron} onChange={(e) => setPatron(e.target.value as Patron | '')}><option value="">Todos</option>{(Object.keys(NOMBRE_PATRON) as Patron[]).map((x) => <option key={x} value={x}>{NOMBRE_PATRON[x]}</option>)}</select>}</Campo></div>
-        <div className="crece"><Campo etiqueta="Lugar">{(p) => <select {...p} value={equipo} onChange={(e) => setEquipo(e.target.value as typeof equipo)}><option value="">Cualquiera</option><option value="gimnasio">Solo gimnasio</option><option value="casa">También en casa</option></select>}</Campo></div></div>
-      <p className="peq suave" aria-live="polite">{xs.length} {xs.length === 1 ? 'ejercicio' : 'ejercicios'}</p>
-      {xs.length ? <div className="mosaico catalogo">{(ampliado ? xs : xs.slice(0, 8)).map((e) => <Link key={e.id} className="item baldosa" to={`/ejercicio/${e.id}`}><img src={rutaFoto(e.id, 2)} alt="" width={640} height={480} loading="lazy" /><strong>{e.nombre}</strong></Link>)}</div> : <Vacio titulo="Nada con esos filtros"><Boton chico onClick={() => { setPatron(''); setEquipo(''); setTexto('') }}>Quitar filtros</Boton></Vacio>}
-        {!ampliado && xs.length > 8 && <Boton onClick={() => setAmpliado(true)}>Ver los {xs.length} ejercicios</Boton>}
+      {buscado ? hallados.length ? <div className="pasillo">{lista(hallados)}</div> : <Vacio titulo="No hay ningún ejercicio así"><Boton chico onClick={() => setTexto('')}>Ver todos</Boton></Vacio>
+        : GRUPOS.map((g) => { const xs = EJERCICIOS.filter(g.tiene); return (
+          <section key={g.id} className="pasillo grupo" aria-label={g.nombre}><details open={abierto === g.id}>
+            <summary onClick={(e) => { e.preventDefault(); abrir(g.id, e.currentTarget) }}><img src={rutaFoto(g.foto, 2)} alt="" width={640} height={480} /><h2>{g.nombre}</h2><span className="cuenta">{xs.length}<span className="solo-lector"> ejercicios</span></span></summary>
+            {abierto === g.id && lista(xs)}
+          </details></section>) })}
     </section>
   )
 }

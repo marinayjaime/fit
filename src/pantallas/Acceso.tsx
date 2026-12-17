@@ -11,7 +11,14 @@ export function Portada() {
   const { almacen, entrar } = useAcceso()
   const ir = useNavigate()
   const { state } = useLocation() as { state: { destino?: string } | null }
-  useEffect(() => { document.title = 'FIT' }, [])
+  useEffect(() => {
+    document.title = 'FIT'
+    const tema = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (!tema) return
+    const anterior = tema.content
+    tema.content = '#eef4ff'
+    return () => { tema.content = anterior }
+  }, [])
   const abrir = (p: Slug) => {
     if (almacen?.cuenta.id !== p) entrar(p)
     void ir(state?.destino ?? '/hoy')
@@ -20,16 +27,15 @@ export function Portada() {
     <div className="movil bienvenida">
       {ES_DEMO && <BarraDemo />}
       <main className="portada">
-        <h1 className="marca"><img src={`${import.meta.env.BASE_URL}volumen/fit.png`} width="900" height="650" alt="FIT" /></h1>
+        <h1 className="marca"><img src={`${import.meta.env.BASE_URL}volumen/fit.png`} width="900" height="650" alt="FIT" fetchPriority="high" /></h1>
         <div className="perfiles" role="group" aria-label="Perfiles">
           {(['marina', 'jaime'] as const).map((p) => (
             <button key={p} type="button" className={`entrar de-${p}`} onClick={() => abrir(p)}>
-              <span className="avatar" aria-hidden="true">{NOMBRES[p][0]}</span>
               <span className="nombre">{NOMBRES[p]}</span>
-              <Icono n="der" t={22} />
+              <span className="flecha" aria-hidden="true"><Icono n="der" t={19} /></span>
             </button>
           ))}
-        {(['marina', 'jaime'] as const).filter((p) => pendientesDe(p) > 0).map((p) => <p key={p} className="peq suave">{NOMBRES[p]} tiene cambios sin enviar en este móvil. Se enviarán cuando entre con conexión.</p>)}
+          {(['marina', 'jaime'] as const).filter((p) => pendientesDe(p) > 0).map((p) => <p key={p} className="peq aviso-perfil">{NOMBRES[p]} tiene cambios sin enviar en este móvil. Se enviarán cuando entre con conexión.</p>)}
         </div>
       </main>
     </div>

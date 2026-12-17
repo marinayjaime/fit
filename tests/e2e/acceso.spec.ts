@@ -5,7 +5,11 @@ test.describe('Criterio 1: acceso', () => {
   test('dos botones, sin correo ni contraseña, y cada cual ve lo suyo', async ({ page }) => {
     await abrir(page, '2026-12-16')
     await expect(page.getByRole('main').getByRole('button')).toHaveCount(2)
-    for (const nombre of ['Marina', 'Jaime']) await expect(page.getByRole('button', { name: nombre, exact: true })).toBeVisible()
+    for (const nombre of ['Marina', 'Jaime']) {
+      const boton = page.getByRole('button', { name: nombre, exact: true })
+      await expect(boton).toBeVisible()
+      await expect(boton).toHaveText(nombre)
+    }
     await expect(page.locator('main input')).toHaveCount(0)
     await preparar(page, 'marina')
     await page.goto('./#/')

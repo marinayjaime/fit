@@ -47,7 +47,7 @@ test.describe('Criterio 10: subdirectorio y uso sin conexión', () => {
     // Cambiar de persona no pierde nada: se queda en el móvil y la portada lo dice.
     await page.goto('./#/ajustes')
     await page.getByRole('button', { name: 'Cambiar de persona' }).click()
-    await page.getByRole('button', { name: 'Entrar con Marina' }).click()
+    await page.getByRole('button', { name: 'Marina', exact: true }).click()
     await expect(page.getByRole('alert'), 'sin red y sin nada guardado aquí').toContainText('No hemos podido cargar tus datos')
     await page.getByRole('button', { name: 'Cambiar de persona' }).click()
     await expect(page.getByText('Jaime tiene cambios sin enviar en este móvil.')).toBeVisible()

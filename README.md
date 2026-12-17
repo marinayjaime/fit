@@ -23,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-Abre la dirección que aparece, que termina en `/fit/`. Es el **modo demo**: pulsa «Entrar con Marina» o «Entrar con Jaime».
+Abre la dirección que aparece, que termina en `/fit/`. Es el **modo demo**: pulsa «Marina» o «Jaime».
 
 La demo guarda todo en tu navegador, con las mismas reglas que la hoja de Google. La barra superior permite simular otra fecha. Para empezar de cero: Perfil → «Reiniciar la demo». La demo y la versión real usan claves de almacenamiento distintas, y la demo nunca entra en la compilación de producción.
 
@@ -64,7 +64,7 @@ Los vídeos de los ejercicios se graban con Blender: los pasos están en [script
 
 ## Datos y privacidad
 
-**No hay contraseñas.** Al abrir FIT se elige «Entrar con Marina» o «Entrar con Jaime». Quien tenga la dirección puede entrar con los dos nombres, ver y cambiar todo, incluidos el peso, las medidas y las notas. Si el repositorio es público, la dirección del script también se puede encontrar en el código de la web. Para no correr ese riesgo, no apuntes ahí nada que no quieras que se vea.
+**No hay contraseñas.** Al abrir FIT se elige «Marina» o «Jaime». Quien tenga la dirección puede entrar con los dos nombres, ver y cambiar todo, incluidos el peso, las medidas y las notas. Si el repositorio es público, la dirección del script también se puede encontrar en el código de la web. Para no correr ese riesgo, no apuntes ahí nada que no quieras que se vea.
 
 | Dato | Dónde aparece |
 | --- | --- |

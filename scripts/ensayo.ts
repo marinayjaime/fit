@@ -45,7 +45,7 @@ export async function ensayar({ navegador, app, servidor, avisar, preparar }: Op
     return x.tablas!
   }
   const conDatos = (t: Record<string, Fila[]>) => Object.entries(t).filter(([, filas]) => filas.length).map(([n]) => n)
-  const entrar = async (p: Page, nombre: string) => { await p.getByRole('button', { name: `Entrar con ${nombre}` }).click(); await p.locator('h1').waitFor() }
+  const entrar = async (p: Page, nombre: string) => { await p.getByRole('button', { name: nombre, exact: true }).click(); await p.locator('h1').waitFor() }
 
   let limpiar: (() => Promise<void>) | null = null
   try {

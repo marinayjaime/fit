@@ -161,31 +161,27 @@ dialog.hoja[open] { animation: subir .2s ease-out; }
     linear-gradient(155deg, #c0dcff, #edf5ff 55%, #f6f7fc);
 }
 .bienvenida .demo { background: #ffffff70; border-radius: 0; }
-.portada {
-  flex: 1; display: flex; flex-direction: column; justify-content: center;
-  padding: 16px 20px calc(24px + env(safe-area-inset-bottom)); gap: 20px;
+/* Arriba, la marca; abajo, al alcance del pulgar, los dos perfiles. */
+.portada { flex: 1; display: flex; flex-direction: column; }
+.portada .marca { flex: 1; display: grid; place-items: center; min-height: 0; padding: 16px 0; }
+.portada .marca img { width: 100%; height: clamp(170px, 38dvh, 340px); object-fit: contain; filter: drop-shadow(0 18px 18px #294fb63d); }
+.portada .perfiles {
+  display: grid; gap: 12px; padding: 24px 20px calc(28px + env(safe-area-inset-bottom));
+  background: #fff; border-radius: 36px 36px 0 0; box-shadow: 0 -14px 40px #1f3f8a1f;
 }
-.portada .marca { margin: 0 -16px; position: relative; }
-.portada .marca::before {
-  content: ""; position: absolute; inset: 84% 21% 6%;
-  background: radial-gradient(ellipse,#3861c74a,transparent 70%); filter: blur(5px);
-}
-.portada .marca img {
-  display: block; width: 100%; height: clamp(142px,34dvh,310px); object-fit: contain;
-  filter: drop-shadow(0 10px 12px #294fb62b);
-}
-.portada .perfiles { display: grid; gap: 14px; }
-.portada .perfiles h2 {
-  text-align: center; font-size: clamp(1.65rem,7.6vw,2rem); letter-spacing: -.042em;
-  margin-bottom: 10px; font-weight: 740;
-}
+.portada .perfiles .peq { text-align: center; }
 .portada .entrar {
-  min-height: 76px; padding: 18px 14px; text-align: center;
-  border: 1px solid white; border-radius: 28px;
-  background: linear-gradient(120deg, #fffffff5, #ffffffad);
-  box-shadow: 0 10px 24px #2943770e, 0 2px 4px #29437708;
-  font: 660 1.25rem/1.2 var(--titular); color: var(--tinta); letter-spacing: -.025em;
+  display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 12px 18px 12px 14px; text-align: left;
+  border: 1px solid #dbe4f3; border-radius: 26px; background: #f5f8fe; color: var(--tinta);
 }
+.entrar .avatar {
+  flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; color: #fff;
+  font: 750 1.5rem/1 var(--titular); box-shadow: inset 0 1px 1px #ffffff59, 0 6px 12px -4px #17307a66;
+}
+.de-marina .avatar { background: linear-gradient(145deg, #7c6bd6, #4a3a9f); }
+.de-jaime .avatar { background: linear-gradient(145deg, #2c71e8, #0a3f9f); }
+.entrar .nombre { flex: 1; font: 700 1.4rem/1.2 var(--titular); letter-spacing: -.03em; }
+.entrar svg { flex: none; color: var(--azul); }
 .entrar:focus-visible { outline: 3px solid #1248ab; outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
   .entrar { transition: transform .16s ease; }

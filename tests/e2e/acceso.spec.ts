@@ -4,11 +4,12 @@ import { abrir, elegirDelMenu, verCompra, cambiarPersona, confirmar, entrar, JAI
 test.describe('Criterio 1: acceso', () => {
   test('dos botones, sin correo ni contraseña, y cada cual ve lo suyo', async ({ page }) => {
     await abrir(page, '2026-12-16')
-    await expect(page.getByRole('main').getByRole('button')).toHaveText(['Entrar con Marina', 'Entrar con Jaime'])
+    await expect(page.getByRole('main').getByRole('button')).toHaveCount(2)
+    for (const nombre of ['Marina', 'Jaime']) await expect(page.getByRole('button', { name: nombre, exact: true })).toBeVisible()
     await expect(page.locator('main input')).toHaveCount(0)
     await preparar(page, 'marina')
     await page.goto('./#/')
-    await page.getByRole('button', { name: 'Entrar con Jaime' }).click()
+    await page.getByRole('button', { name: 'Jaime', exact: true }).click()
     await expect(page.getByText('Pregunta 1 de 11')).toBeVisible()
     await cambiarPersona(page, 'marina')
     await expect(page, 'ya respondió: directo a Hoy').toHaveURL(/#\/hoy$/)
@@ -93,7 +94,7 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
     await expect(page.getByRole('alert')).toBeVisible()
     await page.getByRole('button', { name: 'Guardar y salir' }).click()
-    await page.getByRole('button', { name: 'Entrar con Marina' }).click()
+    await page.getByRole('button', { name: 'Marina', exact: true }).click()
     await expect(page.getByText('Pregunta 3 de 11')).toBeVisible()
     await page.getByRole('button', { name: 'Anterior' }).click()
     await page.getByRole('button', { name: 'Anterior' }).click()
@@ -112,7 +113,7 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await responder(page, MARINA_FICTICIA)
     await confirmar(page)
     await page.goto('./#/')
-    await page.getByRole('button', { name: 'Entrar con Marina' }).click()
+    await page.getByRole('button', { name: 'Marina', exact: true }).click()
     await expect(page).toHaveURL(/#\/hoy$/)
   })
 

@@ -13,15 +13,15 @@ export const RESPUESTAS = { marina: MARINA_FICTICIA, jaime: JAIME_FICTICIO } as 
 export async function abrir(page: Page, fecha: string): Promise<void> {
   await page.addInitScript((f) => { if (!localStorage.getItem('fit-demo:reloj')) localStorage.setItem('fit-demo:reloj', JSON.stringify(f)) }, fecha)
   await page.goto('./')
-  await expect(page.getByRole('button', { name: 'Entrar con Marina' })).toBeVisible({ timeout: 40_000 })
+  await expect(page.getByRole('button', { name: 'Marina', exact: true })).toBeVisible({ timeout: 40_000 })
 }
 export async function cambiarFecha(page: Page, fecha: string): Promise<void> {
   await page.evaluate((f) => localStorage.setItem('fit-demo:reloj', JSON.stringify(f)), fecha)
   await page.reload()
 }
 export async function entrar(page: Page, quien: Perfil): Promise<void> {
-  await page.getByRole('button', { name: `Entrar con ${NOMBRE[quien]}` }).click()
-  await expect(page.getByRole('button', { name: /^Entrar con/ })).toHaveCount(0)
+  await page.getByRole('button', { name: NOMBRE[quien], exact: true }).click()
+  await expect(page.getByRole('group', { name: 'Perfiles' })).toHaveCount(0)
   await expect(page.locator('h1')).toBeVisible()
 }
 export async function cambiarPersona(page: Page, a: Perfil): Promise<void> {

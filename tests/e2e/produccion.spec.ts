@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { elegirDelMenu, verCompra, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, abrirMenu, responder, type Perfil } from './ayudas.ts'
 import { movil, Red } from './red.ts'
 
-const entrar = async (p: Page, quien: Perfil) => { await p.goto('./'); await p.getByRole('button', { name: `Entrar con ${NOMBRE[quien]}` }).click() }
+const entrar = async (p: Page, quien: Perfil) => { await p.goto('./'); await p.getByRole('button', { name: NOMBRE[quien], exact: true }).click() }
 const visitaLibre = async (page: Page, dia: string) => {
   await page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${dia}:`, 'i') }).click()
   await page.getByRole('button', { name: 'Apuntar un entreno' }).click()
@@ -14,7 +14,7 @@ test('al abrir no hay demo ni se llama a nadie hasta elegir persona', async ({ p
   const externas: string[] = []
   page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4174/')) externas.push(r.url()) })
   await page.goto('./#/progreso')
-  await expect(page.getByRole('button', { name: 'Entrar con Marina' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Marina', exact: true })).toBeVisible()
   await expect(page.getByText('DEMO')).toHaveCount(0)
   expect(externas).toEqual([])
 })

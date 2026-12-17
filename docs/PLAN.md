@@ -9,7 +9,7 @@
 ## Restricciones globales
 
 - Node 24 LTS; `es-ES`; kg y unidades métricas; semanas de lunes a domingo; fechas civiles `YYYY-MM-DD`; instantes en UTC.
-- Textos exactos: «Entrar con Marina», «Entrar con Jaime», «Empezar entrenamiento», «Marcar como hecha» (antes «Marcar asistencia»), «Ver lista de la compra», «Confirmar mi plan», «Revisar mis respuestas», «Cambiar de persona».
+- Textos exactos: «Marina», «Jaime», «Empezar entrenamiento», «Marcar como hecha» (antes «Marcar asistencia»), «Ver lista de la compra», «Confirmar mi plan», «Revisar mis respuestas», «Cambiar de persona».
 - Sin datos reales, precios, IA externa, analítica ni promesas de resultados corporales.
 - En el cliente solo la dirección del script de Google.
 

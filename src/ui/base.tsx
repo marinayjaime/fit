@@ -66,18 +66,21 @@ export function Contador({ valor, min, max, paso = 1, cambiar, etiqueta, texto }
   )
 }
 
-/** Un número grande con su barra: se arrastra o se ajusta con los botones. Sin elegir todavía, se ve un guion. */
+/** Un número grande con su barra: se arrastra o se ajusta con los botones. Hasta que se elige no hay valor, y la barra lo dice. */
 export function Medidor({ etiqueta, valor, min, max, paso, inicio, unidad, cambiar }: { etiqueta: string; valor: number; min: number; max: number; paso: number; inicio: number; unidad: string; cambiar: (n: number) => void }) {
   const hay = valor >= min
   const poner = (v: number) => cambiar(Math.min(max, Math.max(min, v)))
   const mueve = (d: number) => poner(hay ? valor + d : inicio)
+  // El navegador no avisa si se elige justo donde ya estaba la barra, en el mínimo.
+  const elegirMinimo = (e: { currentTarget: HTMLInputElement }) => { if (!hay) poner(Number(e.currentTarget.value)) }
   const parte = hay ? ((valor - min) / Math.max(1, max - min)) * 100 : 0
   return (
     <div className="medidor" role="group" aria-label={etiqueta}>
-      <div className="medidor-cab"><span aria-hidden="true">{etiqueta}</span><output aria-live="polite">{hay ? <>{valor} <small>{unidad}</small></> : '—'}</output></div>
-      <div className="medidor-barra">
-        <button type="button" aria-label={`Menos: ${etiqueta}`} disabled={hay && valor <= min} onClick={() => mueve(-paso)}>−</button>
-        <input type="range" aria-label={`${etiqueta}, en minutos`} aria-valuetext={hay ? `${valor} ${unidad}` : 'Sin elegir'} min={min} max={max} step={paso} value={hay ? valor : min} style={{ ['--parte' as string]: `${parte}%` }} onChange={(e) => poner(Number(e.target.value))} />
+      <div className="medidor-cab"><span aria-hidden="true">{etiqueta}</span><output aria-live="polite">{hay ? <>{valor} <small>{unidad}</small></> : <small>Elige los minutos</small>}</output></div>
+      <div className={`medidor-barra${hay ? '' : ' sin-elegir'}`}>
+        <button type="button" aria-label={`Menos: ${etiqueta}`} disabled={!hay || valor <= min} onClick={() => mueve(-paso)}>−</button>
+        <input type="range" aria-label={`${etiqueta}, en minutos`} aria-valuetext={hay ? `${valor} ${unidad}` : 'Sin elegir'} min={min} max={max} step={paso} value={hay ? valor : min} style={{ ['--parte' as string]: `${parte}%` }} onChange={(e) => poner(Number(e.target.value))}
+          onClick={elegirMinimo} onKeyUp={(e) => { if (/^(Arrow|Home|End|Page|Enter| )/.test(e.key)) elegirMinimo(e) }} />
         <button type="button" aria-label={`Más: ${etiqueta}`} disabled={hay && valor >= max} onClick={() => mueve(paso)}>+</button>
       </div>
     </div>

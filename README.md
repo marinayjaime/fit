@@ -68,13 +68,13 @@ Los vídeos de los ejercicios se graban con Blender: los pasos están en [script
 
 | Dato | Dónde aparece |
 | --- | --- |
-| Respuestas, plan, entrenos, visitas, medidas, notas y borrador de menú | Solo en el perfil de cada persona |
+| Respuestas, plan, entrenos, visitas, medidas, notas y borrador de menú | En el perfil de cada persona, que se puede abrir sin contraseña |
 | Menú publicado, raciones, sustituciones, favoritas, compra y criterios de cocina compartidos | En los dos perfiles |
 
 - El estado «Por verificar» de un plato sale en los dos perfiles, sin el motivo.
 - En la hoja de Google está todo. La ve quien tenga acceso a ella.
 - Cada móvil guarda una copia para abrir al momento y sin conexión, y los cambios pendientes de enviar.
-- No hay analítica, anuncios ni fuentes remotas. La app solo habla con tu script de Google.
+- No hay analítica, anuncios ni fuentes remotas. La app habla con tu script de Google y carga las fotos de los productos desde `prod-mercadona.imgix.net`. Sin conexión, en su lugar sale un dibujo.
 
 ### Exportar
 

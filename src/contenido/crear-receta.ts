@@ -1,5 +1,6 @@
 import type { EtiquetaReceta, LineaReceta, Receta, Sustitucion } from '../dominio/tipos.ts'
 import { ingredientePorId } from './ingredientes.ts'
+import { PASOS_VARIANTE } from './pasos-variantes.ts'
 
 /** Línea de receta, siempre en la unidad canónica del ingrediente. */
 export const l = (ingrediente: string, cantidad: number, nota?: string): LineaReceta =>
@@ -32,5 +33,7 @@ export function receta(datos: Omit<Receta, 'etiquetas' | 'racionesBase'>, festiv
   if (carne) etiquetas.push('carne')
   if (datos.minutosTotales <= 20) etiquetas.push('rapida')
   if (festiva) etiquetas.push('festiva')
-  return { ...datos, racionesBase: 2, etiquetas }
+  const variantes = PASOS_VARIANTE[datos.id] ?? {}
+  const sustituciones = datos.sustituciones.map((x) => { const pasos = variantes[`${x.de}>${x.a}`]; return pasos ? { ...x, pasos } : x })
+  return { ...datos, sustituciones, racionesBase: 2, etiquetas }
 }

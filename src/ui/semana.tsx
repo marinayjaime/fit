@@ -3,7 +3,7 @@ import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
 import type { TipoComida } from '../dominio/tipos.ts'
 import { COCINA } from '../contenido/cocina.ts'
 import { diasDeSemana, formatear, LETRA_DIA } from '../dominio/fechas.ts'
-import { recetaDe, type Menu } from '../dominio/menu.ts'
+import { SIN_EVITADOS, recetaDe, type Choque, type Menu } from '../dominio/menu.ts'
 import { Plato } from './plato.tsx'
 
 export function SemanaPlatos({ menu, semana, usuario }: { menu: Menu; semana: string; usuario: string }) {
@@ -34,16 +34,21 @@ export function SemanaPlatos({ menu, semana, usuario }: { menu: Menu; semana: st
   </div>
 }
 
-export function AvisosPlatos({ menu, fechas, usuario }: { menu: Menu; fechas: string[]; usuario: string }) {
+/** Si ya se dice qué comida hay que revisar, no hace falta repetir que hay alguna. */
+export function AvisosPlatos({ menu, fechas, usuario, choques }: { menu: Menu; fechas: string[]; usuario: string; choques: readonly Choque[] }) {
   const ids = new Set(menu.comidas.filter(c => fechas.includes(c.fecha)).map(c => c.id))
   const asignaciones = menu.asignaciones.filter(a => a.para === usuario && ids.has(a.comida))
   return <>
     {asignaciones.some(a => a.estado === 'por-verificar') && <p className="nota ambar">Por verificar · Revisa etiquetas y trazas antes de cocinar.</p>}
-    {asignaciones.some(a => a.estado === 'revisar') && <p className="nota roja">Hay platos por revisar en esta semana.</p>}
+    {!choques.length && asignaciones.some(a => a.estado === 'revisar') && <p className="nota roja">Hay platos por revisar en esta semana.</p>}
   </>
 }
 
 /** De cómo se ha hecho el menú solo se enseña lo que hay que vigilar: alergias, etiquetas y trazas. */
-export function Cuidados({ textos }: { textos: string[] }) {
-  return textos.filter((x) => /etiqueta|restricci|alerg|verificar|trazas/i.test(x)).map((x) => <p key={x} className="nota ambar">{x}</p>)
+export function Cuidados({ textos, choques }: { textos: string[]; choques: readonly Choque[] }) {
+  const cuidado = textos.filter((x) => (x === SIN_EVITADOS ? !choques.length : /etiqueta|restricci|alerg|verificar|trazas/i.test(x)))
+  return <>
+    {choques.length > 0 && <div className="nota roja">{choques.map((c) => <p key={c.fecha + c.tipo}><strong>Revisa {c.tipo === 'desayuno' ? 'el' : 'la'} {NOMBRE_TIPO[c.tipo].toLowerCase()} del {formatear(c.fecha, 'largo')}.</strong> Lleva {c.ingredientes.map((i) => COCINA.ingredientes[i]!.nombre).join(', ')}.</p>)}</div>}
+    {cuidado.length > 0 && <p className="nota ambar">{cuidado.join(' ')}</p>}
+  </>
 }

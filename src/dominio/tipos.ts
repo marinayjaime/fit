@@ -147,6 +147,8 @@ export interface Sustitucion {
   /** Cantidad nueva = cantidad original × factor (en la unidad canónica de `a`). */
   factor: number
   nota?: string
+  /** Qué cambia en la preparación: [texto de la receta, lo que hay que hacer]. */
+  pasos?: readonly (readonly [string, string])[]
 }
 
 export interface Receta {

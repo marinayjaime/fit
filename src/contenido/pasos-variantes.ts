@@ -1,0 +1,145 @@
+/**
+ * Qué cambia en la preparación con cada sustitución: [lo que dice la receta, lo que hay que hacer].
+ * Vacío quita ese paso. Lo que no aparece aquí se prepara igual y se llama igual (pan, avena, pasta o yogur).
+ * Hay pruebas: cada texto existe una sola vez y ningún paso nombra lo que se ha quitado.
+ */
+export type Retoque = readonly [busca: string, pone: string]
+
+const PIPAS: Retoque[] = [['las nueces', 'las pipas de calabaza']]
+const bebida = (nombre: string): Retoque[] => [['la leche', nombre]]
+const reposada = (nombre: string): Retoque[] => [['la bebida de soja', nombre]]
+
+export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
+  'gachas-manzana-nueces': {
+    'leche>bebida-avena': bebida('la bebida de avena'), 'leche>bebida-avena-sin-gluten': bebida('la bebida de avena'), 'leche>bebida-soja': bebida('la bebida de soja'),
+    'nueces>pipas-calabaza': PIPAS,
+  },
+  'yogur-kiwi-avena': { 'nueces>pipas-calabaza': [['las nueces troceadas', 'las pipas de calabaza']] },
+  'tostada-huevo-espinacas': {
+    'huevos>queso-fresco': [
+      ['Saltea las espinacas con la mitad del aceite 2 minutos y resérvalas.', 'Saltea las espinacas con el aceite 2 minutos.'],
+      ['Cuaja los huevos en la misma sartén con el resto del aceite, hasta que la clara y la yema estén hechas.', ''],
+      ['y el huevo', 'y el queso fresco en lonchas'],
+    ],
+  },
+  'tostada-queso-pera': { 'queso-fresco>crema-cacahuete': [['Reparte el queso fresco en lonchas o chafado.', 'Unta la crema de cacahuete.']] },
+  'avena-reposada-frutos-rojos': {
+    'bebida-soja>bebida-avena': reposada('la bebida de avena'), 'bebida-soja>bebida-avena-sin-gluten': reposada('la bebida de avena'), 'bebida-soja>leche': reposada('la leche'),
+  },
+  'tortitas-avena-platano': {
+    'leche>bebida-avena': bebida('la bebida de avena'), 'leche>bebida-avena-sin-gluten': bebida('la bebida de avena'), 'leche>bebida-soja': bebida('la bebida de soja'),
+  },
+  'tostada-cacahuete-platano': { 'crema-cacahuete>queso-fresco': [['Unta la crema de cacahuete.', 'Reparte el queso fresco en lonchas o chafado.']] },
+  'cuenco-fruta-almendras': { 'almendras>pipas-calabaza': [['Trocea las almendras y ponlas por encima.', 'Reparte las pipas de calabaza por encima.']] },
+  'tostada-queso-pepino': { 'queso-fresco>aguacate': [['el queso fresco en lonchas', 'el aguacate en láminas']] },
+  'merluza-horno-patata': {
+    'merluza-congelada>bacalao-congelado': [['Descongela la merluza', 'Descongela el bacalao'], ['la merluza con el ajo', 'el bacalao con el ajo']],
+    'merluza-congelada>pechuga-pollo': [
+      ['Descongela la merluza en la nevera desde la noche anterior.', 'Corta el pollo en filetes finos.'], ['la merluza con el ajo', 'el pollo con el ajo'],
+      ['Hornea de 10 a 12 minutos, hasta que el pescado esté opaco y se separe en lascas.', 'Hornea unos 18 minutos, hasta que el pollo no quede rosado por dentro.'],
+    ],
+  },
+  'salmon-quinoa': {
+    'salmon>pechuga-pollo': [
+      ['Cocina el salmón en la sartén con un poco de aceite, unos 4 minutos por lado, hasta que esté opaco en el centro.', 'Corta el pollo en filetes finos y cocínalo en la sartén con un poco de aceite, de 3 a 4 minutos por lado, hasta que no quede rosado por dentro.'],
+      ['con el salmón', 'con el pollo'],
+    ],
+  },
+  'bacalao-tomate': {
+    'bacalao-congelado>merluza-congelada': [['Descongela el bacalao', 'Descongela la merluza'], ['Pon el bacalao', 'Pon la merluza']],
+    'bacalao-congelado>pechuga-pollo': [
+      ['Descongela el bacalao en la nevera desde la noche anterior.', 'Corta el pollo en tiras.'],
+      ['Pon el bacalao sobre la salsa, tapa y cuece unos 7 minutos, hasta que se separe en lascas.', 'Pon el pollo en la salsa, tapa y cuece unos 10 minutos, removiendo a mitad, hasta que no quede rosado por dentro.'],
+    ],
+  },
+  'arroz-gambas-calabacin': {
+    'gambas-congeladas>merluza-congelada': [['Añade las gambas y cuece de 5 a 6 minutos más, hasta que las gambas estén opacas.', 'Añade la merluza, descongelada y en dados, y cuece de 5 a 6 minutos más, hasta que esté opaca y se separe en lascas.']],
+    'gambas-congeladas>pechuga-pollo': [
+      ['Rehoga el pimiento, el calabacín y el ajo con el aceite 6 minutos.', 'Dora el pollo en dados con el aceite 6 minutos. Añade el pimiento, el calabacín y el ajo y rehoga 6 minutos.'],
+      ['Añade las gambas y cuece de 5 a 6 minutos más, hasta que las gambas estén opacas.', 'Cuece de 5 a 6 minutos más y comprueba que el pollo no quede rosado por dentro.'],
+    ],
+  },
+  'cerdo-pimientos-patata': {
+    'lomo-cerdo>pechuga-pollo': [
+      ['Haz el lomo en una sartén caliente unos 3 minutos por lado, hasta que esté hecho por dentro.', 'Haz el pollo, en filetes finos, en una sartén caliente de 3 a 4 minutos por lado, hasta que no quede rosado por dentro.'],
+      ['la carne', 'el pollo'],
+    ],
+  },
+  'pollo-lombarda-manzana': {
+    'contramuslo-pollo>salmon': [
+      ['Hornea la patata en gajos y el pollo con la mitad del aceite unos 35 minutos.', 'Hornea la patata en gajos con la mitad del aceite unos 35 minutos y añade el salmón en los últimos 12.'],
+      ['Comprueba que el pollo no tenga partes rosadas junto al centro; si', 'Comprueba que el salmón esté opaco en el centro; si'],
+    ],
+    'nueces>pipas-calabaza': PIPAS,
+  },
+  'guiso-pollo-patata': {
+    'contramuslo-pollo>lomo-cerdo': [
+      ['Dora el pollo con la mitad del aceite 6 minutos y resérvalo. No laves el pollo crudo y limpia bien la tabla y el cuchillo.', 'Dora la carne en dados con la mitad del aceite 6 minutos y resérvala. Limpia bien la tabla y el cuchillo.'],
+      ['Devuelve el pollo', 'Devuelve la carne'], ['el pollo no tenga partes rosadas', 'la carne esté hecha por dentro'],
+    ],
+  },
+  'pisto-arroz': { 'arroz-integral>quinoa': [['Cuece el arroz integral unos 35 minutos, o el tiempo del paquete.', 'Enjuaga la quinoa y cuécela 15 minutos en el doble de agua.'], ['con el arroz', 'con la quinoa']] },
+  'pasta-berenjena-queso': { 'queso-feta>nueces': [['el queso desmenuzado', 'las nueces troceadas']] },
+  'pasta-bolonesa-pavo': {
+    'pavo-picado>atun-lata': [['Añade la carne y desmenúzala 6 minutos, hasta que no quede rosada.', ''], ['cuece 12 minutos a fuego suave.', 'cuece 12 minutos a fuego suave. Añade el atún escurrido al final.']],
+  },
+  'cuscus-verduras-almendras': {
+    'cuscus-integral>quinoa': [['Hidrata el cuscús con la misma cantidad de agua hirviendo, tapado, 5 minutos. Suéltalo con un tenedor.', 'Enjuaga la quinoa y cuécela 15 minutos en el doble de agua. Suéltala con un tenedor.']],
+    'almendras>pipas-calabaza': [['las almendras troceadas', 'las pipas de calabaza']],
+  },
+  'ensalada-arroz-atun': {
+    'vinagre-vino>limon': [['el vinagre', 'el zumo de limón']],
+    'atun-lata>huevos': [['enfríalo con agua fría.', 'enfríalo con agua fría. En otro cazo, cuece los huevos 10 minutos y enfríalos en agua.'], ['el atún', 'el huevo troceado']],
+  },
+  'ensalada-quinoa-aguacate': { 'nueces>pipas-calabaza': PIPAS },
+  'arroz-setas-almendras': { 'almendras>pipas-calabaza': [['las almendras', 'las pipas de calabaza']] },
+  'crema-calabacin-huevo': { 'huevos>queso-fresco': [['Mientras, cuece los huevos 10 minutos y enfríalos en agua.', ''], ['el huevo troceado', 'el queso fresco en dados']] },
+  'merluza-brocoli-patata': {
+    'merluza-congelada>bacalao-congelado': [['Descongela la merluza en la nevera desde la noche anterior y sécala.', 'Descongela el bacalao en la nevera desde la noche anterior y sécalo.'], ['Haz la merluza a la plancha unos 3 minutos por lado, hasta que esté opaca', 'Haz el bacalao a la plancha unos 3 minutos por lado, hasta que esté opaco']],
+    'merluza-congelada>pechuga-pollo': [
+      ['Descongela la merluza en la nevera desde la noche anterior y sécala.', 'Corta el pollo en filetes finos.'],
+      ['Haz la merluza a la plancha unos 3 minutos por lado, hasta que esté opaca y se separe en lascas.', 'Haz el pollo a la plancha de 3 a 4 minutos por lado, hasta que no quede rosado por dentro.'],
+    ],
+  },
+  'tostada-sardinas-ensalada': { 'sardinas-lata>queso-fresco': [['las sardinas', 'el queso fresco en lonchas']] },
+  'ensalada-pollo-aguacate': {
+    'pechuga-pollo>atun-lata': [['Haz el pollo a la plancha de 3 a 4 minutos por lado, hasta que no quede rosado por dentro.', ''], ['Trocea el pollo con una tabla limpia, mézclalo', 'Escurre el atún, mézclalo']],
+  },
+  'salteado-gambas-brocoli': {
+    'gambas-congeladas>pechuga-pollo': [['Añade el ajo y las gambas secas y cocina de 3 a 4 minutos, hasta que estén opacas.', 'Añade el ajo y el pollo en tiras finas y cocina de 6 a 8 minutos, hasta que no quede rosado por dentro.']],
+  },
+  'salmon-brocoli-boniato': {
+    'salmon>merluza-congelada': [['el salmón con el resto', 'la merluza, descongelada, con el resto'], ['el salmón esté opaco en el centro', 'la merluza esté opaca y se separe en lascas']],
+    'salmon>contramuslo-pollo': [
+      ['hornea el boniato con la mitad del aceite 15 minutos', 'hornea el pollo y el boniato con la mitad del aceite 20 minutos'], ['y el salmón con el resto', 'con el resto'],
+      ['Hornea unos 14 minutos, hasta que el salmón esté opaco en el centro.', 'Hornea unos 15 minutos más, hasta que el pollo no tenga partes rosadas junto al centro.'],
+    ],
+  },
+  'ensalada-patata-atun': { 'atun-lata>huevos': [['Cuece la patata en dados unos 15 minutos.', 'Cuece la patata en dados unos 15 minutos. En otro cazo, cuece los huevos 10 minutos y enfríalos en agua.'], ['el atún', 'el huevo troceado']] },
+  'salmon-naranja-verduras': {
+    'salmon>merluza-congelada': [['Coloca el salmón encima', 'Coloca encima la merluza, descongelada,'], ['el salmón esté opaco en el centro', 'la merluza esté opaca y se separe en lascas']],
+    'salmon>contramuslo-pollo': [
+      ['Hornea la patata,', 'Hornea el pollo, la patata,'], ['Coloca el salmón encima con rodajas de naranja', 'Coloca encima las rodajas de naranja'],
+      ['el salmón esté opaco en el centro', 'el pollo no tenga partes rosadas junto al centro'],
+    ],
+  },
+  'crema-calabaza-gambas': {
+    'gambas-congeladas>merluza-congelada': [['Saltea las gambas con el ajo de 3 a 4 minutos, hasta que estén opacas.', 'Saltea la merluza, descongelada y en dados, con el ajo de 4 a 5 minutos, hasta que esté opaca y se separe en lascas.'], ['las gambas encima', 'la merluza encima']],
+    'gambas-congeladas>pechuga-pollo': [['Saltea las gambas con el ajo de 3 a 4 minutos, hasta que estén opacas.', 'Saltea el pollo en tiras finas con el ajo de 6 a 8 minutos, hasta que no quede rosado por dentro.'], ['las gambas encima', 'el pollo encima']],
+  },
+  'crema-calabaza-queso': { 'queso-fresco>huevos': [['cuece 20 minutos y tritura.', 'cuece 20 minutos y tritura. Mientras, cuece los huevos 10 minutos en otro cazo.'], ['el queso,', 'el huevo troceado,']] },
+  'sopa-verduras-arroz': {
+    'huevos>pechuga-pollo': [
+      ['Agrega el caldo, la zanahoria, el calabacín y el arroz y cuece 18 minutos.', 'Agrega el caldo, el pollo en tiras finas, la zanahoria, el calabacín y el arroz y cuece 18 minutos.'],
+      ['Mientras, cuece los huevos 10 minutos. Sirve la sopa con el huevo troceado.', 'Comprueba que el pollo no quede rosado por dentro y sirve la sopa.'],
+    ],
+  },
+  'berenjenas-pavo': {
+    'pavo-picado>queso-feta': [['Dora la cebolla, el ajo y la carne con el resto del aceite 8 minutos, hasta que no quede rosada.', 'Dora la cebolla y el ajo con el resto del aceite 8 minutos.'], ['mézclala con la salsa.', 'mézclala con la salsa y el queso desmenuzado.']],
+  },
+  'tacos-pollo-aguacate': {
+    'pechuga-pollo>gambas-congeladas': [['Dora el pollo con el aceite y el comino de 6 a 8 minutos, hasta que no quede rosado por dentro.', 'Saltea las gambas, descongeladas y secas, con el aceite y el comino de 3 a 4 minutos, hasta que estén opacas.'], ['con el pollo', 'con las gambas']],
+  },
+  'salteado-pollo-champinones': { 'salsa-soja>limon': [['la salsa de soja', 'el zumo de limón con un poco de sal']] },
+  'coliflor-asada-yogur': { 'nueces>pipas-calabaza': PIPAS },
+}

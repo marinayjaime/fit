@@ -11,7 +11,7 @@ import { separarPeso, validarRespuestas } from '../dominio/cuestionario.ts'
 import { generarSemana, NOMBRE_CLASE } from '../dominio/entreno.ts'
 import { diasDeSemana, diaSemana, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { uuidNuevo } from '../dominio/ids.ts'
-import { ingredientesEvitados, type PreferenciasCocina } from '../dominio/menu.ts'
+import { choques, ingredientesEvitados, type PreferenciasCocina } from '../dominio/menu.ts'
 import { aplicarDesde } from '../dominio/planificacion.ts'
 import type { SesionGenerada } from '../dominio/tipos.ts'
 import { Boton, Opciones } from '../ui/base.tsx'
@@ -46,11 +46,12 @@ export function VistaPrevia() {
   const pacto = r && acuerdoDe(datos, yo.id, r.nutricion)
   const acuerdo = pacto && (elegido ?? pacto.valor)
   const conAcuerdo = useMemo(() => ({ ...datos, acuerdo: acuerdo ?? datos.acuerdo }), [datos, acuerdo])
-  const menu = useMemo(() => (r ? previsualizarMenu(conAcuerdo, yo.id, r.nutricion, desde, SEMANAS_MENU, provisional) : null), [r, conAcuerdo, yo.id, desde, provisional])
+  const menu = useMemo(() => (r ? previsualizarMenu(conAcuerdo, yo.id, r.nutricion, desde, SEMANAS_MENU, { provisional, hoy: dia, antes: datos.confirmadas?.nutricion.restricciones }) : null), [r, conAcuerdo, yo.id, desde, provisional, dia, datos.confirmadas])
   if (!r) return <Navigate to={pendiente ? `/cuestionario?paso=${pendiente}` : '/cuestionario'} replace />
   if (!previa || !menu) return <Navigate to={`/cuestionario?paso=${fallos[0]?.paso ?? 'objetivo'}`} replace />
 
   const { plan, fusion } = previa
+  const chocan = choques(menu.menu, yo.id, r.nutricion.restricciones, COCINA, dia)
   const otra = datos.miembros.find((m) => m.id !== yo.id)
   const semana = lunesDe(desde)
   const primera = [...fusion.escribir, ...fusion.conservar].filter((s) => s.semana === semana).sort((a, b) => a.fecha.localeCompare(b.fecha))
@@ -116,9 +117,9 @@ export function VistaPrevia() {
         {!cambiaMenu ? <p className="nota">Tu menú y la compra se quedan como están.</p> : <><section className="pila" aria-labelledby="t3">
           <h2 id="t3">Primera semana de menú</h2>
           <SemanaPlatos menu={menu.menu} semana={semana} usuario={yo.id}/>
-          <AvisosPlatos menu={menu.menu} fechas={dias} usuario={yo.id}/>
+          <AvisosPlatos menu={menu.menu} fechas={dias} usuario={yo.id} choques={chocan}/>
           {tieneMenu && <p className="peq suave">Las comidas que cambiaste a mano se quedan como están.</p>}
-          <Cuidados textos={menu.criterios}/>
+          <Cuidados textos={menu.criterios} choques={chocan}/>
           {menu.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
         </section>
 
@@ -127,7 +128,7 @@ export function VistaPrevia() {
           <p>Al confirmar, estos platos pasan al menú de casa.</p>
           {otra && !otraLista && <label className="opcion"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} /><span><strong>Contar también con {otra.nombre}</strong><span className="peq suave">Aún no ha respondido. Se cocina también su parte.</span></span></label>}
           <details><summary>Qué verá {otra?.nombre ?? 'la otra persona'}</summary><p>Se comparten tus platos, raciones, sustituciones y los días que comes fuera. También tu tiempo de cocina, presupuesto y forma de cocinar, para poder acordarlos.</p>
-          <p><strong>No se comparten</strong> tus respuestas de entreno, tus notas ni el motivo de ninguna restricción.</p></details>
+          <p>En el menú compartido no aparecen tus notas ni el motivo de tus restricciones.</p></details>
           {evitados.length > 0 && <label className="opcion"><input type="checkbox" checked={compartir} onChange={(e) => setCompartir(e.target.checked)} /><span><strong>Compartir la lista de ingredientes que evito</strong><span className="peq suave">Solo los nombres, sin el motivo. Así las propuestas de {otra?.nombre ?? 'la otra persona'} también los evitan.</span></span></label>}
         </section>
         {pacto && <Acuerdo {...pacto} valor={acuerdo!} otra={otra!.nombre} elegir={setElegido} />}</>}

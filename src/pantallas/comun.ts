@@ -2,9 +2,9 @@ import { COCINA } from '../contenido/cocina.ts'
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { Datos, Entreno } from '../datos/almacen.ts'
 import { listaCompra, necesidades, type LineaCompra } from '../dominio/compra.ts'
-import { cosasDe, enCarro, lineasPorComprar } from './compra-cosas.ts'
+import { cosasDe, enCarro, porEstado } from './compra-cosas.ts'
 import { TIPOS_COMIDA } from '../dominio/cuestionario.ts'
-import { acuerdoSugerido, divergencias, proponerMenu, type Menu, type PreferenciasCocina, type Propuesta } from '../dominio/menu.ts'
+import { acuerdoSugerido, divergencias, proponerMenu, revisarRestricciones, type Cambio, type PreferenciasCocina, type Propuesta, type Restricciones } from '../dominio/menu.ts'
 import { fusionar, type Contexto, type Fusion } from '../dominio/planificacion.ts'
 import { generarPlan, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
 import { ajustarSemana } from '../dominio/semana.ts'
@@ -38,33 +38,50 @@ export function previsualizarSemana(d: Datos, usuario: string, r: Respuestas, se
 }
 
 export function preferenciasDe(d: Datos, usuario: string, n: RespuestasNutricion): PreferenciasCocina {
-  const propias = { minutos: n.minutosCocina, presupuesto: n.presupuesto, modalidad: n.modalidad }
-  return d.cocina.some((c) => c.usuario !== usuario) && d.acuerdo ? d.acuerdo : propias
+  return acuerdoDe(d, usuario, n)?.valor ?? { minutos: n.minutosCocina, presupuesto: n.presupuesto, modalidad: n.modalidad }
 }
 
-/** Los criterios de cocina de casa: si las dos personas respondieron distinto, lo acordado o un punto medio. */
+/**
+ * Los criterios de cocina de casa: si las dos personas respondieron distinto, lo acordado o un punto medio.
+ * Solo en aquello en lo que no coinciden: un acuerdo antiguo no pasa por encima de lo que responden ahora.
+ */
 export function acuerdoDe(d: Datos, usuario: string, n: RespuestasNutricion): { mias: PreferenciasCocina; suyas: PreferenciasCocina; valor: PreferenciasCocina } | null {
   const mias = { minutos: n.minutosCocina, presupuesto: n.presupuesto, modalidad: n.modalidad }
   const suyas = d.cocina.find((c) => c.usuario !== usuario)
   if (!suyas) return null
   const dif = divergencias(mias, suyas)
-  return dif.minutos || dif.presupuesto || dif.modalidad ? { mias, suyas, valor: d.acuerdo ?? acuerdoSugerido(mias, suyas) } : null
+  if (!dif.minutos && !dif.presupuesto && !dif.modalidad) return null
+  const pacto = d.acuerdo ?? acuerdoSugerido(mias, suyas)
+  return { mias, suyas, valor: { minutos: dif.minutos ? pacto.minutos : mias.minutos, presupuesto: dif.presupuesto ? pacto.presupuesto : mias.presupuesto, modalidad: dif.modalidad ? pacto.modalidad : mias.modalidad } }
 }
 
-export function previsualizarMenu(d: Datos, usuario: string, n: RespuestasNutricion, desde: FechaCivil, semanas: number, provisional = false, actual: Menu = d.menu, rehacer = false): Propuesta {
-  return proponerMenu({
+export function previsualizarMenu(d: Datos, usuario: string, n: RespuestasNutricion, desde: FechaCivil, semanas: number, x: {
+  provisional?: boolean; rehacer?: boolean
+  /** Desde qué día se vuelven a revisar mis platos: los de esta semana no esperan a que empiece el plan nuevo. */
+  hoy?: FechaCivil
+  /** Restricciones con las que se aceptaron los platos de ahora. */
+  antes?: Restricciones | undefined
+} = {}): Propuesta {
+  const p = proponerMenu({
     hogar: d.hogar.id, usuario, otros: d.miembros.filter((m) => m.id !== usuario).map((m) => ({ id: m.id, evitar: d.cocina.find((c) => c.usuario === m.id)?.evitar ?? null })),
-    desde, semanas: Array.from({ length: semanas }, (_, i) => sumarDias(lunesDe(desde), i * 7)), respuestas: n, preferencias: preferenciasDe(d, usuario, n), actual, cocina: COCINA, racionProvisional: provisional, rehacer,
+    desde, semanas: Array.from({ length: semanas }, (_, i) => sumarDias(lunesDe(desde), i * 7)), respuestas: n, preferencias: preferenciasDe(d, usuario, n), actual: d.menu, cocina: COCINA, racionProvisional: !!x.provisional, rehacer: !!x.rehacer, ...(x.antes ? { antes: x.antes } : {}),
   })
+  return x.hoy && x.hoy < desde ? { ...p, menu: revisarRestricciones(p.menu, usuario, n.restricciones, COCINA, x.hoy, x.antes) } : p
 }
+
+const nombreDe = (id: string): string => COCINA.ingredientes[id]!.nombre
+/** «merluza en vez de salmón». */
+export const textoCambios = (cs: readonly Cambio[]): string => cs.map((c) => `${nombreDe(c.a)} en vez de ${nombreDe(c.de)}`).join('; ')
+/** «con merluza», para distinguir una ración de otra del mismo plato. */
+export const conCambios = (cs: readonly Cambio[]): string => (cs.length ? `con ${cs.map((c) => nombreDe(c.a)).join(' y ')}` : '')
 
 /** El día del primer entreno: el primero que la persona eligió, no el lunes en que arranca el programa. */
-export const primerEntreno = (d: Datos): FechaCivil => d.sesiones.map((s) => s.fecha).sort()[0] ?? d.hogar.inicio
+export const primerEntreno = (d: Datos, desde: FechaCivil = ''): FechaCivil => d.sesiones.map((s) => s.fecha).filter((f) => f >= desde).sort()[0] ?? (desde || d.hogar.inicio)
 
 /** La lista de una semana y cuántas cosas quedan por comprar. La usan Compra, Menú y Hoy, para que digan lo mismo. */
 export function compraDe(d: Datos, semana: FechaCivil): { lineas: LineaCompra[]; porComprar: number; texto: string } {
-  const lineas = listaCompra(necesidades(d.menu, semana, TIPOS_COMIDA, COCINA), d.articulos, semana)
-  const elegidas = cosasDe(lineas).filter((c) => lineasPorComprar(c).length > 0)
+  const lineas = listaCompra(necesidades(d.menu, semana, TIPOS_COMIDA, COCINA), d.articulos, semana, COCINA.ingredientes)
+  const elegidas = cosasDe(lineas).flatMap(porEstado)
   const porComprar = elegidas.filter((c) => !enCarro(c)).length
   return { lineas, porComprar, texto: !elegidas.length ? 'La lista está vacía' : porComprar ? `${porComprar} por comprar` : 'Todo en el carro' }
 }

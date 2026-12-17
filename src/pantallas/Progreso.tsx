@@ -142,6 +142,7 @@ function Medidas() {
   const guardar = (e: FormEvent) => {
     e.preventDefault()
     const v = Number(valor.trim().replace(',', '.'))
+    if (tipo === 'peso' && (!valor.trim() || !pesoValido(leerKilos(valor)))) { setError('Revisa el peso: escribe los kilos, entre 30 y 300.'); return }
     if (!valor.trim() || !Number.isFinite(v) || v <= 0 || v >= 500) { setError(`Escribe un número válido en ${u}.`); return }
     // Una medida por tipo y día: repetir la fecha corrige la que había.
     const id = edita?.id ?? xs.find((m) => m.fecha === fecha)?.id ?? uuidNuevo()

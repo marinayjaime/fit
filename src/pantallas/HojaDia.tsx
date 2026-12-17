@@ -59,7 +59,7 @@ function Contenido({ fecha, cerrar }: { fecha: FechaCivil; cerrar: () => void })
             <>
               <Link className="boton primario" to={`/sesion/${sesion.id}`}>{estado === 'en-curso' ? 'Seguir entrenando' : fecha === f ? 'Empezar entrenamiento' : 'Ver la ficha'}</Link>
               {registrable && <MarcarHecha sesion={sesion} despues={cerrar} />}
-              {fecha > f && <p className="peq suave">Podrás marcarla cuando llegue el día. Si entrenas antes, ábrela y empieza: quedará con la fecha real.</p>}
+              {fecha > f && !entreno && <p className="peq suave">Podrás marcarla cuando llegue el día. Si entrenas antes, ábrela y empieza: quedará con la fecha real.</p>}
               {!entreno && <Boton onClick={() => setModo('mover')}>Mover sesión</Boton>}
               {!entreno && <Boton texto onClick={() => void almacen.hacer((b) => b.rpc('omitir_sesion', { p_sesion: sesion.id, p_omitir: estado !== 'omitida' }), estado === 'omitida' ? 'Sesión recuperada.' : 'Sesión omitida. No hace falta recuperarla.').then((ok) => { if (ok) cerrar() })}>{estado === 'omitida' ? 'Recuperar la sesión' : 'Omitir esta sesión'}</Boton>}
             </>

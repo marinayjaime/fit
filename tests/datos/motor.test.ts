@@ -151,6 +151,14 @@ describe.each(LUGARES)('plan, calendario y asistencia (%s)', (lugar) => {
     expect(b.leer(MARINA, 'series').map((s) => s['cantidad'])).toEqual([12])
     expect(() => b.guardar(MARINA, 'series', serie(-1, '2026-12-22T11:00:00.000Z'))).toThrow(/FIT_VALOR/)
   })
+  it('mantener en la compra algo que el menú ya no pide no cambia su estado ni su cantidad, aunque se repita', () => {
+    const fila = { id: id(50), semana: '2026-12-21', origen: 'menu', ingrediente_id: 'tortillas-maiz', seccion: 'legumbres-despensa', estado: 'carro', cubierta: 6 }
+    b.guardar(MARINA, 'compra_articulos', fila)
+    b.guardar(MARINA, 'compra_articulos', { id: id(51), semana: '2026-12-21', origen: 'manual', nombre: 'Tortillas', cantidad_texto: '2 ud' })
+    const mantener = { id: id(50), semana: '2026-12-21', origen: 'manual', ingrediente_id: 'tortillas-maiz', nombre: 'Tortillas', cantidad_texto: '6 ud', seccion: 'legumbres-despensa' }
+    for (const quien of [MARINA, JAIME] as const) b.guardar(quien, 'compra_articulos', mantener)
+    expect(b.leer(JAIME, 'compra_articulos').map((a) => [a['id'], a['origen'], a['estado'], a['cubierta'], a['cantidad_texto']])).toEqual([[id(50), 'manual', 'carro', 6, '6 ud'], [id(51), 'manual', 'pendiente', null, '2 ud']])
+  })
   it('borra solo mis datos y deja los de casa y los de la otra persona', () => {
     confirmar(JAIME, 101, [sesion(11, '2026-12-23', 1)], 1)
     b.guardar(MARINA, 'compra_articulos', { id: id(40), semana: '2026-12-21', origen: 'manual', nombre: 'Pan' })

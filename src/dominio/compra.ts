@@ -1,6 +1,6 @@
 import type { FechaCivil, Ingrediente, Seccion, TipoComida, Unidad } from './tipos.ts'
 import { sumarDias } from './fechas.ts'
-import { consumo, lineasDe, num, type Cocina, type Menu } from './menu.ts'
+import { lineasDePreparacion, num, type Cocina, type Menu } from './menu.ts'
 
 export interface Articulo {
   id: string; semana: FechaCivil; origen: 'menu' | 'manual'; ingrediente: string | null; nombre: string | null; cantidadTexto: string | null
@@ -25,14 +25,7 @@ export function necesidades(menu: Menu, semana: FechaCivil, tipos: readonly Tipo
   for (const p of menu.preparaciones) {
     if (p.fecha < semana || p.fecha > sumarDias(semana, 6) || !tipos.includes(p.tipo)) continue
     const r = cocina.recetas[p.receta]
-    if (!r) continue
-    const pedidas = consumo(menu, p.id)
-    // Si falta cocinar, la compra cubre lo que de verdad se cocina; el conflicto se avisa en el menú.
-    const escala = pedidas > p.raciones ? p.raciones / pedidas : 1
-    for (const a of menu.asignaciones.filter((x) => x.preparacion === p.id))
-      for (const l of lineasDe(r, a.raciones * escala, a.sustituciones)) anadir(l.ingrediente, l.cantidad, r.nombre)
-    const extra = p.raciones - pedidas
-    if (extra > 0) for (const l of lineasDe(r, extra)) anadir(l.ingrediente, l.cantidad, r.nombre)
+    if (r) for (const l of lineasDePreparacion(menu, p.id, cocina)) anadir(l.ingrediente, l.cantidad, r.nombre)
   }
   return [...suma].filter(([id]) => cocina.ingredientes[id]).map(([id, x]) => ({ ingrediente: cocina.ingredientes[id]!, cantidad: Math.round(x.cantidad * 100) / 100, recetas: [...x.recetas].sort() }))
 }
@@ -51,32 +44,49 @@ export interface LineaCompra {
   basico: boolean
   necesaria: number | null
   articulo: Articulo | null
+  /** Alguien lo eligió y el menú ya no lo pide. */
+  sobra: boolean
 }
 
 export const ORDEN_SECCIONES: Seccion[] = ['fruta-verdura', 'legumbres-despensa', 'frigorifico', 'carne-pescado', 'congelados', 'otros']
 
-export function listaCompra(nec: readonly Necesidad[], articulos: readonly Articulo[], semana: FechaCivil): LineaCompra[] {
+/** Las piezas se comparan como se compran, enteras; para gramos y mililitros, medio de margen. */
+function loQueFalta(hace: number, hay: number, u: Unidad): number {
+  if (u === 'ud') return Math.max(0, piezas(hace) - piezas(hay))
+  return hace - hay > 0.5 ? hace - hay : 0
+}
+const piezas = (n: number): number => Math.ceil(n - 0.01)
+
+/** `ingredientes`: para seguir enseñando lo que alguien eligió aunque el menú haya dejado de pedirlo. */
+export function listaCompra(nec: readonly Necesidad[], articulos: readonly Articulo[], semana: FechaCivil, ingredientes: Readonly<Record<string, Ingrediente>> = {}): LineaCompra[] {
   const guardados = articulos.filter((a) => a.semana === semana)
   const delMenu = nec.map((n): LineaCompra => {
-    const a = guardados.find((x) => x.origen === 'menu' && x.ingrediente === n.ingrediente.id) ?? null
+    const a = guardados.find((x) => x.ingrediente === n.ingrediente.id) ?? null
     const marcado = a && a.estado !== 'pendiente'
-    const falta = marcado && a.cubierta !== null && n.cantidad - a.cubierta > 0.5 ? n.cantidad - a.cubierta : 0
+    const falta = marcado && a.cubierta !== null ? loQueFalta(n.cantidad, a.cubierta, n.ingrediente.unidad) : 0
     const i = n.ingrediente
     return {
       clave: i.id, nombre: i.nombre, cantidad: formatearCantidad(n.cantidad, i.unidad), seccion: i.seccion, estado: a?.estado ?? 'pendiente',
-      falta: falta ? formatearCantidad(falta, i.unidad) : null, recetas: n.recetas, basico: !!i.basico, necesaria: n.cantidad, articulo: a,
+      falta: falta ? formatearCantidad(falta, i.unidad) : null, recetas: n.recetas, basico: !!i.basico, necesaria: n.cantidad, articulo: a, sobra: false,
       ...(i.envase ? { envase: i.envase } : {}), ...(i.notaPeso ? { notaPeso: i.notaPeso } : {}),
     }
   })
-  const manuales = guardados.filter((a) => a.origen === 'manual').map((a): LineaCompra => ({
-    clave: a.id, nombre: a.nombre ?? '', cantidad: a.cantidadTexto ?? '', seccion: a.seccion, estado: a.estado, falta: null, recetas: [], basico: false, necesaria: null, articulo: a,
+  const pedidos = new Set(nec.map((n) => n.ingrediente.id))
+  const elegida = (a: Articulo, i: Ingrediente): string => (a.cubierta === null ? a.cantidadTexto ?? '' : formatearCantidad(a.cubierta, i.unidad))
+  // Uno manual con ingrediente es del menú, que dejó de pedirlo, y alguien lo quiso mantener. Si lo vuelve a pedir, es el mismo.
+  const manuales = guardados.filter((a) => a.origen === 'manual' && !(a.ingrediente && pedidos.has(a.ingrediente))).map((a): LineaCompra => ({
+    clave: a.ingrediente ?? a.id, nombre: a.nombre ?? '', cantidad: a.ingrediente && ingredientes[a.ingrediente] ? elegida(a, ingredientes[a.ingrediente]!) : a.cantidadTexto ?? '', seccion: a.seccion, estado: a.estado, falta: null, recetas: [], basico: false, necesaria: null, articulo: a, sobra: false,
   }))
-  return [...delMenu, ...manuales].sort((a, b) => ORDEN_SECCIONES.indexOf(a.seccion) - ORDEN_SECCIONES.indexOf(b.seccion) || a.nombre.localeCompare(b.nombre, 'es'))
+  const sobrantes = guardados.flatMap((a): LineaCompra[] => {
+    const i = a.origen === 'menu' && a.estado !== 'tenemos' && a.ingrediente && !pedidos.has(a.ingrediente) ? ingredientes[a.ingrediente] : undefined
+    return i ? [{ clave: i.id, nombre: i.nombre, cantidad: elegida(a, i), seccion: i.seccion, estado: a.estado, falta: null, recetas: [], basico: !!i.basico, necesaria: null, articulo: a, sobra: true }] : []
+  })
+  return [...delMenu, ...sobrantes, ...manuales].sort((a, b) => ORDEN_SECCIONES.indexOf(a.seccion) - ORDEN_SECCIONES.indexOf(b.seccion) || a.nombre.localeCompare(b.nombre, 'es'))
 }
 
 /** Normaliza solo unidades compatibles: g→kg y ml→l. Las piezas se redondean hacia arriba: no se compra media. */
 export function formatearCantidad(n: number, u: Unidad): string {
-  if (u === 'ud') return `${num(Math.ceil(n - 0.01))} ud`
+  if (u === 'ud') return `${num(piezas(n))} ud`
   const v = n < 10 ? Math.max(1, Math.round(n)) : Math.ceil(Math.round(n * 10) / 10 / 5) * 5
   if (v >= 1000) return `${num(Math.round(v / 10) / 100)} ${u === 'g' ? 'kg' : 'l'}`
   return `${num(v)} ${u}`

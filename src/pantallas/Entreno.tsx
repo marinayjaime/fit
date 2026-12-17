@@ -12,6 +12,7 @@ import { estadoSesion, resumenSemana, textoVisitas } from '../dominio/planificac
 import type { Experiencia, FechaCivil, Patron } from '../dominio/tipos.ts'
 import { Boton, Campo, Contador, Hoja, Icono, NavSemana, Segmento, Vacio } from '../ui/base.tsx'
 import { MiniFigura, rutaFoto } from '../ui/figura.tsx'
+import { enLugar } from '../ui/hecha.tsx'
 import { Letra, letraDe } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { mayuscula, primerEntreno, previsualizarPlan, previsualizarSemana, semanaTexto } from './comun.ts'
@@ -77,7 +78,7 @@ function MiSemana() {
           return <li key={d}><button type="button" className={`${s ? 'con-sesion' : ''}${d === f ? ' es-hoy' : ''}`} aria-current={d === f ? 'date' : undefined} aria-label={`${formatear(d, 'largo')}: ${textoDia(datos, d)}`} onClick={() => setDia(d)}>
             <span className="cuando"><b>{mayuscula(formatear(d, 'medio').slice(0, 3))}</b>{Number(d.slice(8))}</span>
             {s && <MiniFigura id={s.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet'} />}
-            <span className="crece">{s ? <><strong>{s.contenido.titulo}</strong><span className="peq suave">{s.contenido.habitual.minutos} min{v && v.fecha !== d && ` · Hecha el ${formatear(v.fecha, 'medio')}`}</span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}</> : !sueltas.length && <span className="suave">{planificada ? 'Descanso' : '–'}</span>}
+            <span className="crece">{s ? <><strong>{s.contenido.titulo}</strong><span className="peq suave">{s.contenido.habitual.minutos} min{v && ` · ${v.fecha !== d ? `Hecha el ${formatear(v.fecha, 'medio')} ` : ''}${v.fecha !== d ? enLugar(v.lugar) : mayuscula(enLugar(v.lugar))}`}</span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}</> : !sueltas.length && <span className="suave">{planificada ? 'Descanso' : '–'}</span>}
               {sueltas.map((x) => <span key={x.id} className="peq visita-suelta"><Icono n="ok" t={16} />{x.extra ? 'Otra visita' : 'Visita'} {x.lugar === 'casa' ? 'en casa' : 'al gimnasio'}</span>)}</span>
             {!s ? <Icono n="der" t={18} /> : marcable ? <span className="hueco-aro" /> : <span className={`aro${v ? ' lleno' : ' luego'}`} aria-hidden="true"><Icono n="ok" t={17} /></span>}
           </button>

@@ -1,0 +1,230 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { abrir, cenaDelLunes, preparar, sinDesborde, verCompra } from './ayudas.ts'
+
+/** Los tres casos de la validación previa a publicar. Al llamarse «recorrido» se ejecutan también en WebKit. */
+const hoja = (page: Page) => page.getByRole('dialog')
+const cerrar = (page: Page) => page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+/** El número y la unidad van unidos por un espacio que no se parte. */
+const cantidad = async (l: Locator) => (await l.locator('.num').innerText()).replace(/\s+/g, ' ').trim()
+const TORTILLAS = /tortillas.*maíz/i
+
+/** Deja 2 tortillas pendientes y las que pedía el menú, ya mantenidas, en el carro. */
+async function pendientesYCompradas(page: Page): Promise<string> {
+  await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
+  const casilla = page.getByRole('checkbox', { name: TORTILLAS })
+  await page.goto('./#/compra?vista=lista')
+  await page.getByLabel('Buscar').fill('tortillas maíz')
+  const pedidas = await cantidad(casilla)
+  await casilla.click()
+  await verCompra(page, 'En el súper')
+  await casilla.click()
+  await verCompra(page, 'Hacer la lista')
+  await page.getByRole('button', { name: /^Opciones de .*tortillas/i }).click()
+  for (let k = 0; k < 2; k++) await hoja(page).getByRole('button', { name: /^Más: Además del menú/ }).click()
+  await cerrar(page)
+  await cenaDelLunes(page, 'revuelto', /Revuelto de champiñones/, null)
+  await page.goto('./#/compra?vista=super')
+  await page.getByRole('button', { name: /^Opciones de .*tortillas.*, en el carro$/i }).click()
+  await page.getByRole('button', { name: 'Mantener en la lista' }).click()
+  await cerrar(page)
+  await expect(casilla).toHaveCount(2)
+  return pedidas
+}
+
+test('«Quitar de la lista» quita lo pendiente y deja lo comprado en el carro', async ({ page }) => {
+  await abrir(page, '2026-12-21')
+  await preparar(page, 'jaime')
+  const pedidas = await pendientesYCompradas(page)
+  const casilla = page.getByRole('checkbox', { name: TORTILLAS })
+  const carro = page.getByRole('region', { name: 'En el carro' }).getByRole('checkbox', { name: TORTILLAS })
+  await page.getByRole('button', { name: /^Opciones de .*tortillas.*, pendientes$/i }).click()
+  // La hoja habla solo de la tarjeta que se ha abierto.
+  await expect(hoja(page).locator('p .num')).toHaveText(['2 ud'])
+  await page.getByRole('button', { name: 'Quitar de la lista' }).click()
+  const quedan = async () => {
+    await expect(casilla).toHaveCount(1)
+    await expect(carro.locator('.num')).toHaveText(pedidas)
+    await expect(carro).toHaveAttribute('aria-checked', 'true')
+    await expect(page.locator('.barra-compra')).toContainText('En el súper 0')
+  }
+  await quedan()
+  await page.reload()
+  await quedan()
+  // Si el plato vuelve al menú, las compradas cuentan: no falta ninguna.
+  await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
+  await page.goto('./#/compra?vista=super')
+  await quedan()
+  await expect(carro).not.toContainText('faltan')
+})
+
+test('«Quitar de la lista» desde el carro deja lo pendiente; en «Hacer la lista» quita el producto entero', async ({ page }) => {
+  await abrir(page, '2026-12-21')
+  await preparar(page, 'jaime')
+  await pendientesYCompradas(page)
+  const casilla = page.getByRole('checkbox', { name: TORTILLAS })
+  const opciones = (cual: string) => page.getByRole('button', { name: new RegExp(`^Opciones de .*tortillas.*, ${cual}$`, 'i') })
+  // Bajar a cero lo pendiente y volver a subirlo no toca lo comprado.
+  await opciones('pendientes').click()
+  for (let k = 0; k < 2; k++) await hoja(page).getByRole('button', { name: /^Menos: Además/ }).click()
+  await expect(page.getByRole('button', { name: 'Quitar de la lista' })).toHaveCount(0)
+  for (let k = 0; k < 2; k++) await hoja(page).getByRole('button', { name: /^Más: Además/ }).click()
+  await cerrar(page)
+  await expect(casilla).toHaveCount(2)
+  await opciones('en el carro').click()
+  await page.getByRole('button', { name: 'Quitar de la lista' }).click()
+  await expect(casilla).toHaveCount(1)
+  await page.reload()
+  await expect(casilla).toHaveAttribute('aria-checked', 'false')
+  await expect(casilla.locator('.num')).toHaveText('2 ud')
+  await verCompra(page, 'Hacer la lista')
+  await page.getByLabel('Buscar').fill('tortillas maíz')
+  await page.getByRole('button', { name: /^Opciones de .*tortillas/i }).click()
+  await page.getByRole('button', { name: 'Quitar de la lista' }).click()
+  await expect(casilla).toHaveAttribute('aria-checked', 'false')
+  await verCompra(page, 'En el súper')
+  await expect(page.getByText('La lista está vacía').first()).toBeVisible()
+})
+
+test('«Mantener» conserva lo comprado y lo pendiente, cada uno con su cantidad', async ({ page }) => {
+  await abrir(page, '2026-12-21')
+  await preparar(page, 'jaime')
+  await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
+  const casilla = page.getByRole('checkbox', { name: TORTILLAS })
+  const carro = page.getByRole('region', { name: 'En el carro' }).getByRole('checkbox', { name: TORTILLAS })
+  const opciones = page.getByRole('button', { name: /^Opciones de .*tortillas.*maíz/i })
+  await page.goto('./#/compra?vista=lista')
+  await page.getByLabel('Buscar').fill('tortillas maíz')
+  await casilla.click()
+  await verCompra(page, 'En el súper')
+  const pedidas = await cantidad(casilla)
+  expect(pedidas).toMatch(/^\d+ ud$/)
+  expect(pedidas).not.toBe('2 ud')
+  await casilla.click()
+  await expect(carro).toBeVisible()
+  // Dos más, que aún no están en el carro.
+  await verCompra(page, 'Hacer la lista')
+  await opciones.click()
+  for (let k = 0; k < 2; k++) await hoja(page).getByRole('button', { name: /^Más: Además del menú/ }).click()
+  await cerrar(page)
+  await cenaDelLunes(page, 'revuelto', /Revuelto de champiñones/, null)
+  await page.goto('./#/compra?vista=super')
+  const pendiente = page.getByRole('checkbox', { name: TORTILLAS, checked: false })
+  const comprobar = async () => {
+    await expect(casilla).toHaveCount(2)
+    await expect(pendiente.locator('.num')).toHaveText('2 ud')
+    await expect(carro.locator('.num')).toHaveText(pedidas)
+    await expect(page.locator('.barra-compra')).toContainText('En el súper 1')
+  }
+  await comprobar()
+  await expect(carro).toContainText('Ya no lo pide el menú')
+  await page.getByRole('button', { name: /^Opciones de .*tortillas.*, en el carro$/i }).click()
+  // Dos toques seguidos valen por uno.
+  await page.getByRole('button', { name: 'Mantener en la lista' }).dblclick()
+  await expect(page.getByRole('button', { name: 'Se queda en la lista' })).toBeDisabled()
+  await cerrar(page)
+  await expect(page.getByText('Ya no lo pide el menú')).toHaveCount(0)
+  await comprobar()
+  await page.reload()
+  await comprobar()
+  // Comprar lo que faltaba lo junta todo, sin perder cantidades.
+  await pendiente.click()
+  await expect(casilla).toHaveCount(1)
+  for (const x of ['2 ud', pedidas]) await expect(carro.locator('.num')).toContainText(x)
+  // Si el menú vuelve a pedirlas, son las mismas: ya están en el carro.
+  await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
+  await page.goto('./#/compra?vista=super')
+  await expect(casilla).toHaveCount(1)
+  await expect(carro).not.toContainText('faltan')
+})
+
+test('«Mantener» lo pendiente no lo da por comprado', async ({ page }) => {
+  await abrir(page, '2026-12-21')
+  await preparar(page, 'jaime')
+  await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
+  const casilla = page.getByRole('checkbox', { name: TORTILLAS })
+  await page.goto('./#/compra?vista=lista')
+  await page.getByLabel('Buscar').fill('tortillas maíz')
+  const pedidas = await cantidad(casilla)
+  await casilla.click()
+  await cenaDelLunes(page, 'revuelto', /Revuelto de champiñones/, null)
+  await page.goto('./#/compra?vista=super')
+  await page.getByRole('button', { name: /^Opciones de .*tortillas/i }).click()
+  await page.getByRole('button', { name: 'Mantener en la lista' }).click()
+  await cerrar(page)
+  await expect(page.getByText('Ya no lo pide el menú')).toHaveCount(0)
+  await page.reload()
+  await expect(casilla).toHaveAttribute('aria-checked', 'false')
+  await expect(casilla.locator('.num')).toHaveText(pedidas)
+  // Quitarlo de la lista lo quita del todo.
+  await page.getByRole('button', { name: /^Opciones de .*tortillas/i }).click()
+  await page.getByRole('button', { name: 'Quitar de la lista' }).click()
+  await expect(casilla).toHaveCount(0)
+})
+
+test('la sesión empezada cabe en 360 px con la letra al doble, en todos sus ejercicios y hojas', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await abrir(page, '2026-12-21')
+  await preparar(page, 'jaime')
+  await page.goto('./#/hoy')
+  await page.getByRole('link', { name: 'Empezar entrenamiento' }).click()
+  const letra = (x: number) => page.evaluate((y) => { document.documentElement.style.fontSize = `${y}%` }, x)
+  const cabe = async (donde: string) => {
+    await sinDesborde(page)
+    const mal = await page.evaluate(() => {
+      const raiz = document.querySelector('dialog[open]') ?? document.body
+      const visibles = [...raiz.querySelectorAll<HTMLElement>('button, a, input, select, .avance, .registro, .video')].filter((x) => x.offsetParent && !x.closest('.saltos, .solo-lector'))
+      return visibles.filter((x) => { const r = x.getBoundingClientRect(); return r.right > document.documentElement.clientWidth + 0.5 || r.left < -0.5 || (x.matches('button, a') && x.scrollWidth > x.clientWidth + 1) })
+        .map((x) => `${x.className || x.tagName}: ${x.textContent.slice(0, 30)}`)
+    })
+    // Ninguna palabra se sale de la pantalla ni de la ficha en la que está.
+    const cortadas = await page.evaluate(() => [...(document.querySelector('dialog[open]') ?? document.body).querySelectorAll<HTMLElement>('h1, h2, h3, strong, p, span')].filter((x) => x.offsetParent && !x.closest('.saltos, .solo-lector')).filter((x) => {
+      const r = document.createRange(); r.selectNodeContents(x)
+      const limite = (x.closest('.ficha, .registro') ?? document.documentElement).getBoundingClientRect()
+      return [...r.getClientRects()].some((y) => y.width > 0 && (y.right > limite.right + 0.5 || y.left < limite.left - 0.5))
+    }).map((x) => x.textContent.slice(0, 30)))
+    expect(cortadas, `texto cortado: ${donde}`).toEqual([])
+    expect(mal, donde).toEqual([])
+  }
+  await letra(200)
+  await cabe('antes de empezar')
+  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
+  const lista = page.getByRole('button', { name: 'Lista completa' }), siguiente = page.getByRole('button', { name: 'Siguiente ejercicio' })
+  await expect(lista).toBeVisible()
+  for (const x of [100, 130, 150, 175, 200]) { await letra(x); await cabe(`al ${x} %`) }
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Perfil' })).toBeVisible()
+  for (const [boton, hojaDe] of [[lista, 'lista completa'], [page.getByRole('button', { name: /^Ver técnica/ }).first(), 'técnica'], [page.getByRole('button', { name: /^Cambiar ejercicio/ }).first(), 'cambiar']] as const) {
+    await boton.click()
+    await expect(hoja(page)).toBeVisible()
+    await cabe(hojaDe)
+    await page.keyboard.press('Escape')
+    await expect(hoja(page)).toHaveCount(0)
+  }
+  let n = 1
+  while (await siguiente.isVisible()) { await siguiente.click(); n++; await expect(page.getByText(`Ejercicio ${n} de`)).toBeVisible(); await cabe(`ejercicio ${n}`) }
+  expect(n).toBeGreaterThan(3)
+  await page.getByRole('button', { name: 'Ejercicio anterior' }).click()
+  await page.getByRole('button', { name: /^Marcar hecha la serie 1/ }).locator('visible=true').first().click()
+  await cabe('con el descanso en marcha')
+})
+
+test('la compra solo admite comida y bebida del catálogo', async ({ page }) => {
+  await abrir(page, '2026-12-21')
+  await preparar(page, 'jaime')
+  await page.goto('./#/compra?vista=lista')
+  const buscar = page.getByLabel('Buscar')
+  await buscar.fill('detergente')
+  await expect(page.getByText('No está entre los productos')).toBeVisible()
+  await expect(page.getByRole('button', { name: /apuntar/i })).toHaveCount(0)
+  await expect(page.locator('.compra').getByRole('checkbox')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Ver todos' }).click()
+  await expect(buscar).toHaveValue('')
+  // Los básicos que faltaban tienen su ficha.
+  await buscar.fill('café')
+  await page.getByRole('checkbox', { name: /^Café molido natural/ }).click()
+  await page.getByRole('button', { name: /^Opciones de Café molido/ }).click()
+  await expect(hoja(page).getByRole('link', { name: 'Ver precio en Mercadona' })).toHaveAttribute('href', 'https://tienda.mercadona.es/product/11172/cafe-molido-natural-hacendado-paquete')
+  await cerrar(page)
+  await buscar.fill('xyz')
+  await page.getByRole('button', { name: 'Semana siguiente' }).click()
+  await expect(buscar).toHaveValue('')
+})

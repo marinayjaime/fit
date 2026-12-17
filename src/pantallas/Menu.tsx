@@ -13,7 +13,7 @@ import { formatearCantidad } from '../dominio/compra.ts'
 import { Boton, Campo, Contador, Hoja, Icono, NavSemana, Segmento, Vacio } from '../ui/base.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { FilaEnlace } from '../ui/fila.tsx'
-import { compraDe, mayuscula, semanaTexto } from './comun.ts'
+import { compraDe, conCambios, mayuscula, semanaTexto } from './comun.ts'
 
 export function PantallaMenu() {
   const { datos, yo, almacen } = useFit()
@@ -80,13 +80,19 @@ function FilaComida({ fecha, tipo, abrir }: { fecha: string; tipo: TipoComida; a
   const m = datos.menu
   const c = m.comidas.find((x) => x.fecha === fecha && x.tipo === tipo)
   const as = c ? datos.miembros.flatMap((p) => { const a = m.asignaciones.find((x) => x.comida === c.id && x.para === p.id); return a ? [{ p, a }] : [] }) : []
-  const grupos = new Map<string, { texto: string; quienes: string[]; a: M.Asignacion[]; sobras: boolean }>()
+  const restr = datos.confirmadas!.nutricion.restricciones
+  // Mismo plato con ingredientes distintos son dos tarjetas: cada una se compra y se cocina a su manera.
+  const grupos = new Map<string, { clave: string; texto: string; con: string; quienes: string[]; a: M.Asignacion[]; sobras: boolean }>()
   for (const { p, a } of as) {
     const prep = m.preparaciones.find((x) => x.id === a.preparacion)
     const texto = a.come === 'fuera' ? 'Come fuera' : prep ? COCINA.recetas[prep.receta]?.nombre ?? 'Receta retirada' : 'Sin plato'
-    const g = grupos.get(texto) ?? { texto, quienes: [], a: [], sobras: !!prep && prep.fecha !== fecha }
-    g.quienes.push(`${p.nombre}${a.come === 'casa' && a.raciones !== 1 ? ` ×${M.num(a.raciones)}` : ''}`); g.a.push(a)
-    grupos.set(texto, g)
+    const con = prep ? conCambios(a.sustituciones) : ''
+    const clave = `${texto}|${con}|${prep?.fecha ?? ''}`
+    const g = grupos.get(clave) ?? { clave, texto, con, quienes: [], a: [], sobras: !!prep && prep.fecha !== fecha }
+    g.quienes.push(`${p.nombre}${a.come === 'casa' && a.raciones !== 1 ? ` ×${M.num(a.raciones)}` : ''}`)
+    const r = prep && COCINA.recetas[prep.receta]
+    g.a.push(p.id === yo.id && r && a.come === 'casa' ? { ...a, estado: M.estadoVisto(a, r, restr, COCINA.ingredientes) } : a)
+    grupos.set(clave, g)
   }
   return (
     <article className="plato-dia" aria-label={NOMBRE_TIPO[tipo]}>
@@ -97,10 +103,10 @@ function FilaComida({ fecha, tipo, abrir }: { fecha: string; tipo: TipoComida; a
         const a = g.a.find((x) => x.para === yo.id) ?? g.a[0]!
         const cuerpo = <>
           {receta && <Plato id={receta}/>}
-          <span><b>{g.texto}</b><br /><span className="peq suave">{g.quienes.join(' y ')}{g.sobras ? ', de lo ya cocinado' : minutos ? ` · ${minutos} min` : ''}</span> {g.a.filter((a, i, xs) => xs.findIndex((y) => y.estado === a.estado) === i).map((a) => <EtiquetaAsignacion key={a.id} a={a} />)}</span>
+          <span><b>{g.texto}</b>{g.con && <span className="peq"> {g.con}</span>}<br /><span className="peq suave">{g.quienes.join(' y ')}{g.sobras ? ', de lo ya cocinado' : minutos ? ` · ${minutos} min` : ''}</span> {g.a.filter((a, i, xs) => xs.findIndex((y) => y.estado === a.estado) === i).map((a) => <EtiquetaAsignacion key={a.id} a={a} />)}</span>
         </>
         // Tocar un plato abre siempre su receta; para cambiarlo está el botón.
-        return receta && COCINA.recetas[receta] ? <Link className="racion" key={g.texto} to={`/receta/${receta}?asignacion=${a.id}`}>{cuerpo}<Icono n="der" t={18} /></Link> : <div className="racion" key={g.texto}>{cuerpo}</div>
+        return receta && COCINA.recetas[receta] ? <Link className="racion" key={g.clave} to={`/receta/${receta}?asignacion=${a.id}`}>{cuerpo}<Icono n="der" t={18} /></Link> : <div className="racion" key={g.clave}>{cuerpo}</div>
       })}</div>
     </article>
   )

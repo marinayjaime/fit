@@ -34,13 +34,17 @@ export function PropuestaMenu() {
   const [excluidas, setExcluidas] = useState<string[]>([])
   const [ocupado, setOcupado] = useState(false)
   const n = datos.confirmadas!.nutricion
+  // Al rehacer, los platos ya se aceptaron con estas mismas restricciones. Un menú a medio guardar, quizá no.
+  const antes = suelta ? n.restricciones : undefined
   const pacto = acuerdoDe(datos, yo.id, n)
   const [elegido, setElegido] = useState<M.PreferenciasCocina | null>(null)
   const acuerdo = pacto && (elegido ?? pacto.valor)
   const conAcuerdo = useMemo(() => ({ ...datos, acuerdo: acuerdo ?? datos.acuerdo }), [datos, acuerdo])
 
-  const entera = useMemo(() => { const p = previsualizarMenu(conAcuerdo, yo.id, n, desde, semanas, provisional, datos.menu, !!suelta); return { ...p, menu: M.conRaciones(p.menu, yo.id, propuesta?.contenido.raciones ?? {}) } }, [conAcuerdo, yo.id, n, desde, semanas, provisional, propuesta, datos.menu, suelta])
-  const final = useMemo(() => M.excluirDePropuesta(datos.menu, entera.menu, yo.id, new Set(excluidas)), [datos.menu, entera, yo.id, excluidas])
+  const entera = useMemo(() => { const p = previsualizarMenu(conAcuerdo, yo.id, n, desde, semanas, { provisional, rehacer: !!suelta, hoy: f, antes }); return { ...p, menu: M.conRaciones(p.menu, yo.id, propuesta?.contenido.raciones ?? {}) } }, [conAcuerdo, yo.id, n, desde, semanas, provisional, propuesta, suelta, f, antes])
+  // Lo que se deja como estaba también se revisa con las restricciones de ahora.
+  const final = useMemo(() => M.revisarRestricciones(M.excluirDePropuesta(datos.menu, entera.menu, yo.id, new Set(excluidas)), yo.id, n.restricciones, COCINA, f, antes), [datos.menu, entera, yo.id, excluidas, n, f, antes])
+  const choques = M.choques(final, yo.id, n.restricciones, COCINA, f)
   if (!suelta && !propuesta) return <Navigate to="/menu" replace />
 
   const firma = (m: M.Menu, c: string, quien: string) => { const a = m.asignaciones.find((x) => x.comida === c && x.para === quien); return !a ? '' : a.come === 'fuera' ? 'Fuera' : `${M.recetaDe(m, a, COCINA)?.nombre ?? 'Por elegir'}${a.sustituciones.length ? ` (con ${a.sustituciones.map((s) => COCINA.ingredientes[s.a]!.nombre).join(', ')})` : ''}${a.raciones !== 1 ? ` ×${M.num(a.raciones)}` : ''}` }
@@ -57,7 +61,7 @@ export function PropuestaMenu() {
       <Cabecera titulo="Menú propuesto" color="menu" volver="/menu" sub={semanas > 1 ? `${semanas} semanas desde el ${formatear(desde, 'largo')}` : `Semana del ${semanaTexto(lunesDe(desde))}`} />
       <main className="contenido" style={{ ['--carton' as string]: 'var(--c-menu)' }}>
         {pacto && <Acuerdo {...pacto} valor={acuerdo!} otra={otra!.nombre} elegir={setElegido} />}
-        <Cuidados textos={entera.criterios}/>
+        <Cuidados textos={entera.criterios} choques={choques}/>
         {entera.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
         {otra && !otraLista && (
           <label className="opcion"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} /><span><strong>Contar también con {otra.nombre}</strong><span className="peq suave">Aún no ha respondido. Se cocina también su parte.</span></span></label>
@@ -67,7 +71,7 @@ export function PropuestaMenu() {
           <section key={l} className="pila ficha semana-propuesta">
             <h2>{semanaTexto(l)}</h2>
             <SemanaPlatos menu={final} semana={l} usuario={yo.id} />
-            <AvisosPlatos menu={entera.menu} fechas={diasDeSemana(l)} usuario={yo.id}/>
+            <AvisosPlatos menu={final} fechas={diasDeSemana(l)} usuario={yo.id} choques={choques}/>
             <details><summary>Elegir qué comidas cambiar</summary>
             <div className="pila"><CargaCocina menu={final} semana={l} />
               <div className="opciones">{filas.filter((c) => lunesDe(c.fecha) === l).map((c) => {
@@ -83,7 +87,7 @@ export function PropuestaMenu() {
             </details>
           </section>
         ))}
-        <p className="nota">Al guardarlo, {otra?.nombre ?? 'la otra persona'} verá estos platos, raciones y cambios de ingrediente. Nunca el motivo.</p>
+        <p className="nota">Al guardarlo, {otra?.nombre ?? 'la otra persona'} verá estos platos, raciones y cambios de ingrediente. En el menú compartido no aparecen tus notas ni el motivo de tus restricciones.</p>
         <Boton className="publicar-menu" primario ancho disabled={ocupado} aria-busy={ocupado} onClick={() => void publicar()}>{ocupado ? 'Guardando…' : 'Usar este menú'}</Boton>
         {propuesta && <Boton texto onClick={() => void almacen.hacer((b) => b.actualizar('propuestas_menu', { estado: 'descartada' }, { id: propuesta.id }), 'Menú propuesto descartado.').then((ok) => { if (ok) void ir('/menu') })}>Descartar este menú</Boton>}
       </main>

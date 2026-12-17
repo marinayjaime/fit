@@ -10,7 +10,7 @@ import type { SesionGuardada } from '../dominio/planificacion.ts'
 import { ultimaComparable, type SerieGuardada } from '../dominio/progreso.ts'
 import type { Ejercicio, ItemSesion, VersionSesion } from '../dominio/tipos.ts'
 import { Boton, Confirmar, Hoja, Icono, Segmento } from '../ui/base.tsx'
-import { MarcarHecha } from '../ui/hecha.tsx'
+import { enLugar, MarcarHecha } from '../ui/hecha.tsx'
 import { MiniFigura, Video } from '../ui/figura.tsx'
 import { MismaVisita } from './HojaDia.tsx'
 import { Cabecera } from '../ui/marco.tsx'
@@ -31,29 +31,34 @@ function Previa({ s }: { s: SesionGuardada }) {
   const { datos, almacen } = useFit()
   const r = datos.confirmadas!.entreno
   const [version, setVersion] = useState<'habitual' | 'corta'>('habitual')
-  const [lugar, setLugar] = useState<'gimnasio' | 'casa'>('gimnasio')
+  const visita = datos.visitas.find((v) => v.sesionId === s.id)
+  const [elegido, setLugar] = useState<'gimnasio' | 'casa' | null>(null)
+  const lugar = elegido ?? visita?.lugar ?? 'gimnasio'
   const [ver, setVer] = useState<Ejercicio | null>(null)
   const f = hoy()
   const base = s.contenido[version]
   const casa = lugar === 'casa' ? versionEnCasa(base, r, ejercicioPorId) : null
   const ficha = casa?.version ?? base
-  const visita = datos.visitas.find((v) => v.sesionId === s.id)
   const puede = f >= datos.hogar.inicio
   // Si ya se marcó la visita, las series van a esa fecha; si no, a hoy.
   const fecha = visita?.fecha ?? f
-  const empezar = () => almacen.iniciarEntreno({ sesion: s, fecha, version, lugar: visita?.lugar ?? lugar, contenido: contenido(s, ficha) })
+  // Si estaba apuntada en otro sitio, se corrige esa misma visita: la ficha y el registro van siempre juntos.
+  const empezar = async () => {
+    if (visita && visita.lugar !== lugar && !await almacen.corregirVisita({ ...visita, lugar }, '')) return
+    almacen.iniciarEntreno({ sesion: s, fecha, version, lugar, contenido: contenido(s, ficha) })
+  }
   return (
     <>
       <Cabecera titulo={s.contenido.titulo} color="entreno" volver sub={`${NOMBRE_CLASE[s.contenido.clase]}, ${formatear(s.fecha, 'largo')}`} />
       <main className="contenido">
         <p>{s.contenido.consejo}</p>
-        {visita && <p className="nota verde">Hecha el {formatear(visita.fecha, 'largo')}. Puedes añadir las series si quieres.</p>}
+        {visita && <p className="nota verde">Hecha el {formatear(visita.fecha, 'largo')} {enLugar(visita.lugar)}. Puedes añadir las series si quieres.</p>}
         <div className="pila"><Segmento etiqueta="Tiempo" valor={version} cambiar={setVersion} opciones={[{ id: 'habitual', nombre: `Normal, ${s.contenido.habitual.minutos} min` }, { id: 'corta', nombre: `Con prisa, ${s.contenido.corta.minutos} min` }]} />
           <Segmento etiqueta="Dónde" valor={lugar} cambiar={setLugar} opciones={[{ id: 'gimnasio', nombre: 'Gimnasio' }, { id: 'casa', nombre: 'En casa' }]} /></div>
         {ficha.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
         {casa && casa.sinOpcion.length > 0 && <p className="nota ambar">Sin equivalente para casa: {casa.sinOpcion.join(', ')}.</p>}
         {puede ? (
-          <div className="pila g6"><Boton primario ancho onClick={empezar}>Empezar entrenamiento</Boton>
+          <div className="pila g6"><Boton primario ancho onClick={() => void empezar()}>{!visita && s.fecha > f ? 'Adelantar a hoy' : 'Empezar entrenamiento'}</Boton>
             {!visita && s.fecha <= f && <MarcarHecha sesion={s} lugar={lugar} />}
             {!visita && s.fecha !== f && <p className="peq suave">Si empiezas ahora, se registrará con fecha de hoy, {formatear(f, 'largo')}.</p>}</div>
         ) : <p className="nota">Podrás registrarla a partir del {formatear(primerEntreno(datos), 'dia-mes')}. Mientras, mira la técnica de cada ejercicio.</p>}

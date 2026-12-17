@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { COCINA } from '../../src/contenido/cocina.ts'
 import { INGREDIENTES, ingredientePorId, NOMBRE_ALERGENO, NOMBRE_SECCION } from '../../src/contenido/ingredientes.ts'
-import { FRECUENTES, PRODUCTO } from '../../src/contenido/mercadona.ts'
+import { FRECUENTES, OTROS, PRODUCTO } from '../../src/contenido/mercadona.ts'
 import { MENUS_BASE } from '../../src/contenido/menus.ts'
 import { RECETAS, recetaPorId } from '../../src/contenido/recetas.ts'
 import { TENTEMPIES } from '../../src/contenido/tentempies.ts'
@@ -31,7 +31,7 @@ const repetidos = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) !== i
 describe('ingredientes', () => {
   it('cada producto de Mercadona es de un ingrediente que existe y enlaza a su ficha', () => {
     Object.keys(PRODUCTO).forEach(ing)
-    for (const [id, p] of [...Object.entries(PRODUCTO), ...FRECUENTES.flatMap((f) => f.productos.map((p) => [f.seccion, p] as const))]) {
+    for (const [id, p] of [...Object.entries(PRODUCTO), ...[...FRECUENTES, ...OTROS].flatMap((f) => f.productos.map((p) => [f.seccion, p] as const))]) {
       expect(p.nombre.length, 'cabe en la hoja').toBeLessThanOrEqual(80); expect(p.foto, id).toMatch(/images\/[0-9a-f]{32}\.jpe?g\?/); expect(p.enlace, id).toMatch(/^https:\/\/tienda\.mercadona\.es\/product\/[\d.]+\/[a-z0-9-]+$/); expect(p.nombre.trim(), id).toBe(p.nombre) }
     expect(INGREDIENTES.filter((i) => !PRODUCTO[i.id]).map((i) => i.id).sort()).toEqual(['bebida-avena-sin-gluten', 'boniato', 'cuscus-integral', 'pavo-picado'])
   })

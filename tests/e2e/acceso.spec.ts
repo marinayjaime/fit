@@ -70,7 +70,7 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
       await page.goto(`./#/cuestionario?paso=${paso}`)
       await expect(page.getByText(`Pregunta ${indice + 1} de 11`)).toBeVisible()
       await expect(page.locator('main input:checked, main [aria-pressed="true"]'), paso).toHaveCount(0)
-      for (const valor of await page.locator('main output').all()) await expect(valor).toHaveText('—')
+      for (const valor of await page.locator('main output').all()) await expect(valor).toHaveText('Elige los minutos')
     }
   })
 

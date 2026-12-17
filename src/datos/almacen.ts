@@ -448,8 +448,9 @@ export class Almacen {
     if (sinCambios(cambios) && !propuesta) return true
     return this.hacer((b) => b.rpc('aplicar_menu', { p_operacion: uuidNuevo(), p_cambios: cambios, p_propuesta: propuesta }), ok)
   }
+  /** `cubierta`: la cantidad que pedía el menú al elegirlo o marcarlo. Lo pendiente también la guarda, por si el menú deja de pedirlo. */
   marcarCompra(x: { semana: FechaCivil; articulo: Articulo | null; ingrediente: string | null; seccion: string; estado: Articulo['estado']; cubierta: number | null }): Promise<boolean> {
-    const cambios = { estado: x.estado, cubierta: x.estado === 'pendiente' ? null : x.cubierta }
+    const cambios = { estado: x.estado, cubierta: x.cubierta }
     if (x.articulo) return this.hacer((b) => b.actualizar('compra_articulos', cambios, { id: x.articulo!.id }))
     return this.hacer((b) => b.guardar('compra_articulos', { id: uuidDe(`${this.vista.datos.hogar.id}|compra|${x.semana}|${x.ingrediente}`), semana: x.semana, origen: 'menu', ingrediente_id: x.ingrediente, seccion: x.seccion, ...cambios }))
   }

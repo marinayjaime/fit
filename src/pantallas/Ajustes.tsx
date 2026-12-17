@@ -12,7 +12,7 @@ import { exportarHogar, exportarIcs, exportarPersonal } from '../dominio/exporta
 import { formatear, listaDias } from '../dominio/fechas.ts'
 import { Boton, Confirmar, Icono, Segmento } from '../ui/base.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { descargar, mayuscula } from './comun.ts'
+import { descargar, mayuscula, primerEntreno } from './comun.ts'
 
 interface EventoInstalar extends Event { prompt: () => Promise<void> }
 let evento: EventoInstalar | null = null
@@ -53,7 +53,7 @@ export function Ajustes() {
             <dl className="pila g6"><div><dt className="solo-lector">Objetivo</dt><dd>{OBJETIVOS.find((o) => o.id === r.entreno.objetivo)!.nombre}</dd></div><div><dt className="solo-lector">Horario</dt><dd>{mayuscula(listaDias(r.entreno.dias))}. {r.entreno.minutos} min, o {r.entreno.minutosPrisa} con prisa.</dd></div><div><dt className="solo-lector">Experiencia</dt><dd>{EXPERIENCIAS.find((e) => e.id === r.entreno.experiencia)!.nombre}.</dd></div></dl>
             <Link className="boton primario" to="/cuestionario?paso=objetivo">Revisar mis respuestas</Link>
             <div className="fila envuelve"><Link className="boton chico" to="/cuestionario?paso=dias">Cambiar días</Link><Link className="boton chico" to="/cuestionario?paso=tiempo">Cambiar tiempos</Link><Link className="boton chico" to="/cuestionario?paso=restricciones">Alergias y alimentos</Link></div>
-            <p className="peq suave">Genera una propuesta nueva. Nada cambia hasta que la confirmes.{datos.planes.length > 0 && ` Último plan: desde el ${formatear(datos.planes.filter((p) => p.activo).at(-1)!.desde, 'dia-mes')}.`}</p></div></details>
+            <p className="peq suave">Genera una propuesta nueva. Nada cambia hasta que la confirmes.{datos.planes.length > 0 && ` Primer entreno del plan: ${formatear(primerEntreno(datos, datos.planes.filter((p) => p.activo).at(-1)!.desde), 'largo')}.`}</p></div></details>
         )}
         <details className="ficha ajuste"><summary><Icono n="entreno"/>Durante el entreno</summary><div className="pila"><div className="opciones">
           {interruptor('Descanso automático', 'Empieza al marcar una serie.', datos.ajustes.descansoAutomatico !== false, (v) => pref({ descansoAutomatico: v }))}

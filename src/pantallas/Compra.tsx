@@ -13,11 +13,11 @@ import { Boton, Campo, Contador, Hoja, Icono, NavSemana, Segmento, Vacio } from 
 import { Cabecera } from '../ui/marco.tsx'
 import { FotoProducto } from '../ui/producto.tsx'
 import { compraDe, semanaTexto } from './comun.ts'
-import { cosasDe, enCarro, enLista, esManual, estanteria, lineasPorComprar, porSecciones, type Cosa } from './compra-cosas.ts'
+import { cosasDe, delMenu as esDelMenu, enCarro, enLista, esExtra, esManual, estanteria, lineasPorComprar, porEstado, porSecciones, type Cosa } from './compra-cosas.ts'
 
 type Vista = 'lista' | 'super'
 const espacio = (s: string) => s.replace(/ (g|kg|ml|l|ud)$/, ' $1')
-const unidades = (c: Cosa): number => { const a = c.lineas.find(esManual); return a ? Math.max(1, Number.parseInt(a.cantidad) || 1) : 0 }
+const unidades = (c: Cosa): number => { const a = c.lineas.find(esExtra); return a ? Math.max(1, Number.parseInt(a.cantidad) || 1) : 0 }
 
 /** Dos momentos: en casa se toca lo que hace falta; en el súper, lo que entra en el carro. */
 export function Compra() {
@@ -26,15 +26,21 @@ export function Compra() {
   const f = hoy()
   const semana = lunesDe(q.get('semana') ?? (f < datos.hogar.inicio ? datos.hogar.inicio : f))
   const { lineas, porComprar, texto: estado } = useMemo(() => compraDe(datos, semana), [datos, semana])
-  const elegidas = useMemo(() => cosasDe(lineas).filter((c) => lineasPorComprar(c).length > 0), [lineas])
+  const elegidas = useMemo(() => cosasDe(lineas).flatMap(porEstado), [lineas])
   // Con la compra a medias se vuelve directamente al carro.
   const [inicial] = useState<Vista>(() => (porComprar > 0 && elegidas.some(enCarro) ? 'super' : 'lista'))
   const vista: Vista = q.get('vista') === 'super' ? 'super' : q.get('vista') === 'lista' ? 'lista' : inicial
   const ir = (x: { semana?: string; vista?: Vista }) => setQ({ semana, vista, ...x }, { replace: true })
+  const irSemana = (s: string) => { setBuscar(''); ir({ semana: s }) }
   const [buscar, setBuscar] = useState('')
-  const [abierta, setAbierta] = useState<string | null>(null)
-  const estantes = useMemo(() => porSecciones(estanteria(lineas, buscar)), [lineas, buscar])
-  const detalle = abierta ? cosasDe(lineas).find((c) => c.id === abierta) : undefined
+  /** El producto abierto y, en el súper, los artículos de la tarjeta que se tocó: puede haber otra con lo que ya está en el carro. */
+  const [abierta, setAbierta] = useState<{ id: string; articulos?: string[] } | null>(null)
+  const [mantenida, setMantenida] = useState<string | null>(null)
+  const buscado = buscar.trim()
+  const hallados = useMemo(() => estanteria(lineas, buscado), [lineas, buscado])
+  const estantes = useMemo(() => porSecciones(hallados), [hallados])
+  const detalle = abierta ? cosasDe(lineas).find((c) => c.id === abierta.id) : undefined
+  const parte = detalle && { ...detalle, lineas: abierta?.articulos ? detalle.lineas.filter((l) => l.articulo && abierta.articulos!.includes(l.articulo.id)) : detalle.lineas }
   const avisos = conflictos(datos.menu, COCINA).filter((c) => c.tipo === 'falta-racion' && datos.menu.preparaciones.some((p) => p.id === c.preparacion && p.fecha >= semana && p.fecha <= sumarDias(semana, 6)))
   // Mientras se compra entre dos, la lista se pone al día sola.
   useEffect(() => {
@@ -42,15 +48,17 @@ export function Compra() {
     return () => window.clearInterval(t)
   }, [almacen])
 
-  const marcar = (ls: readonly LineaCompra[], estado: LineaCompra['estado']) => { for (const l of ls) void almacen.marcarCompra({ semana, articulo: l.articulo, ingrediente: esManual(l) ? null : l.clave, seccion: l.seccion, estado, cubierta: l.necesaria }) }
+  const marcar = (ls: readonly LineaCompra[], estado: LineaCompra['estado']) => { for (const l of ls) void almacen.marcarCompra({ semana, articulo: l.articulo, ingrediente: esManual(l) ? null : l.clave, seccion: l.seccion, estado, cubierta: l.necesaria ?? l.articulo?.cubierta ?? null }) }
   const borrar = (l: LineaCompra) => void almacen.hacer((b) => b.borrar('compra_articulos', { id: l.articulo!.id }))
   // El mismo producto en la misma semana es siempre el mismo artículo, lo añada quien lo añada.
   const poner = (c: Cosa, n: number) => {
-    const puesta = c.lineas.find(esManual)
+    const puesta = c.lineas.find(esExtra)
     if (n < 1) { if (puesta) borrar(puesta); return }
     const envase = c.producto?.envase
     void almacen.hacer((b) => b.guardar('compra_articulos', { id: puesta?.articulo?.id ?? uuidDe(`${datos.hogar.id}|producto|${semana}|${c.id}`), semana, origen: 'manual', nombre: c.nombre, cantidad_texto: envase ? `${n} ${n === 1 ? 'envase' : 'envases'} ${envase}` : `${n} ud`, seccion: c.seccion, estado: 'pendiente' }))
   }
+  // El menú ya no lo pide, pero se quiere igual. Es el mismo artículo, con su cantidad: ni cambia de estado ni se mezcla con lo añadido aparte.
+  const mantener = (c: Cosa) => { for (const l of c.lineas.filter((x) => x.sobra)) void almacen.hacer((b) => b.guardar('compra_articulos', { id: l.articulo!.id, semana, origen: 'manual', ingrediente_id: l.clave, nombre: c.nombre, cantidad_texto: l.cantidad || null, seccion: l.seccion })) }
   const elegir = (c: Cosa) => {
     const dentro = lineasPorComprar(c).length > 0
     if (!c.lineas.length) poner(c, 1)
@@ -63,8 +71,9 @@ export function Compra() {
     const dentro = lineasPorComprar(c).length > 0
     const ls = dentro ? lineasPorComprar(c) : c.lineas
     const marcada = enSuper ? enCarro(c) : dentro
-    const delMenu = c.lineas.some((l) => !esManual(l))
-    const contador = !enSuper && dentro && !delMenu && !!c.producto
+    const delMenu = esDelMenu(c)
+    const sobra = c.lineas.some((l) => l.sobra)
+    const contador = !enSuper && dentro && c.lineas.every(esExtra)
     const falta = ls.find((l) => l.falta)?.falta
     return (
       <div key={c.id} className={`articulo producto${marcada ? ' puesto' : ''}${contador ? ' con-cuantos' : ''}`}>
@@ -72,9 +81,10 @@ export function Compra() {
           <span className="foto"><FotoProducto p={c.producto} ingrediente={c.ingrediente} />{marcada ? <span className="caja"><Icono n="ok" t={18} /></span> : !enSuper && <span className="caja vacia"><Icono n="mas" t={18} /></span>}</span>
           <strong className="nom">{c.nombre}</strong> {!contador && ls.some((l) => l.cantidad) && <span className="num">{ls.map((l) => espacio(l.cantidad)).filter(Boolean).join(' + ')}</span>}
           {!enSuper && delMenu && <span className="etiqueta">Menú</span>}
+          {sobra && <span className="etiqueta ambar">Ya no lo pide el menú</span>}
           {falta && <span className="etiqueta ambar">Ha subido: faltan {falta}</span>}
         </button>
-        {c.lineas.length > 0 && <button type="button" className="opciones" aria-label={`Opciones de ${c.nombre}`} onClick={() => setAbierta(c.id)}><span aria-hidden="true">•••</span></button>}
+        {c.lineas.length > 0 && <button type="button" className="opciones" aria-label={`Opciones de ${c.nombre}${enSuper ? marcada ? ', en el carro' : ', pendientes' : ''}`} onClick={() => setAbierta({ id: c.id, ...(enSuper ? { articulos: c.lineas.flatMap((l) => (l.articulo ? [l.articulo.id] : [])) } : {}) })}><span aria-hidden="true">•••</span></button>}
         {contador && <div className="cuantos" role="group" aria-label={`Cantidad de ${c.nombre}`}><button type="button" aria-label={`Uno menos de ${c.nombre}`} onClick={() => poner(c, unidades(c) - 1)}>−</button><output aria-live="polite">{unidades(c)}</output><button type="button" aria-label={`Uno más de ${c.nombre}`} onClick={() => poner(c, unidades(c) + 1)}>+</button></div>}
       </div>
     )
@@ -87,17 +97,17 @@ export function Compra() {
     <>
       <Cabecera titulo="Compra" color="compra" sub={estado} />
       <main className="contenido compra" style={{ ['--carton' as string]: 'var(--c-compra)' }}>
-        <NavSemana texto={semanaTexto(semana)} antes={() => ir({ semana: sumarDias(semana, -7) })} despues={() => ir({ semana: sumarDias(semana, 7) })} />
+        <NavSemana texto={semanaTexto(semana)} antes={() => irSemana(sumarDias(semana, -7))} despues={() => irSemana(sumarDias(semana, 7))} />
         <div className="barra-compra">
           <Segmento etiqueta="Qué vais a hacer" valor={vista} opciones={[{ id: 'lista', nombre: 'Hacer la lista' }, { id: 'super', nombre: <>En el súper <span className="cuenta">{porComprar}</span></> }]} cambiar={(v) => { ir({ vista: v }); window.scrollTo(0, 0) }} />
-          {vista === 'lista' && !buscar && <div className="saltos" role="group" aria-label="Ir a una sección">{estantes.map((e) => <button key={e.seccion} type="button" onClick={() => document.getElementById(`seccion-${e.seccion}`)?.scrollIntoView()}>{NOMBRE_CORTO[e.seccion]}</button>)}</div>}
+          {vista === 'lista' && !buscado && <div className="saltos" role="group" aria-label="Ir a una sección">{estantes.map((e) => <button key={e.seccion} type="button" onClick={() => document.getElementById(`seccion-${e.seccion}`)?.scrollIntoView()}>{NOMBRE_CORTO[e.seccion]}</button>)}</div>}
         </div>
         {avisos.map((a) => <p key={a.preparacion} className="nota roja">{a.texto} <Link to={`/menu?semana=${semana}`}>Ajustar en el menú</Link></p>)}
         {vista === 'lista' ? <>
           <p className="guia">Toca lo que hace falta. {lineas.some((l) => !esManual(l)) ? <>Lo que pide el menú lleva la etiqueta <strong>Menú</strong>.</> : <>Aún no hay menú esta semana. <Link to={datos.propuesta ? '/menu/propuesta' : `/menu?semana=${semana}`}>{datos.propuesta ? 'Ver el menú propuesto' : 'Ir al menú'}</Link></>}</p>
-          <Campo etiqueta="Buscar">{(c) => <input {...c} type="search" placeholder="Huevos, kéfir…" value={buscar} onChange={(e) => setBuscar(e.target.value)} />}</Campo>
-          {estantes.map((e) => seccion(e.seccion, NOMBRE_SECCION[e.seccion], e.cosas))}
-          {!estantes.length && <Vacio titulo="No está entre los productos"><Boton onClick={() => setBuscar('')}>Ver todos</Boton></Vacio>}
+          <Campo etiqueta="Buscar">{(c) => <input {...c} type="search" placeholder="Huevos, kéfir…" maxLength={40} value={buscar} onChange={(e) => setBuscar(e.target.value)} />}</Campo>
+          {buscado ? hallados.length > 0 && seccion('resultados', 'Resultados', hallados) : estantes.map((e) => seccion(e.seccion, NOMBRE_SECCION[e.seccion], e.cosas))}
+          {!hallados.length && <Vacio titulo="No está entre los productos"><Boton onClick={() => setBuscar('')}>Ver todos</Boton></Vacio>}
         </> : elegidas.length === 0 ? <Vacio titulo="La lista está vacía"><Boton primario onClick={() => ir({ vista: 'lista' })}>Hacer la lista</Boton></Vacio> : <>
           <progress aria-label="En el carro" value={carro.length} max={elegidas.length} />
           <p className="guia">{carro.length === elegidas.length ? 'Ya está todo en el carro.' : 'Toca lo que metas en el carro.'}</p>
@@ -105,13 +115,16 @@ export function Compra() {
           {carro.length > 0 && seccion('carro', 'En el carro', carro, true)}
         </>}
       </main>
-      {detalle && (
-        <Hoja titulo={detalle.nombre} abierta cerrar={() => setAbierta(null)}>
-          {detalle.lineas.filter((l) => l.cantidad).map((l) => <p key={l.clave}><strong className="num">{l.cantidad}</strong>{l.notaPeso && `. ${l.notaPeso}`}{l.envase && <><br /><span className="suave">Envase orientativo: {l.envase}</span></>}</p>)}
-          {detalle.producto && detalle.lineas.some((l) => !esManual(l)) && <div className="fila"><span style={{ marginRight: 'auto' }}>Además del menú</span><Contador etiqueta={`Además del menú: ${detalle.nombre}`} valor={unidades(detalle)} min={0} max={20} cambiar={(n) => poner(detalle, n)} /></div>}
+      {detalle && parte && (
+        <Hoja titulo={detalle.nombre} abierta cerrar={() => { setAbierta(null); setMantenida(null) }}>
+          {parte.lineas.filter((l) => l.cantidad).map((l) => <p key={l.clave}><strong className="num">{l.cantidad}</strong>{l.notaPeso && `. ${l.notaPeso}`}{l.envase && <><br /><span className="suave">Envase orientativo: {l.envase}</span></>}</p>)}
+          {!detalle.producto && <p className="peq suave">Sin ficha de Mercadona.</p>}
+          {/* La hoja sigue abierta y el botón en su sitio: un segundo toque no cae en el producto que hay debajo. */}
+          {(parte.lineas.some((l) => l.sobra) || mantenida === detalle.id) && <div className="nota ambar pila g6"><p>Ya no lo pide el menú de esta semana.</p><Boton chico style={{ justifySelf: 'start' }} disabled={mantenida === detalle.id} onClick={() => { mantener(parte); setMantenida(detalle.id) }}>{mantenida === detalle.id ? 'Se queda en la lista' : 'Mantener en la lista'}</Boton></div>}
+          {detalle.producto && !detalle.lineas.every(esExtra) && <div className="fila"><span style={{ marginRight: 'auto' }}>{esDelMenu(detalle) ? 'Además del menú' : 'Además'}</span><Contador etiqueta={`${esDelMenu(detalle) ? 'Además del menú' : 'Además'}: ${detalle.nombre}`} valor={unidades(detalle)} min={0} max={20} cambiar={(n) => poner(detalle, n)} /></div>}
           {detalle.producto && <div className="pila g6"><a className="boton ancho" href={detalle.producto.enlace} target="_blank" rel="noopener noreferrer">Ver precio en Mercadona</a><p className="peq suave">Alérgenos y trazas: mira siempre la etiqueta.</p></div>}
-          {detalle.lineas.some((l) => l.recetas.length > 0) && <div className="pila g6"><h3>Es para</h3><ul>{[...new Set(detalle.lineas.flatMap((l) => l.recetas))].map((n) => { const r = Object.values(COCINA.recetas).find((x) => x.nombre === n); return <li key={n}>{r ? <Link className="enlace-fila" to={`/receta/${r.id}`}>{n}<Icono n="der" t={18} /></Link> : n}</li> })}</ul></div>}
-          <Boton onClick={() => { elegir(detalle); setAbierta(null) }}>{detalle.lineas.some(enLista) ? 'Quitar de la lista' : 'Añadir a la lista'}</Boton>
+          {parte.lineas.some((l) => l.recetas.length > 0) && <div className="pila g6"><h3>Es para</h3><ul>{[...new Set(parte.lineas.flatMap((l) => l.recetas))].map((n) => { const r = Object.values(COCINA.recetas).find((x) => x.nombre === n); return <li key={n}>{r ? <Link className="enlace-fila" to={`/receta/${r.id}`}>{n}<Icono n="der" t={18} /></Link> : n}</li> })}</ul></div>}
+          {(!abierta?.articulos || parte.lineas.length > 0) && <Boton onClick={() => { elegir(parte); setAbierta(null) }}>{parte.lineas.some(enLista) ? 'Quitar de la lista' : 'Añadir a la lista'}</Boton>}
         </Hoja>
       )}
     </>

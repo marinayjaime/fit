@@ -18,7 +18,7 @@ import { mayuscula } from './comun.ts'
 type Dibujo = 'bascula' | 'calendario' | 'reloj' | 'luna' | { volumen: string }
 const PREGUNTAS: Record<Paso, { titulo: string; ayuda?: string; bloque: 'Entreno' | 'Menú'; dibujo?: Dibujo }> = {
   objetivo: { titulo: '¿Cuál es tu objetivo?', bloque: 'Entreno', dibujo: { volumen: 'medalla' } },
-  peso: { titulo: '¿Cuánto pesas y a cuánto quieres llegar?', ayuda: 'Puedes dejarlo en blanco. Solo lo ves tú.', bloque: 'Entreno', dibujo: 'bascula' },
+  peso: { titulo: '¿Cuánto pesas y a cuánto quieres llegar?', ayuda: 'Opcional. Se guarda en este perfil.', bloque: 'Entreno', dibujo: 'bascula' },
   dias: { titulo: '¿Cuántos días a la semana quieres entrenar?', bloque: 'Entreno', dibujo: 'calendario' },
   tiempo: { titulo: '¿Cuánto tiempo tienes?', bloque: 'Entreno', dibujo: 'reloj' },
   experiencia: { titulo: '¿Cuánto has entrenado hasta ahora?', bloque: 'Entreno', dibujo: { volumen: 'fuerza' } },

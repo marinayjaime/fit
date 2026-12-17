@@ -34,7 +34,7 @@ No existe forma de elegir de dónde se pierde grasa, así que la app no lo ofrec
 
 Con cuatro o cinco días de fuerza se alternan torso y pierna, para que cada zona descanse un día. Si se evita una zona entera, se queda en tres días de cuerpo completo. El cardio de quien ya entrena es por intervalos: 1 min fuerte y 2 min cómodos.
 
-El número y los días marcados tienen que coincidir. Si no, la app propone una combinación y la persona decide. Con dos o tres días seguidos, sugiere otros más separados sin imponerlos.
+Al principio no hay ningún día elegido. Al tocar cuántos, la app pone los que mejor reparten el descanso y la persona los cambia si quiere. El número y los días van siempre a la par.
 
 ### 3. Tiempo
 
@@ -81,6 +81,7 @@ Solo se planifican las comidas marcadas. Los días que se come fuera no cuentan 
 - **Puede llevarlo según la marca o las trazas:** queda «Por verificar» hasta que la persona mire la etiqueta.
 - **Prefiero revisarlo más tarde:** todos los platos quedan «Por verificar».
 - **Sin opción compatible:** la comida queda «Por revisar» en vez de inventar un plato.
+- **Plato que ya estaba, también los puestos a mano:** se vuelve a revisar al cambiar las restricciones. No se cambia solo, pero la propuesta dice qué comida revisar y qué lleva.
 
 La app nunca declara una receta apta. El texto libre es una nota para ti: no se interpreta ni pasa al menú compartido.
 
@@ -109,6 +110,10 @@ Estos umbrales son una decisión del proyecto, no un dato de mercado. Se cambian
 ### Cómo se elige cada plato
 
 Entre las recetas compatibles y que caben en el tiempo, se ordena por: no repetir un plato del día anterior o del siguiente; coste dentro del presupuesto; no repetir carne o pescado el mismo día; no pasar de tres raciones de carne a la semana; no repetir un plato de los dos días anteriores; si se cocina por lotes, no abrir otro lote del mismo plato esa semana y que se conserve; no usarlo más de dos veces en la semana; mantener el tipo de plato del menú base. A igualdad total decide el identificador, para que el resultado sea estable.
+
+### Cuando una ración lleva otro ingrediente
+
+La receta y la compra suman lo de cada ración por separado: salmón para una, merluza para la otra. Los pasos y los alérgenos se ven por ración. Los pasos de cada sustitución están en `src/contenido/pasos-variantes.ts`.
 
 ### Cuando las dos personas no coinciden
 

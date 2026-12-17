@@ -13,3 +13,12 @@ export function MarcarHecha({ sesion, lugar = 'gimnasio', despues }: { sesion: S
     </Boton>
   )
 }
+
+export const enLugar = (l: Visita['lugar']): string => (l === 'casa' ? 'en casa' : 'en el gimnasio')
+
+/** Marcar es un toque y da por hecho el gimnasio: aquí se ve y se corrige. Es la misma visita, no otra. */
+export function CambiarLugar({ v }: { v: Visita }) {
+  const { almacen } = useFit()
+  const otro = v.lugar === 'casa' ? 'gimnasio' : 'casa'
+  return <Boton chico texto onClick={() => void almacen.corregirVisita({ ...v, lugar: otro }, `Cambiada: ${enLugar(otro)}.`)}>Fue {enLugar(otro)}</Boton>
+}

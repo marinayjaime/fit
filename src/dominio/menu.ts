@@ -45,6 +45,57 @@ export function lineasDe(r: Receta, raciones: number, cambios: readonly Cambio[]
   })
 }
 
+/** Los pasos de la receta tal y como se hacen con esas sustituciones. */
+export function pasosDe(r: Receta, cambios: readonly Cambio[]): string[] {
+  const retoques = cambios.flatMap((c) => r.sustituciones.find((s) => s.de === c.de && s.a === c.a)?.pasos ?? [])
+  return r.pasos.map((p) => retoques.reduce((t, [busca, pone]) => t.replace(busca, () => pone), p).trim()).filter(Boolean)
+}
+
+/** Raciones de una preparación que se cocinan igual. Las que se cocinan de más van como la receta; si no son de nadie, `para` está vacío. */
+export interface Variante { para: string[]; raciones: number; cambios: Cambio[] }
+export function variantesDe(m: Menu, prep: string): Variante[] {
+  const r = new Map<string, Variante>()
+  for (const a of m.asignaciones.filter((x) => x.preparacion === prep)) {
+    const cambios = [...a.sustituciones].sort((x, y) => (x.de < y.de ? -1 : 1))
+    const k = JSON.stringify(cambios.map((c) => [c.de, c.a]))
+    const v = r.get(k) ?? { para: [], raciones: 0, cambios }
+    if (!v.para.includes(a.para)) v.para.push(a.para)
+    v.raciones = red(v.raciones + a.raciones)
+    r.set(k, v)
+  }
+  const deMas = red((m.preparaciones.find((p) => p.id === prep)?.raciones ?? 0) - consumo(m, prep))
+  if (deMas > 0) { const v = r.get('[]') ?? { para: [], raciones: 0, cambios: [] }; v.raciones = red(v.raciones + deMas); r.set('[]', v) }
+  return [...r.values()]
+}
+
+/** `para`: de quién es ese ingrediente cuando no lo llevan todas las raciones. Vacío, de la ración de más. */
+export interface LineaPreparada extends LineaEfectiva { para: string[] | null }
+
+/**
+ * Todo lo que entra en una preparación: cada ración con sus sustituciones y, las que sobran, como la receta.
+ * La receta y la compra salen de aquí, para que digan lo mismo. `raciones` recalcula el total sin perder la proporción.
+ */
+export function lineasDePreparacion(m: Menu, prepId: string, cocina: Cocina, raciones?: number): LineaPreparada[] {
+  const p = m.preparaciones.find((x) => x.id === prepId)
+  const r = p && cocina.recetas[p.receta]
+  if (!p || !r) return []
+  const pedidas = consumo(m, p.id)
+  // Si falta cocinar, se cuenta lo que de verdad se cocina; el conflicto se avisa en el menú.
+  const escala = (pedidas > p.raciones ? p.raciones / pedidas : 1) * (raciones === undefined ? 1 : p.raciones ? raciones / p.raciones : 0)
+  const partes = variantesDe(m, p.id)
+  const deParte = partes.map((v) => lineasDe(r, v.raciones * escala, v.cambios))
+  const suma = new Map<string, LineaPreparada & { partes: Set<number> }>()
+  r.ingredientes.forEach((_, i) => partes.forEach((v, k) => {
+    const l = deParte[k]![i]!
+    const x = suma.get(l.ingrediente)
+    if (!x) { suma.set(l.ingrediente, { ...l, para: [...v.para], partes: new Set([k]) }); return }
+    x.cantidad += l.cantidad
+    x.partes.add(k)
+    for (const quien of v.para) if (!x.para!.includes(quien)) x.para!.push(quien)
+  }))
+  return [...suma.values()].map(({ partes: en, para, ...l }) => ({ ...l, para: en.size === partes.length ? null : para }))
+}
+
 export function alergenosDe(r: Receta, cambios: readonly Cambio[], ing: Cocina['ingredientes']): { contiene: Alergeno[]; porVerificar: Alergeno[] } {
   const xs = lineasDe(r, 1, cambios).map((l) => ing[l.ingrediente]!)
   const contiene = [...new Set(xs.flatMap((i) => i.contiene))]
@@ -70,6 +121,46 @@ export function revisarReceta(r: Receta, cambios: readonly Cambio[], restr: Rest
 
 export const estadoPara = (rev: Revision, restr: Restricciones): EstadoAsignacion =>
   rev.conflictos.length ? 'revisar' : rev.verificar.length || restr.estado === 'pendiente' ? 'por-verificar' : 'confirmada'
+
+/** El estado que ve la persona: lo que no puede comer se señala aunque el plato aún esté por confirmar. */
+export function estadoVisto(a: Asignacion, r: Receta, restr: Restricciones, ing: Cocina['ingredientes']): EstadoAsignacion {
+  const rev = revisarReceta(r, a.sustituciones, restr, ing)
+  return rev.conflictos.length ? 'revisar' : a.estado === 'provisional' && rev.verificar.length ? 'por-verificar' : a.estado
+}
+
+/**
+ * Vuelve a revisar mis raciones de `desde` en adelante con las restricciones de ahora. El plato no se cambia: lo que ya
+ * no encaja queda por revisar. `antes` son las restricciones con las que se dio por bueno; sin ellas, se vuelve a pedir.
+ */
+export function revisarRestricciones(m: Menu, usuario: string, restr: Restricciones, cocina: Cocina, desde: FechaCivil, antes?: Restricciones): Menu {
+  const fechas = new Map(m.comidas.map((c) => [c.id, c.fecha]))
+  const estado = (a: Asignacion, r: Receta): EstadoAsignacion => {
+    const rev = revisarReceta(r, a.sustituciones, restr, cocina.ingredientes)
+    const nuevo = estadoPara(rev, restr)
+    // Lo que tocó otra persona lo tengo que ver yo, aunque encaje.
+    if (nuevo === 'revisar' || a.estado === 'provisional') return nuevo === 'revisar' ? nuevo : a.estado
+    const previa = antes && revisarReceta(r, a.sustituciones, antes, cocina.ingredientes)
+    if (a.estado === 'revisar') return previa?.conflictos.length ? nuevo : 'revisar'
+    const comprobado = a.estado === 'confirmada' && !!previa && rev.verificar.every((i) => previa.verificar.includes(i)) && (restr.estado !== 'pendiente' || antes!.estado === 'pendiente')
+    return comprobado ? 'confirmada' : nuevo
+  }
+  return { ...m, asignaciones: m.asignaciones.map((a) => {
+    const r = a.para === usuario && a.come === 'casa' && fechas.get(a.comida)! >= desde ? recetaDe(m, a, cocina) : null
+    const e = r ? estado(a, r) : a.estado
+    return e === a.estado ? a : { ...a, estado: e }
+  }) }
+}
+
+/** Mis comidas de `desde` en adelante que llevan algo que evito, en orden. */
+export interface Choque { fecha: FechaCivil; tipo: TipoComida; ingredientes: string[] }
+export function choques(m: Menu, usuario: string, restr: Restricciones, cocina: Cocina, desde: FechaCivil): Choque[] {
+  return m.comidas.filter((c) => c.fecha >= desde).flatMap((c) => {
+    const a = m.asignaciones.find((x) => x.comida === c.id && x.para === usuario && x.come === 'casa')
+    const r = a && recetaDe(m, a, cocina)
+    const ingredientes = r ? revisarReceta(r, a.sustituciones, restr, cocina.ingredientes).conflictos : []
+    return ingredientes.length ? [{ fecha: c.fecha, tipo: c.tipo, ingredientes }] : []
+  }).sort((a, b) => a.fecha.localeCompare(b.fecha) || TIPOS_COMIDA.indexOf(a.tipo) - TIPOS_COMIDA.indexOf(b.tipo))
+}
 
 /** Sustituciones del propio catálogo que quitan todos los conflictos, o null si no las hay. */
 export function resolverConSustituciones(r: Receta, restr: Restricciones, ing: Cocina['ingredientes'], extra: readonly string[] = []): Cambio[] | null {
@@ -125,6 +216,8 @@ export interface EntradaPropuesta {
   racionProvisional?: boolean
   /** Vuelve a pensar también los platos de las demás personas, salvo lo cambiado a mano y quien come fuera. Lo suyo queda por confirmar. */
   rehacer?: boolean
+  /** Restricciones con las que se aceptaron los platos que ya hay. Sin ellas, sus etiquetas se vuelven a pedir. */
+  antes?: Restricciones
 }
 
 export interface Propuesta { menu: Menu; avisos: string[]; criterios: string[] }
@@ -269,7 +362,7 @@ export function proponerMenu(e: EntradaPropuesta): Propuesta {
       }
     }
   }
-  return { menu: limpiar(menu, e.actual), avisos: [...avisos], criterios: criterios(preferencias, respuestas) }
+  return { menu: revisarRestricciones(limpiar(menu, e.actual), usuario, restr, cocina, e.desde, e.antes), avisos: [...avisos], criterios: criterios(preferencias, respuestas) }
 }
 
 function idLibre(menu: Menu, hogar: string, fecha: FechaCivil, tipo: TipoComida, receta: string): string {
@@ -324,11 +417,13 @@ function elegirReceta(x: {
   return lenta ? { receta: lenta, cambios: [], lenta: true } : null
 }
 
+/** Solo se puede decir si ningún plato choca, tampoco los que se conservan. */
+export const SIN_EVITADOS = 'Sin los ingredientes que evitas.'
 function criterios(p: PreferenciasCocina, r: RespuestasNutricion): string[] {
   const x = [`Recetas de hasta ${p.minutos} min de trabajo activo.`]
   x.push({ ajustado: 'Primero las recetas de coste bajo, con ingredientes básicos que se repiten.', medio: 'Recetas de coste bajo y medio.', 'sin-limite': 'Sin filtro de coste.' }[nivelPresupuesto(p.presupuesto)])
   x.push({ diario: 'Cada comida se cocina en el momento.', lotes: 'Algunos platos se cocinan dobles y se vuelven a comer a los dos días, nunca al día siguiente.', mixto: 'Algún plato se cocina de más para aprovecharlo otro día.' }[p.modalidad])
-  if (r.restricciones.estado === 'indicadas') x.push('Sin los ingredientes que evitas. Revisa siempre la etiqueta de cada producto.')
+  if (r.restricciones.estado === 'indicadas') x.push(SIN_EVITADOS, 'Revisa siempre la etiqueta de cada producto.')
   if (r.restricciones.estado === 'pendiente') x.push('Tus restricciones están sin revisar: los platos quedan «Por verificar».')
   return x
 }

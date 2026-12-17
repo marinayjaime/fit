@@ -114,9 +114,17 @@ test.describe('con el plan de Marina hecho', () => {
     for (const p of [a, b]) await expect(p.getByText('2 visitas al gimnasio').first(), 'cada pestaña ve lo de la otra').toBeVisible()
     for (const p of [a, b]) { await p.reload(); await expect(p.getByText('Pendiente de sincronizar: 2 cambios')).toBeVisible() }
     expect(red.marcas()).toBe(0)
+    // Con la hoja lenta, el aviso sigue hasta que contesta: cuando desaparece, ya están las dos.
+    red.esperaMs = 900
     red.estado = 'bien'; await context.setOffline(false)
-    for (const p of [a, b]) await expect(p.getByText(/Pendiente de sincronizar/)).toHaveCount(0, { timeout: 20_000 })
+    const aviso = (p: Page) => p.getByText(/Pendiente de sincronizar|Enviando · queda/)
+    await expect(a.getByText(/Enviando · queda/)).toBeVisible()
+    await expect(aviso(a)).toHaveCount(0, { timeout: 20_000 })
+    expect(red.marcas(), 'al quitar el aviso no queda nada por enviar').toBe(2)
+    await expect(aviso(b)).toHaveCount(0, { timeout: 20_000 })
     expect(red.marcas()).toBe(2)
+    for (const p of [a, b]) { await p.reload(); await expect(p.getByText('2 visitas al gimnasio').first()).toBeVisible() }
+    expect(red.marcas(), 'recargar no las repite').toBe(2)
     expect(red.google.hojas.get('visitas')!.celdas.slice(1, 3).map((f) => f[2]).sort()).toEqual(['2026-12-21', '2026-12-22'])
   })
 

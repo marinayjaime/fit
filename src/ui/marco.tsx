@@ -22,6 +22,28 @@ export function Marco({ children }: { children: ReactNode }) {
   const fallidas = pendientes.filter((p) => p.error).length
   const normales = pendientes.length - fallidas
   const conexion = useConexion()
+  const enEspera = normales > 0 && (!conexion || !sincronizando)
+  // Con red, cada toque sale en un momento y no se anuncia. Pero lo que llegó a quedar pendiente, o tarda,
+  // sigue a la vista hasta que la hoja contesta: «enviando» no es «guardado».
+  const [anunciado, setAnunciado] = useState(false)
+  if (anunciado !== (normales > 0 && (anunciado || enEspera))) setAnunciado(!anunciado)
+  const enviando = normales > 0 && !enEspera
+  useEffect(() => {
+    if (!enviando) return
+    const t = window.setTimeout(() => setAnunciado(true), 5000)
+    return () => window.clearTimeout(t)
+  }, [enviando])
+  // La barra crece con la letra ampliada: el contenido deja abajo justo el sitio que ocupa.
+  const conBarra = datos.confirmadas && !SIN_BARRA.includes(pathname)
+  const barra = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const n = barra.current
+    if (!n) return
+    const raiz = document.documentElement.style
+    const o = new ResizeObserver(() => raiz.setProperty('--alto-barra', `${n.offsetHeight + 12}px`))
+    o.observe(n)
+    return () => { o.disconnect(); raiz.removeProperty('--alto-barra') }
+  }, [conBarra])
   const primera = useRef(true)
   useEffect(() => {
     if (primera.current) { primera.current = false; return }
@@ -32,13 +54,14 @@ export function Marco({ children }: { children: ReactNode }) {
     <div className="app movil">
       <div aria-live="polite">
         {(!conexion || carga === 'copia') && <p className="aviso-red"><Icono n="red" t={20} />Sin conexión. Ves lo último guardado en este móvil.</p>}
-        {normales > 0 && (!conexion || !sincronizando) && <p className="aviso-red"><Icono n="reloj" t={20} />Pendiente de sincronizar: {normales} {normales === 1 ? 'cambio guardado' : 'cambios guardados'} solo en este móvil.{conexion && <Boton chico onClick={() => void almacen.sincronizar()}>Sincronizar</Boton>}</p>}
+        {enEspera && <p className="aviso-red"><Icono n="reloj" t={20} />Pendiente de sincronizar: {normales} {normales === 1 ? 'cambio guardado' : 'cambios guardados'} solo en este móvil.{conexion && <Boton chico onClick={() => void almacen.sincronizar()}>Sincronizar</Boton>}</p>}
+        {enviando && anunciado && <p className="aviso-red"><Icono n="refrescar" t={20} />Enviando · {normales === 1 ? 'queda 1 cambio' : `quedan ${normales} cambios`}</p>}
         {fallidas > 0 && <p className="aviso-red"><Icono n="aviso" t={20} />{fallidas === 1 ? 'Un cambio no se ha podido guardar.' : `${fallidas} cambios no se han podido guardar.`} <Link to="/ajustes">Ver en tu perfil</Link></p>}
       </div>
       {children}
       {ES_DEMO && <details className="panel-demo"><summary>Demo · Fecha de prueba</summary><BarraDemo /></details>}
-      {datos.confirmadas && !SIN_BARRA.includes(pathname) && (
-        <nav className="nav" aria-label="Principal"><ul>
+      {conBarra && (
+        <nav ref={barra} className="nav" aria-label="Principal"><ul>
           {PESTANAS.map((p) => {
             const activo = pathname.startsWith(p.a) || p.tambien.some((x) => pathname.startsWith(x))
             return <li key={p.a}><NavLink to={p.a} aria-label={p.a === '/ajustes' ? `Perfil de ${yo.nombre}` : undefined} className={activo ? 'activo' : ''} aria-current={activo ? 'page' : undefined} style={{ ['--marca' as string]: p.color }}><Icono n={p.icono} t={26} />{p.nombre}</NavLink></li>

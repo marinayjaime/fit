@@ -73,7 +73,7 @@ export async function responder(page: Page, r: Respuestas): Promise<void> {
   await poner(page.getByRole('radio', { name: NIVEL[e.experiencia]! }))
   await siguiente(page); await paso(6)
   if (e.evitar.ejercicios.length) {
-    await page.getByText('Ejercicios concretos').click()
+    await abrirDetalle(page.locator('details').filter({ hasText: 'Ejercicios concretos' }))
     for (const id of e.evitar.ejercicios) await poner(page.getByRole('checkbox', { name: ejercicioPorId[id]!.nombre, exact: true }).first())
   }
   await siguiente(page); await paso(7)
@@ -136,4 +136,24 @@ export async function elegirDelMenu(page: Page, cuantos: number): Promise<string
 export async function verCompra(page: Page, cual: 'Hacer la lista' | 'En el súper'): Promise<void> {
   await page.locator('.barra-compra label').filter({ hasText: cual }).click()
   await expect(page.locator('.barra-compra').getByRole('radio', { name: cual })).toBeChecked()
+}
+/** Cambia las restricciones de una persona volviendo a pasar por el cuestionario, y confirma. */
+export async function cambiarRestricciones(page: Page, r: Respuestas, alergia: RegExp): Promise<void> {
+  await page.goto('./#/cuestionario?paso=objetivo')
+  await responder(page, r)
+  await page.goto('./#/cuestionario?paso=restricciones')
+  await poner(page.getByRole('radio', { name: /quiero indicarlas/ }))
+  await poner(page.getByRole('checkbox', { name: alergia }))
+  for (const k of [10, 11]) { await siguiente(page); await expect(page.getByText(`Pregunta ${k} de 11`)).toBeVisible() }
+  await page.getByRole('button', { name: 'Ver mi propuesta' }).click()
+  await expect(page.getByRole('heading', { name: 'Tu propuesta', level: 1 })).toBeVisible()
+}
+/** Pone un plato concreto en la cena del lunes 21. */
+export async function cenaDelLunes(page: Page, texto: string, nombre: RegExp, para: 'Los dos' | 'Solo para mí' | null): Promise<void> {
+  await page.goto('./#/menu?semana=2026-12-21&dia=2026-12-21&comida=cena')
+  await page.getByRole('dialog').getByRole('button', { name: 'Elegir otra receta' }).click()
+  if (para) await poner(page.getByRole('dialog').getByRole('radio', { name: para }))
+  await page.getByRole('dialog').getByLabel('Buscar').fill(texto)
+  await page.getByRole('dialog').getByRole('button', { name: nombre }).click()
+  await expect(page.getByText('Receta cambiada.')).toBeVisible()
 }

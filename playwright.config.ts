@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test'
 const URL = 'http://localhost:4173/fit/'
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 45_000,
+  // En GitHub el WebKit va a la mitad de velocidad: los recorridos largos rozaban los 45 s.
+  timeout: process.env['CI'] ? 90_000 : 45_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: !!process.env['CI'],

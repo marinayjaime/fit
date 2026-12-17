@@ -1,8 +1,8 @@
 import type { DiaSemana, Experiencia, Modalidad, Objetivo, Patron, Respuestas, TipoComida } from './tipos.ts'
 
 export const OBJETIVOS: { id: Objetivo; nombre: string; efecto: string }[] = [
-  { id: 'peso', nombre: 'Perder peso de forma sostenible', efecto: 'Fuerza más actividad aeróbica opcional, con la constancia por delante.' },
-  { id: 'habito', nombre: 'Coger hábito', efecto: 'Fichas cortas y repetibles, con los mismos movimientos cada semana.' },
+  { id: 'peso', nombre: 'Perder peso de forma sostenible', efecto: 'Fuerza y un tramo de cardio al final.' },
+  { id: 'habito', nombre: 'Coger hábito', efecto: 'Los mismos movimientos cada semana, para que sea fácil de mantener.' },
   { id: 'fuerza', nombre: 'Ganar fuerza', efecto: 'Más series en los movimientos principales y descansos más largos.' },
   { id: 'resistencia', nombre: 'Mejorar la resistencia', efecto: 'Más repeticiones, descansos breves y un bloque suave de cardio.' },
 ]
@@ -10,8 +10,8 @@ export const OBJETIVOS: { id: Objetivo; nombre: string; efecto: string }[] = [
 export const EXPERIENCIAS: { id: Experiencia; nombre: string; efecto: string; nivel: 1 | 2 | 3 }[] = [
   { id: 'empiezo', nombre: 'Empiezo', efecto: 'Máquinas guiadas y movimientos fáciles de aprender.', nivel: 1 },
   { id: 'retomando', nombre: 'Estoy retomándolo', efecto: 'Como al empezar, con series que suben poco a poco.', nivel: 1 },
-  { id: 'a-veces', nombre: 'Entreno a veces', efecto: 'Mezcla de máquinas y mancuernas.', nivel: 2 },
-  { id: 'regular', nombre: 'Entreno con regularidad', efecto: 'Más peso libre y una serie más en lo principal.', nivel: 3 },
+  { id: 'a-veces', nombre: 'Entreno a veces', efecto: 'Máquinas y mancuernas, con más trabajo cada semana.', nivel: 2 },
+  { id: 'regular', nombre: 'Entreno con regularidad', efecto: 'Más peso libre, más series y cargas exigentes.', nivel: 3 },
 ]
 
 export const MODALIDADES: { id: Modalidad; nombre: string; efecto: string }[] = [

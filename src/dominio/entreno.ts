@@ -10,7 +10,7 @@ import { uuidDe } from './ids.ts'
  * Motor de entrenamiento: determinista y sin efectos. Mismas respuestas, mismo
  * catálogo y misma fecha de inicio producen siempre la misma propuesta.
  */
-export const VERSION_MOTOR = 1
+export const VERSION_MOTOR = 2
 export const SEMANAS_BLOQUE = 4
 const SEG_REPETICION = 4
 const SEG_TRANSICION = 60
@@ -26,12 +26,17 @@ interface Hueco {
   /** Un ejercicio preferido por nivel (1, 2 y 3). El orden de los huecos es el orden de prioridad. */
   preferidos: [string, string, string]
   papel: 'principal' | 'tronco' | 'accesorio'
+  /** Solo para quien ya entrena: llena el tiempo con trabajo, y es lo primero que se recorta. */
+  extra?: boolean
 }
 
 const h = (clave: string, patron: Patron, a: string, b: string, c: string, papel: Hueco['papel'] = 'principal'): Hueco =>
   ({ clave, patron, preferidos: [a, b, c], papel })
 
-const PLANTILLAS: Record<'A' | 'B' | 'C' | 'U', { titulo: string; enfasis: string; huecos: Hueco[] }> = {
+const x = (clave: string, patron: Patron, b: string, c: string): Hueco => ({ ...h(clave, patron, b, b, c, 'accesorio'), extra: true })
+
+type Plantilla = 'A' | 'B' | 'C' | 'U' | 'T1' | 'P1' | 'T2' | 'P2' | 'T3'
+const PLANTILLAS: Record<Plantilla, { titulo: string; enfasis: string; huecos: Hueco[] }> = {
   A: {
     titulo: 'Piernas y empuje',
     enfasis: 'Sentadilla, empuje horizontal y remo',
@@ -42,6 +47,8 @@ const PLANTILLAS: Record<'A' | 'B' | 'C' | 'U', { titulo: string; enfasis: strin
       h('bisagra', 'bisagra', 'puente-gluteos', 'puente-gluteos', 'hip-thrust'),
       h('tronco', 'tronco', 'plancha-rodillas', 'plancha-frontal', 'plancha-frontal', 'tronco'),
       h('accesorio', 'accesorio', 'elevacion-gemelos', 'elevacion-gemelos', 'elevacion-gemelos', 'accesorio'),
+      x('extra-1', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho'),
+      x('extra-2', 'rodilla', 'prensa-piernas', 'prensa-piernas'),
     ],
   },
   B: {
@@ -54,6 +61,8 @@ const PLANTILLAS: Record<'A' | 'B' | 'C' | 'U', { titulo: string; enfasis: strin
       h('rodilla', 'rodilla', 'sentadilla-banco', 'step-up', 'zancada-atras'),
       h('tronco', 'tronco', 'bird-dog', 'press-pallof', 'press-pallof', 'tronco'),
       h('accesorio', 'accesorio', 'paseo-granjero', 'paseo-granjero', 'paseo-granjero', 'accesorio'),
+      x('extra-1', 'traccion-horizontal', 'remo-polea', 'remo-polea'),
+      x('extra-2', 'bisagra', 'curl-femoral-maquina', 'curl-femoral-maquina'),
     ],
   },
   C: {
@@ -66,6 +75,8 @@ const PLANTILLAS: Record<'A' | 'B' | 'C' | 'U', { titulo: string; enfasis: strin
       h('bisagra', 'bisagra', 'puente-gluteos', 'hip-thrust', 'curl-femoral-maquina'),
       h('tronco', 'tronco', 'dead-bug', 'dead-bug', 'plancha-lateral-rodillas', 'tronco'),
       h('accesorio', 'accesorio', 'elevacion-gemelos', 'paseo-granjero', 'paseo-granjero', 'accesorio'),
+      x('extra-1', 'empuje-vertical', 'press-hombro-maquina', 'press-hombro-maquina'),
+      x('extra-2', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho'),
     ],
   },
   U: {
@@ -78,12 +89,82 @@ const PLANTILLAS: Record<'A' | 'B' | 'C' | 'U', { titulo: string; enfasis: strin
       h('bisagra', 'bisagra', 'puente-gluteos', 'peso-muerto-mancuernas', 'peso-muerto-mancuernas'),
       h('tronco', 'tronco', 'plancha-rodillas', 'plancha-frontal', 'plancha-frontal', 'tronco'),
       h('vertical', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho', 'jalon-pecho', 'accesorio'),
+      x('extra-1', 'empuje-vertical', 'press-hombro-mancuernas', 'press-hombro-mancuernas'),
+    ],
+  },
+  // Con cuatro o más días de fuerza se alternan torso y pierna: más trabajo por zona y un día de descanso para cada una.
+  T1: {
+    titulo: 'Torso: pecho y espalda',
+    enfasis: 'Press, remo y jalón',
+    huecos: [
+      h('empuje', 'empuje-horizontal', 'press-pecho-maquina', 'press-mancuernas-banco', 'press-mancuernas-banco'),
+      h('traccion', 'traccion-horizontal', 'remo-polea', 'remo-polea', 'remo-mancuerna'),
+      h('empuje-2', 'empuje-vertical', 'press-hombro-maquina', 'press-hombro-mancuernas', 'press-hombro-mancuernas'),
+      h('traccion-2', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho', 'jalon-pecho'),
+      h('tronco', 'tronco', 'plancha-rodillas', 'plancha-frontal', 'plancha-frontal', 'tronco'),
+      h('accesorio', 'accesorio', 'paseo-granjero', 'paseo-granjero', 'paseo-granjero', 'accesorio'),
+      x('extra-1', 'empuje-horizontal', 'press-pecho-maquina', 'press-pecho-maquina'),
+      x('extra-2', 'traccion-horizontal', 'remo-mancuerna', 'remo-polea'),
+    ],
+  },
+  P1: {
+    titulo: 'Pierna y glúteo',
+    enfasis: 'Sentadilla, peso muerto y gemelo',
+    huecos: [
+      h('rodilla', 'rodilla', 'prensa-piernas', 'sentadilla-goblet', 'sentadilla-goblet'),
+      h('bisagra', 'bisagra', 'curl-femoral-maquina', 'peso-muerto-mancuernas', 'peso-muerto-mancuernas'),
+      h('rodilla-2', 'rodilla', 'sentadilla-banco', 'step-up', 'zancada-atras'),
+      h('bisagra-2', 'bisagra', 'puente-gluteos', 'curl-femoral-maquina', 'curl-femoral-maquina'),
+      h('tronco', 'tronco', 'dead-bug', 'press-pallof', 'press-pallof', 'tronco'),
+      h('accesorio', 'accesorio', 'elevacion-gemelos', 'elevacion-gemelos', 'elevacion-gemelos', 'accesorio'),
+      x('extra-1', 'rodilla', 'prensa-piernas', 'prensa-piernas'),
+    ],
+  },
+  T2: {
+    titulo: 'Torso: espalda y hombro',
+    enfasis: 'Jalón, press de hombro y remo',
+    huecos: [
+      h('traccion', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho', 'jalon-pecho'),
+      h('empuje', 'empuje-vertical', 'press-hombro-maquina', 'press-hombro-mancuernas', 'press-hombro-mancuernas'),
+      h('traccion-2', 'traccion-horizontal', 'remo-polea', 'remo-mancuerna', 'remo-polea'),
+      h('empuje-2', 'empuje-horizontal', 'flexion-inclinada', 'press-pecho-maquina', 'press-pecho-maquina'),
+      h('tronco', 'tronco', 'bird-dog', 'plancha-lateral-rodillas', 'plancha-lateral-rodillas', 'tronco'),
+      h('accesorio', 'accesorio', 'paseo-granjero', 'paseo-granjero', 'paseo-granjero', 'accesorio'),
+      x('extra-1', 'traccion-horizontal', 'remo-polea', 'remo-mancuerna'),
+      x('extra-2', 'empuje-horizontal', 'flexion-inclinada', 'flexion-inclinada'),
+    ],
+  },
+  P2: {
+    titulo: 'Pierna: cadera y glúteo',
+    enfasis: 'Empuje de cadera, prensa y femoral',
+    huecos: [
+      h('bisagra', 'bisagra', 'puente-gluteos', 'hip-thrust', 'hip-thrust'),
+      h('rodilla', 'rodilla', 'prensa-piernas', 'prensa-piernas', 'prensa-piernas'),
+      h('bisagra-2', 'bisagra', 'curl-femoral-maquina', 'peso-muerto-mancuernas', 'peso-muerto-mancuernas'),
+      h('rodilla-2', 'rodilla', 'sentadilla-banco', 'sentadilla-goblet', 'step-up'),
+      h('tronco', 'tronco', 'plancha-rodillas', 'dead-bug', 'plancha-frontal', 'tronco'),
+      h('accesorio', 'accesorio', 'elevacion-gemelos', 'elevacion-gemelos', 'elevacion-gemelos', 'accesorio'),
+      x('extra-1', 'bisagra', 'curl-femoral-maquina', 'curl-femoral-maquina'),
+    ],
+  },
+  T3: {
+    titulo: 'Torso y abdomen',
+    enfasis: 'Flexiones, remo y tronco',
+    huecos: [
+      h('empuje', 'empuje-horizontal', 'press-pecho-maquina', 'press-pecho-maquina', 'press-mancuernas-banco'),
+      h('traccion', 'traccion-horizontal', 'remo-polea', 'remo-mancuerna', 'remo-mancuerna'),
+      h('traccion-2', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho', 'jalon-pecho'),
+      h('empuje-2', 'empuje-vertical', 'press-hombro-maquina', 'press-hombro-maquina', 'press-hombro-maquina'),
+      h('tronco', 'tronco', 'plancha-rodillas', 'press-pallof', 'press-pallof', 'tronco'),
+      h('tronco-2', 'tronco', 'dead-bug', 'plancha-frontal', 'plancha-frontal', 'tronco'),
+      x('extra-1', 'empuje-horizontal', 'flexion-inclinada', 'flexion-inclinada'),
+      x('extra-2', 'accesorio', 'paseo-granjero', 'paseo-granjero'),
     ],
   },
 }
 
 export const NOMBRE_CLASE: Record<ClasePlantilla, string> = {
-  A: 'Sesión A', B: 'Sesión B', C: 'Sesión C', U: 'Sesión única', MOV: 'Movilidad', CAR: 'Cardio cómodo',
+  A: 'Sesión A', B: 'Sesión B', C: 'Sesión C', D: 'Sesión D', E: 'Sesión E', U: 'Sesión única', MOV: 'Movilidad', CAR: 'Cardio',
 }
 
 const PALABRA_PATRON: Record<Patron, string> = {
@@ -100,10 +181,7 @@ const AFIN: Partial<Record<Patron, Patron>> = {
 
 // ───────────── Selección de ejercicios ─────────────
 
-export const nivelDe = (r: RespuestasEntreno): 1 | 2 | 3 => {
-  const n = EXPERIENCIAS.find((e) => e.id === r.experiencia)?.nivel ?? 1
-  return r.objetivo === 'habito' ? (Math.min(n, 2) as 1 | 2) : n
-}
+export const nivelDe = (r: RespuestasEntreno): 1 | 2 | 3 => EXPERIENCIAS.find((e) => e.id === r.experiencia)?.nivel ?? 1
 
 const permitido = (e: Ejercicio | undefined, r: RespuestasEntreno): e is Ejercicio =>
   !!e && !r.evitar.ejercicios.includes(e.id) && !r.evitar.patrones.includes(e.patron)
@@ -160,19 +238,18 @@ function dosis(e: Ejercicio, papel: Hueco['papel'], r: RespuestasEntreno, semana
   const nivel = nivelDe(r)
   const i = semanaBloque % SEMANAS_BLOQUE
   const principal = papel === 'principal'
-  let series: number = [[2, 2, 3, 3], [2, 3, 3, 3], [3, 3, 4, 3]][nivel - 1]![i]!
-  if (r.objetivo === 'habito') series = nivel === 1 ? 2 : 3
-  if (!principal) series = 2
-  if (principal && r.objetivo === 'fuerza' && nivel >= 2) series = Math.min(4, series + 1)
+  let series: number = [[3, 3, 3, 3], [3, 3, 4, 4], [4, 4, 5, 4]][nivel - 1]![i]!
+  if (!principal) series = nivel === 1 ? 2 : 3
+  if (principal && r.objetivo === 'fuerza' && nivel >= 2) series = Math.min(5, series + 1)
   if (e.medida === 'minutos') return { series: 1, min: 5, max: 8, descansoS: 0 }
   if (e.medida === 'segundos') {
-    const [min, max] = ([[15, 20], [20, 30], [30, 40]] as const)[nivel - 1]!
+    const [min, max] = ([[20, 30], [30, 45], [45, 60]] as const)[nivel - 1]!
     return { series, min, max, descansoS: 45 }
   }
   const rango: [number, number] = !principal ? [8, 12]
     : r.objetivo === 'fuerza' ? (nivel === 1 ? [8, 10] : [6, 8])
-    : r.objetivo === 'resistencia' ? [12, 15] : [10, 12]
-  const descansoS = !principal ? 45 : r.objetivo === 'fuerza' ? (nivel === 1 ? 90 : 120) : r.objetivo === 'resistencia' ? 45 : 75
+    : r.objetivo === 'resistencia' ? [12, 15] : nivel === 1 ? [10, 12] : [8, 12]
+  const descansoS = !principal ? 45 : r.objetivo === 'fuerza' ? (nivel === 1 ? 90 : 120) : r.objetivo === 'resistencia' ? 45 : nivel === 1 ? 75 : 60
   return { series, min: rango[0], max: rango[1], descansoS }
 }
 
@@ -206,12 +283,14 @@ function construirVersion(
 ): VersionSesion {
   const v = { calentamiento: calentamiento(r, cat, corta || limite < 30), principal: [] as ItemSesion[], calma: [] as ItemSesion[] }
   const cardio = cardioPara(r, cat, alternar)
-  const reservaCardio = !corta && r.objetivo === 'resistencia' && limite >= 35 && cardio ? 10 : 0
-  const usados = huecos.filter(({ hueco }) => !(r.objetivo === 'habito' && hueco.papel === 'accesorio') && !(corta && hueco.papel === 'accesorio'))
+  const nivel = nivelDe(r)
+  const reservaCardio = !corta && cardio && ((r.objetivo === 'resistencia' && limite >= 35) || (r.objetivo === 'peso' && nivel > 1 && limite >= 45)) ? 10 : 0
+  const usados = huecos.filter(({ hueco }) => !(hueco.papel === 'accesorio' && (corta || (nivel === 1 && (hueco.extra || r.objetivo === 'habito')))))
   v.principal = usados.map(({ hueco, ejercicio }) => {
     const d = dosis(ejercicio, hueco.papel, r, semanaBloque)
-    return item(hueco.clave, ejercicio.id, corta ? Math.min(2, d.series) : d.series, d.min, d.max, d.descansoS)
+    return item(hueco.clave, ejercicio.id, corta ? Math.min(nivel === 1 ? 2 : 3, d.series) : d.series, d.min, d.max, d.descansoS)
   })
+  if (nivel > 1 && !corta && v.principal[0] && cat[v.principal[0].ejercicioId]!.medida === 'repeticiones') v.principal[0].nota = 'Antes, haz una serie con la mitad de peso para entrar en calor.'
   const tope = limite - reservaCardio
   const dura = () => minutosVersion(v, cat)
   const papel = (it: ItemSesion) => usados.find((u) => u.hueco.clave === it.clave)!.hueco.papel
@@ -221,7 +300,8 @@ function construirVersion(
   while (dura() > tope) {
     const alReves = [...v.principal].reverse()
     const accesorio = alReves.find((it) => papel(it) === 'accesorio')
-    const largo = alReves.find((it) => it.series > 2)
+    // Se quita primero donde más series hay, para no dejar el final de la ficha en nada.
+    const largo = alReves.filter((it) => it.series > 2).sort((a, b) => b.series - a.series)[0]
     const basicos = v.principal.filter((it) => papel(it) === 'principal')
     if (accesorio) quitar(accesorio.clave)
     else if (largo) largo.series -= 1
@@ -244,8 +324,8 @@ function construirVersion(
   if (!corta) {
     const libre = limite - dura()
     if (cardio && quiereCardio(r) && libre >= 6) {
-      const min = Math.min(libre - 1, r.objetivo === 'resistencia' ? 20 : 12)
-      v.principal.push(item('cardio', cardio.id, 1, Math.max(4, min - 2), min, 0, 'Opcional. A un ritmo que te permita hablar.'))
+      const min = Math.min(libre - 1, r.objetivo === 'resistencia' || nivel > 1 ? 20 : 12)
+      v.principal.push(item('cardio', cardio.id, 1, Math.max(4, min - 2), min, 0, nivel === 1 ? 'Opcional. A un ritmo que te permita hablar.' : 'A buen ritmo: que hablar te cueste un poco.'))
     }
     const c = calma(r, cat)
     v.calma = c
@@ -255,15 +335,24 @@ function construirVersion(
   return { ...v, minutos: dura(), avisos }
 }
 
-const CONSEJOS = [
-  'Primera semana: elige cargas con las que podrías hacer 3 o 4 repeticiones más. La técnica va primero.',
-  'Repite las cargas de la semana pasada. Si todas las repeticiones salen controladas, prueba el extremo alto del rango.',
-  'Si la técnica es sólida en todas las series, puedes subir un poco la carga. Si no, mantenla.',
-  'Cierra el bloque con buenas sensaciones: mantén lo que controlas y apunta cómo te has sentido.',
-]
+/** Cuánto hay que esforzarse. El peso lo elige cada persona; esto dice cómo saber si es el adecuado. */
+const CONSEJOS: Record<'inicio' | 'fuerte', [string, string, string, string]> = {
+  inicio: [
+    'Elige un peso con el que al acabar cada serie podrías hacer 2 o 3 repeticiones más. La técnica va primero.',
+    'Si llegas al máximo de repeticiones en todas las series, sube un poco el peso.',
+    'Busca que las dos últimas repeticiones de cada serie cuesten de verdad, sin perder la técnica.',
+    'Intenta mejorar el peso o las repeticiones de la primera semana.',
+  ],
+  fuerte: [
+    'Elige un peso exigente: al acabar cada serie solo deberían quedarte 2 repeticiones. Si te sobran más, sube.',
+    'Si llegas al máximo de repeticiones en todas las series, sube el peso más pequeño que puedas.',
+    'Semana fuerte: una serie más en lo principal. Quédate a 1 repetición de no poder, con buena técnica.',
+    'Intenta mejorar el peso o las repeticiones de la primera semana.',
+  ],
+}
 
-function fichaFuerza(clase: 'A' | 'B' | 'C' | 'U', r: RespuestasEntreno, cat: Catalogo, semanaBloque: number, alternar: number, avisos: Set<string>): ContenidoSesion {
-  const p = PLANTILLAS[clase]
+function fichaFuerza(clase: ClasePlantilla, plantilla: Plantilla, r: RespuestasEntreno, cat: Catalogo, semanaBloque: number, alternar: number, avisos: Set<string>): ContenidoSesion {
+  const p = PLANTILLAS[plantilla]
   const usados = new Set<string>()
   const huecos: { hueco: Hueco; ejercicio: Ejercicio }[] = []
   for (const hueco of p.huecos) {
@@ -278,7 +367,7 @@ function fichaFuerza(clase: 'A' | 'B' | 'C' | 'U', r: RespuestasEntreno, cat: Ca
     }
   }
   return {
-    version: 1, clase, titulo: p.titulo, enfasis: p.enfasis, consejo: CONSEJOS[semanaBloque % SEMANAS_BLOQUE]!,
+    version: 1, clase, titulo: p.titulo, enfasis: p.enfasis, consejo: CONSEJOS[nivelDe(r) === 1 ? 'inicio' : 'fuerte'][semanaBloque % SEMANAS_BLOQUE]!,
     habitual: construirVersion(huecos, r, cat, r.minutos, semanaBloque, false, alternar),
     corta: construirVersion(huecos, r, cat, r.minutosPrisa, semanaBloque, true, alternar),
   }
@@ -290,7 +379,7 @@ function fichaSuave(clase: 'MOV' | 'CAR', r: RespuestasEntreno, cat: Catalogo, a
     const cardio = cardioPara(r, cat, alternar)
     if (clase === 'CAR' && cardio) {
       const min = Math.min(30, Math.max(6, limite - 4))
-      v.principal = [item('cardio', cardio.id, 1, Math.max(5, min - 5), min, 0, 'A un ritmo que te permita mantener una conversación.')]
+      v.principal = [item('cardio', cardio.id, 1, Math.max(5, min - 5), min, 0, nivelDe(r) === 1 ? 'A un ritmo que te permita mantener una conversación.' : 'Cinco minutos suaves y después alterna 1 min fuerte y 2 min cómodos. Acaba suave.')]
       v.calma = [item('fin-1', 'estiramiento-gemelo-pared', 1, 20, 30)].filter((it) => permitido(cat[it.ejercicioId], r))
     } else {
       v.calentamiento = calentamiento(r, cat, true).slice(0, 1)
@@ -304,23 +393,38 @@ function fichaSuave(clase: 'MOV' | 'CAR', r: RespuestasEntreno, cat: Catalogo, a
     return { ...v, minutos: minutosVersion(v, cat), avisos: [] }
   }
   return {
-    version: 1, clase, titulo: clase === 'CAR' ? 'Cardio cómodo' : 'Movilidad suave',
-    enfasis: 'Actividad complementaria de intensidad suave o moderada',
-    consejo: 'Hoy toca moverse sin forzar. Si prefieres pasear al aire libre, también vale.',
+    version: 1, clase, titulo: clase === 'MOV' ? 'Movilidad suave' : nivelDe(r) === 1 ? 'Cardio cómodo' : 'Cardio con cambios de ritmo',
+    enfasis: clase === 'MOV' || nivelDe(r) === 1 ? 'Actividad complementaria de intensidad suave o moderada' : 'Cardio por intervalos',
+    consejo: clase === 'MOV' || nivelDe(r) === 1 ? 'Hoy toca moverse sin forzar. Si prefieres pasear al aire libre, también vale.' : 'Los minutos fuertes tienen que costar. Si no los recuperas en los cómodos, baja un punto.',
     habitual: version(r.minutos), corta: version(r.minutosPrisa),
   }
 }
 
 // ───────────── Plan ─────────────
 
-function repartoSemanal(r: RespuestasEntreno, dias: readonly DiaSemana[]): { dia: DiaSemana; clase: ClasePlantilla }[] {
+/** Cuántos días son de fuerza: crecen con los días que se entrena y con la experiencia. Siempre queda alguno suave a partir de seis. */
+export function diasDeFuerza(r: RespuestasEntreno, n: number): number {
+  if (n <= 3) return n
+  // Alternar torso y pierna necesita poder trabajar las dos zonas.
+  const evita = (...ps: Patron[]) => ps.every((p) => r.evitar.patrones.includes(p))
+  if (evita('rodilla') || evita('bisagra') || evita('empuje-horizontal', 'empuje-vertical') || evita('traccion-horizontal', 'traccion-vertical')) return 3
+  return nivelDe(r) === 1 ? (n === 4 ? 3 : 4) : nivelDe(r) === 2 ? (n <= 5 ? 4 : 5) : Math.min(n, 5)
+}
+
+const CLASES: ClasePlantilla[] = ['A', 'B', 'C', 'D', 'E']
+function repartoSemanal(r: RespuestasEntreno, dias: readonly DiaSemana[]): { dia: DiaSemana; clase: ClasePlantilla; plantilla?: Plantilla }[] {
   const n = dias.length
-  const fuerza = n <= 3 ? [...dias] : repartirDias(3, dias)
-  const clases: ClasePlantilla[] = n === 1 ? ['U'] : ['A', 'B', 'C']
-  const suaves: ClasePlantilla[] = quiereCardio(r) ? ['CAR', 'MOV'] : ['MOV', 'CAR']
+  const cuantos = diasDeFuerza(r, n)
+  const fuerza = n <= 3 ? [...dias] : repartirDias(cuantos, dias)
+  const plantillas: Plantilla[] = n === 1 ? ['U'] : cuantos <= 3 ? ['A', 'B', 'C'] : ['T1', 'P1', 'T2', 'P2', 'T3']
+  const suaves: ClasePlantilla[] = quiereCardio(r) || nivelDe(r) > 1 ? ['CAR', 'MOV'] : ['MOV', 'CAR']
   let f = 0
   let s = 0
-  return [...dias].sort((a, b) => a - b).map((dia) => ({ dia, clase: fuerza.includes(dia) ? clases[f++]! : suaves[s++ % 2]! }))
+  return [...dias].sort((a, b) => a - b).map((dia) => {
+    if (!fuerza.includes(dia)) return { dia, clase: suaves[s++ % 2]! }
+    const plantilla = plantillas[f]!
+    return { dia, clase: n === 1 ? 'U' : CLASES[f++]!, plantilla }
+  })
 }
 
 export function generarSemana(args: {
@@ -336,10 +440,10 @@ export function generarSemana(args: {
     r = { ...r, minutos: r.minutosPrisa, dias, diasPorSemana: dias.length }
   }
   const reparto = repartoSemanal(r, dias)
-  const sesiones = reparto.map(({ dia, clase }, i): SesionGenerada => ({
+  const sesiones = reparto.map(({ dia, clase, plantilla }, i): SesionGenerada => ({
     id: uuidDe(`${usuarioId}|${semana}|${i + 1}`), semana, orden: i + 1, fecha: diaDeSemana(semana, dia),
-    tipo: clase === 'MOV' || clase === 'CAR' ? 'complementaria' : 'fuerza',
-    contenido: clase === 'MOV' || clase === 'CAR' ? fichaSuave(clase, r, catalogo, semanaBloque) : fichaFuerza(clase, r, catalogo, semanaBloque, semanaBloque + i, avisos),
+    tipo: plantilla ? 'fuerza' : 'complementaria',
+    contenido: !plantilla ? fichaSuave(clase === 'CAR' ? 'CAR' : 'MOV', r, catalogo, semanaBloque) : fichaFuerza(clase, plantilla, r, catalogo, semanaBloque, semanaBloque + i, avisos),
   }))
   return { semana, modo, objetivo: sesiones.length, sesiones }
 }
@@ -366,13 +470,17 @@ export function generarPlan(args: {
   }
 }
 
+const NUMERO = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco']
+const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
 function explicar(r: RespuestasEntreno): string[] {
   const n = r.diasPorSemana
   const x = [`${n === 1 ? 'Un entrenamiento' : `${n} entrenamientos`} de hasta ${r.minutos} min: ${listaDias([...r.dias].sort((a, b) => a - b))}.`]
-  if (n >= 4) x.push(`Tres son de fuerza y ${n - 3 === 1 ? 'uno es complementario' : `${n - 3} son complementarios`}, suaves, para que recuperes bien.`)
-  x.push(nivelDe(r) === 1 ? 'Empiezas con máquinas y movimientos fáciles de aprender.' : nivelDe(r) === 2 ? 'Combinas máquinas y mancuernas, con variantes intermedias.' : 'Usas más peso libre y una serie más en lo principal.')
+  const f = diasDeFuerza(r, n)
+  if (n >= 4) x.push(`${f === n ? 'Todos' : mayuscula(NUMERO[f]!)} son de fuerza${f > 3 ? ', alternando torso y pierna' : ''}${f === n ? '' : `; ${n - f === 1 ? 'el otro es' : 'los demás son'} de cardio o movilidad`}.`)
+  x.push(nivelDe(r) === 1 ? 'Empiezas con máquinas y movimientos fáciles de aprender.' : nivelDe(r) === 2 ? 'Combinas máquinas y mancuernas, con variantes intermedias.' : 'Usas más peso libre, 4 o 5 series en lo principal y cargas exigentes.')
   x.push({
-    peso: 'Fuerza con un tramo de cardio opcional cuando queda tiempo. Lo que cuenta es la constancia.',
+    peso: 'Fuerza con un tramo de cardio al final cuando queda tiempo.',
     habito: 'Los movimientos se repiten de una semana a otra para que entrenar sea fácil de mantener.',
     fuerza: 'Más series en los movimientos principales y descansos más largos.',
     resistencia: 'Más repeticiones, descansos breves y un bloque de cardio cómodo.',

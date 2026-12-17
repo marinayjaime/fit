@@ -25,7 +25,7 @@ npm run dev
 
 Abre la dirección que aparece, que termina en `/fit/`. Es el **modo demo**: pulsa «Entrar con Marina» o «Entrar con Jaime».
 
-La demo guarda todo en tu navegador, con las mismas reglas que la hoja de Google. La barra superior permite simular otra fecha. Para empezar de cero: Ajustes → «Reiniciar la demo». La demo y la versión real usan claves de almacenamiento distintas, y la demo nunca entra en la compilación de producción.
+La demo guarda todo en tu navegador, con las mismas reglas que la hoja de Google. La barra superior permite simular otra fecha. Para empezar de cero: Perfil → «Reiniciar la demo». La demo y la versión real usan claves de almacenamiento distintas, y la demo nunca entra en la compilación de producción.
 
 ## Comandos
 
@@ -78,7 +78,7 @@ Los vídeos de los ejercicios se graban con Blender: los pasos están en [script
 
 ### Exportar
 
-Ajustes → Exportar:
+Perfil → Exportar:
 
 - **Mis datos:** cinco CSV (`sesiones`, `asistencia`, `series`, `medidas`, `revisiones`).
 - **Menú y compra de casa:** dos CSV (`hogar-menu`, `hogar-compra`).
@@ -88,7 +88,7 @@ Los CSV usan `;` y coma decimal, para abrirlos directamente en un Excel en espa�
 
 ### Borrar
 
-Ajustes → Borrar datos: solo las medidas, los entrenos y visitas, o todo. Con «Borrar todos mis datos» se vuelve a empezar por el cuestionario. El menú, la compra y lo de la otra persona no se tocan.
+Perfil → Borrar datos: solo las medidas, los entrenos y visitas, o todo. Con «Borrar todos mis datos» se vuelve a empezar por el cuestionario. El menú, la compra y lo de la otra persona no se tocan.
 
 Para recuperar algo borrado por error: en la hoja, Archivo → Historial de versiones.
 

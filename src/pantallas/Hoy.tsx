@@ -10,6 +10,7 @@ import { recetaDe } from '../dominio/menu.ts'
 import { estadoSesion, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
 import { Boton, Icono, Vacio } from '../ui/base.tsx'
 import { FilaEnlace } from '../ui/fila.tsx'
+import { MarcarHecha } from '../ui/hecha.tsx'
 import { letraDe } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Plato } from '../ui/plato.tsx'
@@ -35,6 +36,8 @@ export function Hoy() {
   const entreno = sesion && entrenoDe(datos, sesion.id)
   const visitaHoy = datos.visitas.find((v) => v.fecha === f)
   const siguiente = entreno && estado === 'en-curso' ? entreno.contenido.ficha.principal.find((i) => datos.series.filter((s) => s.entreno === entreno.id && s.clave === i.clave && s.hecha).length < i.series) : null
+  // La última de los días anteriores que se quedó sin marcar: se pregunta una vez y se resuelve aquí.
+  const olvidada = datos.sesiones.filter((s) => s.fecha < f && s.fecha >= sumarDias(f, -6) && s.id !== sesion?.id && estadoSesion(s, f, datos.visitas, enCurso) === 'sin-registrar').sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
   const comidas = TIPOS_COMIDA.map((t) => {
     const c = datos.menu.comidas.find((x) => x.fecha === f && x.tipo === t)
     const a = c && datos.menu.asignaciones.find((x) => x.comida === c.id && x.para === yo.id)
@@ -61,18 +64,26 @@ export function Hoy() {
               </div>
               <img className="pesa" alt="" src={`${import.meta.env.BASE_URL}volumen/fuerza.png`} />
             </div>
-            {estado === 'realizada' && <strong>Hecho · {formatear(datos.visitas.find((v) => v.sesionId === sesion.id)!.fecha, 'corto')}</strong>}
+            {estado === 'realizada' && <p className="lograda"><span className="aro" aria-hidden="true"><Icono n="ok" t={17} /></span>Hecha el {formatear(datos.visitas.find((v) => v.sesionId === sesion.id)!.fecha, 'dia-mes')}</p>}
             {siguiente && <p>Sigue por <strong>{ejercicioPorId[siguiente.ejercicioId]?.nombre}</strong>.</p>}
             {estado === 'realizada' ? <Link className="boton" to={`/sesion/${sesion.id}`}>Ver lo registrado</Link> : (
               <>
                 <Link className="boton primario" to={`/sesion/${sesion.id}`}>{(estado === 'en-curso' || sesion.fecha === f) && <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M4 3Q4 1 6 2L18 9Q20 10 18 11L6 18Q4 19 4 17Z" fill="currentColor"/></svg>}{estado === 'en-curso' ? 'Seguir entrenando' : sesion.fecha === f ? 'Empezar entrenamiento' : 'Ver los ejercicios'}</Link>
-                {sesion.fecha === f && estado !== 'en-curso' && <Boton texto chico onClick={() => almacen.marcarAsistencia(f, 'gimnasio', sesion.id)}>Marcar asistencia</Boton>}
+                {sesion.fecha === f && estado !== 'en-curso' && <MarcarHecha sesion={sesion} />}
+                {sesion.fecha > f && <p className="peq">Ese día podrás marcarla como hecha aquí mismo.</p>}
               </>
             )}
           </section>
         ) : (
           <Vacio titulo="No te quedan sesiones"><p>Prepara las próximas cuatro semanas.</p><Link className="boton" to="/entreno">Ir a Entreno</Link></Vacio>
         )}
+
+        {olvidada && <section className="ficha pila g6 olvidada" aria-labelledby="olv">
+          <span className="rotulo">{formatear(olvidada.fecha, 'largo')}</span>
+          <h2 id="olv">¿Hiciste «{olvidada.contenido.titulo}»?</h2>
+          <div className="fila"><Boton primario className="crece" onClick={() => almacen.marcarAsistencia(olvidada.fecha, 'gimnasio', olvidada.id)}><Icono n="ok" t={18} />Sí, hecha</Boton>
+            <Boton className="crece" onClick={() => void almacen.hacer((b) => b.rpc('omitir_sesion', { p_sesion: olvidada.id, p_omitir: true }), 'Sin problema: no hace falta recuperarla.')}>No la hice</Boton></div>
+        </section>}
 
         {datos.propuesta && <div className="nota verde pila g6"><p><strong>Falta guardar tu menú.</strong> Hasta entonces, la compra no cambia.</p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Ver el menú propuesto</Link></div>}
 

@@ -49,7 +49,7 @@ function textoDia(datos: Datos, d: FechaCivil): string {
 }
 
 function MiSemana() {
-  const { datos } = useFit()
+  const { datos, almacen } = useFit()
   const [q, setQ] = useSearchParams()
   const pedida = q.get('semana')
   const semana = lunesDe(pedida && esFechaCivil(pedida) ? pedida : inicioVisible(datos.hogar.inicio))
@@ -66,18 +66,22 @@ function MiSemana() {
     <>
       <NavSemana texto={semanaTexto(semana)} sub={[planificada ? res.texto : 'Sin planificar', res.gimnasio + res.casa > 0 && textoVisitas(res)].filter(Boolean).join(' · ')} antes={() => ir(sumarDias(semana, -7))} despues={() => ir(sumarDias(semana, 7))} />
       {res.modo === 'complicada' && <p className="nota ambar">Versión de semana complicada.</p>}
+      {datos.sesiones.some((s) => s.semana === semana && !datos.visitas.some((v) => v.sesionId === s.id)) && <p className="guia-hecha"><span className="aro" aria-hidden="true"><Icono n="ok" t={13} /></span>{f < datos.hogar.inicio ? `Desde el ${formatear(datos.hogar.inicio, 'dia-mes')}, toca el círculo cuando hagas la sesión.` : 'Toca el círculo cuando hagas la sesión.'}</p>}
       <ul className="semana-dias" aria-label="Días de la semana">
         {diasDeSemana(semana).map((d) => {
           const s = datos.sesiones.find((x) => x.fecha === d)
           const v = s && datos.visitas.find((x) => x.sesionId === s.id)
           const sueltas = datos.visitas.filter((x) => x.fecha === d && x.sesionId !== (s?.id ?? ''))
+          const estado = s && estadoSesion(s, f, datos.visitas, enCurso)
+          const marcable = s && !v && d <= f && d >= datos.hogar.inicio && estado !== 'omitida' && estado !== 'en-curso'
           return <li key={d}><button type="button" className={`${s ? 'con-sesion' : ''}${d === f ? ' es-hoy' : ''}`} aria-current={d === f ? 'date' : undefined} aria-label={`${formatear(d, 'largo')}: ${textoDia(datos, d)}`} onClick={() => setDia(d)}>
             <span className="cuando"><b>{mayuscula(formatear(d, 'medio').slice(0, 3))}</b>{Number(d.slice(8))}</span>
             {s && <MiniFigura id={s.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet'} />}
-            <span className="crece">{s ? <><strong>{s.contenido.titulo}</strong><span className="peq suave">{s.contenido.habitual.minutos} min{v && v.fecha !== d && ` · Hecha el ${formatear(v.fecha, 'medio')}`}</span><EtiquetaEstado estado={estadoSesion(s, f, datos.visitas, enCurso)} /></> : !sueltas.length && <span className="suave">{planificada ? 'Descanso' : '–'}</span>}
+            <span className="crece">{s ? <><strong>{s.contenido.titulo}</strong><span className="peq suave">{s.contenido.habitual.minutos} min{v && v.fecha !== d && ` · Hecha el ${formatear(v.fecha, 'medio')}`}</span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}</> : !sueltas.length && <span className="suave">{planificada ? 'Descanso' : '–'}</span>}
               {sueltas.map((x) => <span key={x.id} className="peq visita-suelta"><Icono n="ok" t={16} />{x.extra ? 'Otra visita' : 'Visita'} {x.lugar === 'casa' ? 'en casa' : 'al gimnasio'}</span>)}</span>
-            <Icono n="der" t={18} />
-          </button></li>
+            {!s ? <Icono n="der" t={18} /> : marcable ? <span className="hueco-aro" /> : <span className={`aro${v ? ' lleno' : ' luego'}`} aria-hidden="true"><Icono n="ok" t={17} /></span>}
+          </button>
+          {marcable && <button type="button" className="marcar-dia" aria-label={`Marcar como hecha: ${s.contenido.titulo}, ${formatear(d, 'largo')}`} onClick={() => almacen.marcarAsistencia(d, 'gimnasio', s.id)}><span className="aro" aria-hidden="true"><Icono n="ok" t={17} /></span></button>}</li>
         })}
       </ul>
       {planificada && sumarDias(semana, 6) >= f && <Boton onClick={() => setAjuste(true)}>{res.modo === 'complicada' ? 'Cambiar esta semana' : 'Es una semana complicada'}</Boton>}

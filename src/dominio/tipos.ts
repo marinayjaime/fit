@@ -243,7 +243,7 @@ export interface Respuestas {
 
 // ───────────────────────────── Entrenamiento ─────────────────────────────
 
-export type ClasePlantilla = 'A' | 'B' | 'C' | 'U' | 'MOV' | 'CAR'
+export type ClasePlantilla = 'A' | 'B' | 'C' | 'D' | 'E' | 'U' | 'MOV' | 'CAR'
 
 export interface ItemSesion {
   /** Clave estable dentro de la ficha, p. ej. `rodilla-1`. */

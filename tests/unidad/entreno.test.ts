@@ -112,10 +112,12 @@ describe('cobertura y límites', () => {
     expect(patrones(s[0]!.contenido)).toEqual(expect.arrayContaining(['rodilla', 'bisagra', 'empuje-horizontal', 'traccion-horizontal', 'tronco']))
   })
 
-  it.each([4, 5, 6, 7])('%i días: tres de fuerza y el resto complementarias', (n) => {
-    const s = semana1(plan(con({ diasPorSemana: n, dias: ([0, 1, 2, 3, 4, 5, 6] as DiaSemana[]).slice(0, n) })).sesiones)
+  it.each([
+    ['empiezo', 4, 3], ['empiezo', 5, 4], ['empiezo', 7, 4], ['a-veces', 4, 4], ['a-veces', 6, 5], ['regular', 4, 4], ['regular', 5, 5], ['regular', 7, 5],
+  ] as const)('%s, %i días: %i de fuerza y el resto complementarias', (experiencia, n, fuerza) => {
+    const s = semana1(plan(con({ experiencia, diasPorSemana: n, dias: ([0, 1, 2, 3, 4, 5, 6] as DiaSemana[]).slice(0, n) })).sesiones)
     expect(s).toHaveLength(n)
-    expect(s.filter((x) => x.tipo === 'fuerza')).toHaveLength(3)
+    expect(s.filter((x) => x.tipo === 'fuerza')).toHaveLength(fuerza)
     for (const x of s.filter((y) => y.tipo === 'complementaria')) expect(x.contenido.habitual.principal.every((i) => ['movilidad', 'cardio'].includes(CAT[i.ejercicioId]!.patron))).toBe(true)
   })
 
@@ -123,7 +125,20 @@ describe('cobertura y límites', () => {
     const ficha = (objetivo: Objetivo) => plan(con({ objetivo, objetivo2: null })).sesiones[0]!.contenido.habitual
     expect(ficha('resistencia').principal.some((i) => i.clave === 'cardio')).toBe(true)
     expect(ficha('fuerza').principal[0]!.descansoS).toBeGreaterThan(ficha('resistencia').principal[0]!.descansoS)
-    expect(ficha('habito').principal.some((i) => i.clave === 'accesorio')).toBe(false)
+  })
+
+  it('quien entrena con regularidad tiene un trabajo exigente que llena el tiempo', () => {
+    const series = (experiencia: 'empiezo' | 'regular', n = 5) => semana1(plan(con({ objetivo: 'peso', objetivo2: null, experiencia, diasPorSemana: n, dias: ([0, 1, 2, 3, 4, 5, 6] as DiaSemana[]).slice(0, n), minutos: 60 })).sesiones).filter((s) => s.tipo === 'fuerza')
+    for (const s of series('regular')) {
+      expect(s.contenido.habitual.principal.reduce((t, i) => t + i.series, 0)).toBeGreaterThanOrEqual(20)
+      expect(s.contenido.habitual.minutos).toBeGreaterThanOrEqual(50)
+      expect(s.contenido.habitual.minutos).toBeLessThanOrEqual(60)
+    }
+    for (const s of series('empiezo')) for (const i of s.contenido.habitual.principal.slice(0, 2)) expect(i.series).toBe(3)
+    // Con días seguidos, la misma zona no se repite de un día para otro.
+    const zona = (s: ReturnType<typeof series>[number]) => CAT[s.contenido.habitual.principal[0]!.ejercicioId]!.patron.match(/rodilla|bisagra/) ? 'pierna' : 'torso'
+    const zonas = series('regular').map(zona)
+    zonas.slice(1).forEach((z, i) => expect(z).not.toBe(zonas[i]))
   })
 
   it('evita ejercicios y patrones, y avisa si un patrón se queda sin opciones', () => {

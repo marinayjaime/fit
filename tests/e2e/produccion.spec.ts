@@ -55,7 +55,7 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   await m.getByRole('button', { name: 'Empezar entrenamiento' }).click()
   await m.getByRole('button', { name: /^Marcar hecha la serie 1/ }).first().click()
   await m.getByRole('button', { name: 'Finalizar entrenamiento' }).click()
-  await expect(m.getByRole('heading', { name: 'Asistencia marcada' })).toBeVisible()
+  await expect(m.getByRole('heading', { name: 'Sesión hecha' })).toBeVisible()
   await expect(m.getByText(/Pendiente de sincronizar/)).toHaveCount(0)
   await expect.poll(() => ['entrenos', 'series', 'visitas'].map((t) => (red.google.hojas.get(t)?.getLastRow() ?? 0) - 1)).toEqual([1, 1, 1])
   expect(red.google.hojas.get('visitas')!.celdas[1]!.slice(1, 4)).toEqual(['marina', '2026-12-22', 'gimnasio'])

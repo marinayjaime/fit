@@ -26,7 +26,6 @@ const BORRADOS = {
 
 export function Ajustes() {
   const { datos, yo, almacen, pendientes } = useFit()
-  const otra = datos.miembros.find((m) => m.id !== yo.id)!
   const { salir } = useAcceso()
   const ir = useNavigate()
   const [borra, setBorra] = useState<keyof typeof BORRADOS | null>(null)
@@ -46,7 +45,7 @@ export function Ajustes() {
   const interruptor = (etiqueta: string, ayuda: string, valor: boolean, f: (v: boolean) => void) => <label className="opcion"><input type="checkbox" role="switch" checked={valor} onChange={(e) => f(e.target.checked)} /><span><strong>{etiqueta}</strong><span className="peq suave">{ayuda}</span></span></label>
   return (
     <>
-      <Cabecera titulo={yo.nombre} volver={r ? '/hoy' : '/cuestionario'} sub="Ajustes del perfil" />
+      <Cabecera titulo={yo.nombre} {...(r ? {} : { volver: '/cuestionario' })} />
       <main className="contenido ajustes">
         {fallidas.length > 0 && <section className="nota roja pila"><h2>Cambios sin guardar</h2><ul>{[...new Set(fallidas.map((p) => p.error))].map((e) => <li key={e}>{e}</li>)}</ul><div className="fila envuelve"><Boton chico onClick={() => almacen.reintentarFallidas()}>Reintentar</Boton><Boton chico onClick={() => almacen.descartarFallidas()}>Descartar {fallidas.length}</Boton></div></section>}
         {r && (
@@ -60,10 +59,6 @@ export function Ajustes() {
           {interruptor('Descanso automático', 'Empieza al marcar una serie.', datos.ajustes.descansoAutomatico !== false, (v) => pref({ descansoAutomatico: v }))}
           {interruptor('Vibrar al terminar el descanso', 'Si el móvil lo permite. iPhone no vibra desde la web.', datos.ajustes.vibracion !== false, (v) => pref({ vibracion: v }))}
           {interruptor('Sonido al terminar el descanso', 'Un tono breve.', datos.ajustes.sonido === true, (v) => pref({ sonido: v }))}</div></div></details>
-        <details className="ficha ajuste"><summary><Icono n="ok"/>Privacidad</summary><div className="pila">
-          <p>En el perfil de {otra.nombre} no aparecen tus respuestas, entrenos, notas ni medidas. Compartís el menú publicado, la compra y los criterios de cocina que aceptaste.</p>
-          <p>FIT no tiene contraseñas: quien tenga el enlace puede entrar con los dos nombres. No lo compartas con nadie más.</p>
-          {r && <div className="opciones">{interruptor('Mostrar peso y medidas', 'En Progreso. Ocultarlo no borra nada.', !datos.ajustes.ocultarMedidas, (v) => pref({ ocultarMedidas: !v }))}</div>}</div></details>
         <details className="ficha ajuste"><summary><Icono n="der"/>Exportar</summary><div className="pila">
           <Boton onClick={() => bajar(exportarPersonal(datos, ejercicioPorId))}>Mis datos (5 archivos CSV)</Boton>
           <Boton onClick={() => bajar(exportarHogar(datos, COCINA, NOMBRE_SECCION))}>Menú y compra de casa (2 archivos CSV)</Boton>
@@ -72,7 +67,7 @@ export function Ajustes() {
         <details className="ficha ajuste"><summary><Icono n="aviso"/>Borrar datos</summary><div className="pila"><div className="pila g6">{(Object.keys(BORRADOS) as (keyof typeof BORRADOS)[]).filter((k) => hay[k]).map((k) => <Boton key={k} peligro onClick={() => setBorra(k)}>{BORRADOS[k][0]}</Boton>)}</div><p className="peq suave">El menú y la compra de casa no se tocan.</p></div></details>
         <section className="pila"><Boton primario ancho onClick={() => { salir(); void ir('/', { replace: true }) }}>Cambiar de persona</Boton>{pendientes.length > 0 && <p className="peq suave">Lo que falta por enviar se queda en este móvil y se envía cuando {yo.nombre} vuelva a entrar.</p>}</section>
         {__FIT_DEMO__ && <Boton texto onClick={() => { salir(); for (const k of Object.keys(localStorage)) if (k.startsWith('fit-demo:')) localStorage.removeItem(k); location.hash = '#/'; location.reload() }}>Reiniciar la demo</Boton>}
-        <p className="peq suave">FIT ofrece pautas generales, no consejo médico.{ES_DEMO && ' Esta es una demo con datos ficticios.'}</p>
+        {ES_DEMO && <p className="peq suave">Esta es una demo con datos ficticios.</p>}
       </main>
       <Confirmar titulo={borra ? BORRADOS[borra][0] : ''} peligro abierta={!!borra} cerrar={() => setBorra(null)} si={ocupado ? 'Borrando…' : 'Borrar definitivamente'} aceptar={() => void (async () => {
         if (ocupado) return

@@ -10,6 +10,7 @@ import type { SesionGuardada } from '../dominio/planificacion.ts'
 import { ultimaComparable, type SerieGuardada } from '../dominio/progreso.ts'
 import type { Ejercicio, ItemSesion, VersionSesion } from '../dominio/tipos.ts'
 import { Boton, Confirmar, Hoja, Icono, Segmento } from '../ui/base.tsx'
+import { MarcarHecha } from '../ui/hecha.tsx'
 import { MiniFigura, Video } from '../ui/figura.tsx'
 import { MismaVisita } from './HojaDia.tsx'
 import { Cabecera } from '../ui/marco.tsx'
@@ -46,14 +47,14 @@ function Previa({ s }: { s: SesionGuardada }) {
       <Cabecera titulo={s.contenido.titulo} color="entreno" volver sub={`${NOMBRE_CLASE[s.contenido.clase]}, ${formatear(s.fecha, 'largo')}`} />
       <main className="contenido">
         <p>{s.contenido.consejo}</p>
-        {visita && <p className="nota verde">Asistencia marcada el {formatear(visita.fecha, 'largo')}. Puedes añadir las series si quieres.</p>}
+        {visita && <p className="nota verde">Hecha el {formatear(visita.fecha, 'largo')}. Puedes añadir las series si quieres.</p>}
         <div className="pila"><Segmento etiqueta="Tiempo" valor={version} cambiar={setVersion} opciones={[{ id: 'habitual', nombre: `Normal, ${s.contenido.habitual.minutos} min` }, { id: 'corta', nombre: `Con prisa, ${s.contenido.corta.minutos} min` }]} />
           <Segmento etiqueta="Dónde" valor={lugar} cambiar={setLugar} opciones={[{ id: 'gimnasio', nombre: 'Gimnasio' }, { id: 'casa', nombre: 'En casa' }]} /></div>
         {ficha.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
         {casa && casa.sinOpcion.length > 0 && <p className="nota ambar">Sin equivalente para casa: {casa.sinOpcion.join(', ')}.</p>}
         {puede ? (
           <div className="pila g6"><Boton primario ancho onClick={empezar}>Empezar entrenamiento</Boton>
-            {!visita && s.fecha <= f && <Boton ancho onClick={() => almacen.marcarAsistencia(s.fecha, lugar, s.id)}>Marcar asistencia{s.fecha < f && ` del ${formatear(s.fecha, 'corto')}`}</Boton>}
+            {!visita && s.fecha <= f && <MarcarHecha sesion={s} lugar={lugar} />}
             {!visita && s.fecha !== f && <p className="peq suave">Si empiezas ahora, se registrará con fecha de hoy, {formatear(f, 'largo')}.</p>}</div>
         ) : <p className="nota">Podrás registrarla a partir del {formatear(datos.hogar.inicio, 'dia-mes')}. Mientras, mira la técnica de cada ejercicio.</p>}
         <details className="ficha"><summary>Lista completa · {ficha.principal.length} ejercicios principales</summary>
@@ -105,9 +106,9 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
     <div className={t.estado ? 'con-temporizador' : ''}>
       <Cabecera titulo={e.contenido.titulo} color="entreno" volver="/hoy" sub={`${mayuscula(formatear(e.fecha, 'corto'))} · Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${ficha.minutos} min${e.lugar === 'casa' ? ', en casa' : ''}`} />
       <main className="contenido en-serie">
-        {hecho && <section className="ficha fila" style={{ gap: 16 }}><span className="sello nuevo">HECHO<br />{formatear(visita.fecha, 'corto')}</span><div className="crece pila g6"><h2>Asistencia marcada</h2><p className="peq suave">Puedes corregir cualquier serie: se guarda sola.</p></div></section>}
+        {hecho && <section className="ficha fila" style={{ gap: 16 }}><span className="sello nuevo">HECHO<br />{formatear(visita.fecha, 'corto')}</span><div className="crece pila g6"><h2>Sesión hecha</h2><p className="peq suave">Puedes corregir cualquier serie: se guarda sola.</p></div></section>}
         {hecho && <MismaVisita v={visita} />}
-        {e.estado === 'finalizado' && !visita && <div className="nota ambar pila"><p>Las series están guardadas, pero la visita está desmarcada.</p><Boton chico style={{ justifySelf: 'start' }} onClick={() => almacen.marcarAsistencia(e.fecha, e.lugar, s.id)}>Marcar asistencia</Boton></div>}
+        {e.estado === 'finalizado' && !visita && <div className="nota ambar pila"><p>Las series están guardadas, pero la sesión no está marcada como hecha.</p><Boton chico style={{ justifySelf: 'start' }} onClick={() => almacen.marcarAsistencia(e.fecha, e.lugar, s.id)}>Marcar como hecha</Boton></div>}
         <section className="ejercicio-actual" aria-label="Trabajo principal">
           <div className="fila entre envuelve">
             <Boton chico onClick={() => setLista(true)}><svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><path d="M6 3H19M6 9H19M6 15H19M1 3H2M1 9H2M1 15H2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>Lista completa</Boton>
@@ -147,7 +148,7 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
         {alt && ([['Máquina ocupada: otra opción del gimnasio', alt.gimnasio], ['Con peso corporal o material de casa', alt.casa]] as const).map(([titulo, xs]) => xs.length > 0 && <div key={titulo}><h3>{titulo}</h3>{xs.map((x) => <button key={x.id} type="button" className="item" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid var(--linea)', textAlign: 'left' }} onClick={() => cambiar(x)}><MiniFigura id={x.id} /><span><strong>{x.nombre}</strong><span className="peq suave">{x.equipoTexto}</span></span></button>)}</div>)}
         {alt && !alt.gimnasio.length && !alt.casa.length && <p>No hay otra opción en el catálogo compatible con lo que evitas. Puedes saltarte este ejercicio.</p>}
       </Hoja>
-      <Confirmar titulo="Registrar solo la asistencia" abierta={preguntar === 'fin'} cerrar={() => setPreguntar(null)} si="Marcar asistencia y terminar" aceptar={fin}><p>No has marcado ninguna serie. La visita cuenta igual y podrás añadirlas después.</p></Confirmar>
+      <Confirmar titulo="¿Terminar sin apuntar series?" abierta={preguntar === 'fin'} cerrar={() => setPreguntar(null)} si="Marcar como hecha y terminar" aceptar={fin}><p>La sesión cuenta igual y podrás añadir las series después.</p></Confirmar>
       <Confirmar titulo="Borrar entrenamiento" peligro abierta={preguntar === 'borrar'} cerrar={() => setPreguntar(null)} si="Borrar entrenamiento" aceptar={() => void almacen.hacer((b) => b.rpc('borrar_entreno', { p_id: e.id, p_con_visita: true }), 'Entrenamiento borrado.').then((ok) => { if (ok) { t.quitar(); void ir('/hoy') } else setPreguntar(null) })}>
         <p>Se borran las {series.length} series registradas y la visita de esta sesión. No se puede deshacer.</p><p className="suave">La sesión sigue en tu calendario como pendiente.</p></Confirmar>
     </div>

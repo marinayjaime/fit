@@ -1,12 +1,12 @@
 # Qué está comprobado
 
-Última ejecución completa: 16-12-2026, en macOS con Node 24.24 y una copia limpia del proyecto. Para repetirla: `npm run verificar`.
+Última ejecución completa: 17-12-2026, en macOS con Node 24.24 y una copia limpia del proyecto. Para repetirla: `npm run verificar`.
 
 | Comprobación | Resultado |
 | --- | --- |
 | Lint y tipos | Sin errores |
-| Pruebas de reglas, datos y script de Google | 271 de 271. Las de datos se ejecutan dos veces: con las reglas en memoria y con el `google-apps-script.gs` que se pega en Google, sobre una hoja simulada |
-| Recorridos en navegador | 41 de 41: Chromium a 360 × 740 y 1280 × 900, y WebKit con perfil de iPhone. Los vídeos se reproducen en ambos y, en Chromium, también sin conexión. Diez usan la compilación de producción; salvo el de la portada, responde el `google-apps-script.gs` real sobre la hoja simulada |
+| Pruebas de reglas, datos y script de Google | 277 de 277. Las de datos se ejecutan dos veces: con las reglas en memoria y con el `google-apps-script.gs` que se pega en Google, sobre una hoja simulada |
+| Recorridos en navegador | 42 de 42: Chromium a 360 × 740 y 1280 × 900, y WebKit con perfil de iPhone. Los vídeos se reproducen en ambos y, en Chromium, también sin conexión. Diez usan la compilación de producción; salvo el de la portada, responde el `google-apps-script.gs` real sobre la hoja simulada |
 | Compilación de producción | Correcta. Falla con un mensaje claro si falta la dirección del script |
 | Contenido de `dist/` | Rutas bajo `/fit/`, 38 vídeos y 76 fotos, sin demo ni correos |
 | Ensayo con Google Sheets real | 6 de 6 pasos, el 16-12-2026 con datos ficticios: la visita pasó de un navegador a otro y la hoja quedó limpia |

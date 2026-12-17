@@ -11,7 +11,15 @@
 | Tocar un plato abría la receta en Hoy y un formulario en Menú | Siempre abre la receta. Para cambiarlo está «Cambiar» |
 | «Visita libre», «bloque», «publicar», «propuesta» | «Apuntar un entreno», «cuatro semanas más», «usar este menú» |
 
-## Las cinco secciones
+## Cambios del 17-12-2026
+
+| Antes | Ahora |
+| --- | --- |
+| «Marcar asistencia», pequeño y solo en Hoy o dentro del día | «Marcar como hecha»: botón grande en Hoy, en la ficha y en el día, y un círculo en cada sesión de «Mi semana». Si una se queda sin marcar, Hoy pregunta «¿Hiciste…?» |
+| La inicial y «Ajustes», arriba a la derecha | «Perfil», en la barra de abajo. Sin «Privacidad»; mostrar u ocultar el peso está en Progreso |
+| El cuestionario mezclaba controles distintos y juntos | Una pregunta por pantalla, los mismos controles en todas, barra de avance y «Siguiente» siempre abajo. Sin la barra de secciones mientras se contesta |
+
+## Las seis secciones
 
 | Sección | Responde a | Lleva a |
 | --- | --- | --- |
@@ -20,6 +28,7 @@
 | Menú | ¿Qué comemos? | La receta, cambiar un plato y la compra |
 | Compra | ¿Qué hace falta? | «Hacer la lista» enseña todos los productos y se tocan los necesarios; «En el súper» solo los elegidos |
 | Progreso | ¿Cómo voy? | Los entrenos hechos, el peso y la revisión semanal |
+| Perfil | ¿Y lo mío? | Cambiar respuestas, opciones del entreno, exportar, borrar y cambiar de persona |
 
 ## Reglas para cambios futuros
 

@@ -10,10 +10,14 @@ const PESTANAS: { a: string; nombre: string; icono: NombreIcono; color: string; 
   { a: '/menu', nombre: 'Menú', icono: 'menu', color: 'var(--c-menu)', tambien: ['/receta'] },
   { a: '/compra', nombre: 'Compra', icono: 'compra', color: 'var(--c-compra)', tambien: [] },
   { a: '/progreso', nombre: 'Progreso', icono: 'progreso', color: 'var(--c-progreso)', tambien: [] },
+  { a: '/ajustes', nombre: 'Perfil', icono: 'usuario', color: 'var(--c-neutro)', tambien: [] },
 ]
 
+/** Mientras se contesta solo hay un camino: el botón de seguir. */
+const SIN_BARRA = ['/cuestionario', '/vista-previa']
+
 export function Marco({ children }: { children: ReactNode }) {
-  const { carga, pendientes, sincronizando, avisos, almacen, datos } = useFit()
+  const { carga, pendientes, sincronizando, avisos, almacen, datos, yo } = useFit()
   const { pathname } = useLocation()
   const fallidas = pendientes.filter((p) => p.error).length
   const normales = pendientes.length - fallidas
@@ -29,15 +33,15 @@ export function Marco({ children }: { children: ReactNode }) {
       <div aria-live="polite">
         {(!conexion || carga === 'copia') && <p className="aviso-red"><Icono n="red" t={20} />Sin conexión. Ves lo último guardado en este móvil.</p>}
         {normales > 0 && (!conexion || !sincronizando) && <p className="aviso-red"><Icono n="reloj" t={20} />Pendiente de sincronizar: {normales} {normales === 1 ? 'cambio guardado' : 'cambios guardados'} solo en este móvil.{conexion && <Boton chico onClick={() => void almacen.sincronizar()}>Sincronizar</Boton>}</p>}
-        {fallidas > 0 && <p className="aviso-red"><Icono n="aviso" t={20} />{fallidas === 1 ? 'Un cambio no se ha podido guardar.' : `${fallidas} cambios no se han podido guardar.`} <Link to="/ajustes">Ver en Ajustes</Link></p>}
+        {fallidas > 0 && <p className="aviso-red"><Icono n="aviso" t={20} />{fallidas === 1 ? 'Un cambio no se ha podido guardar.' : `${fallidas} cambios no se han podido guardar.`} <Link to="/ajustes">Ver en tu perfil</Link></p>}
       </div>
       {children}
       {ES_DEMO && <details className="panel-demo"><summary>Demo · Fecha de prueba</summary><BarraDemo /></details>}
-      {datos.confirmadas && (
+      {datos.confirmadas && !SIN_BARRA.includes(pathname) && (
         <nav className="nav" aria-label="Principal"><ul>
           {PESTANAS.map((p) => {
             const activo = pathname.startsWith(p.a) || p.tambien.some((x) => pathname.startsWith(x))
-            return <li key={p.a}><NavLink to={p.a} className={activo ? 'activo' : ''} aria-current={activo ? 'page' : undefined} style={{ ['--marca' as string]: p.color }}><Icono n={p.icono} t={26} />{p.nombre}</NavLink></li>
+            return <li key={p.a}><NavLink to={p.a} aria-label={p.a === '/ajustes' ? `Perfil de ${yo.nombre}` : undefined} className={activo ? 'activo' : ''} aria-current={activo ? 'page' : undefined} style={{ ['--marca' as string]: p.color }}><Icono n={p.icono} t={26} />{p.nombre}</NavLink></li>
           })}
         </ul></nav>
       )}
@@ -61,14 +65,12 @@ export function useConexion(): boolean {
 
 type Color = 'entreno' | 'menu' | 'progreso' | 'compra' | 'neutro'
 export function Cabecera({ titulo, destacado, sub, color = 'neutro', volver, children }: { titulo: string; destacado?: string; sub?: ReactNode; color?: Color; volver?: string | true; children?: ReactNode }) {
-  const { yo } = useFit()
   const ir = useNavigate()
   useEffect(() => { document.title = `${titulo} · FIT` }, [titulo])
   return (
     <header className="cabecera" style={{ ['--carton' as string]: `var(--c-${color})` }}><div>
       <div className="barra">
         {volver ? <button type="button" className="volver" onClick={() => (volver === true ? (window.history.length > 1 ? ir(-1) : ir('/hoy')) : ir(volver))}><Icono n="izq" />Volver</button> : <span className="titular" style={{ fontWeight: 900, fontSize: '1.6rem' }}>FIT</span>}
-        <Link to="/ajustes" className="avatar" aria-label={`Ajustes de ${yo.nombre}`}><span aria-hidden="true">{yo.nombre[0]}</span>Ajustes</Link>
       </div>
       {destacado ? <div className="fecha-hoy"><h1 tabIndex={-1}>{titulo}</h1><strong>{destacado}</strong></div> : <h1 tabIndex={-1}>{titulo}</h1>}
       {sub && <p>{sub}</p>}

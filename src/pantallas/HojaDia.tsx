@@ -7,6 +7,7 @@ import { diasDeSemana, festivo, formatear, sumarDias } from '../dominio/fechas.t
 import { estadoSesion, textoVisitas, contarVisitas, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
 import type { FechaCivil } from '../dominio/tipos.ts'
 import { Boton, Campo, Confirmar, Hoja, Icono, Segmento } from '../ui/base.tsx'
+import { MarcarHecha } from '../ui/hecha.tsx'
 import { Letra } from '../ui/letra.tsx'
 import { entrenoDe, mayuscula } from './comun.ts'
 
@@ -32,7 +33,6 @@ function Contenido({ fecha, cerrar }: { fecha: FechaCivil; cerrar: () => void })
   const entreno = sesion && entrenoDe(datos, sesion.id)
   // Las del día y, si esta sesión se hizo otro día, también esa.
   const visitas = visitaSesion && !delDia.includes(visitaSesion) ? [...delDia, visitaSesion] : delDia
-  const marcar = () => { almacen.marcarAsistencia(fecha, 'gimnasio', sesion!.id); cerrar() }
 
   if (quitar) {
     const s = datos.sesiones.find((x) => x.id === quitar.sesionId)
@@ -58,7 +58,7 @@ function Contenido({ fecha, cerrar }: { fecha: FechaCivil; cerrar: () => void })
           {estado !== 'realizada' && (
             <>
               <Link className="boton primario" to={`/sesion/${sesion.id}`}>{estado === 'en-curso' ? 'Seguir entrenando' : fecha === f ? 'Empezar entrenamiento' : 'Ver la ficha'}</Link>
-              {registrable && <Boton onClick={marcar}>Marcar asistencia{fecha < f ? ` del ${formatear(fecha, 'corto')}` : ''}</Boton>}
+              {registrable && <MarcarHecha sesion={sesion} despues={cerrar} />}
               {fecha > f && <p className="peq suave">Podrás marcarla cuando llegue el día. Si entrenas antes, ábrela y empieza: quedará con la fecha real.</p>}
               {!entreno && <Boton onClick={() => setModo('mover')}>Mover sesión</Boton>}
               {!entreno && <Boton texto onClick={() => void almacen.hacer((b) => b.rpc('omitir_sesion', { p_sesion: sesion.id, p_omitir: estado !== 'omitida' }), estado === 'omitida' ? 'Sesión recuperada.' : 'Sesión omitida. No hace falta recuperarla.').then((ok) => { if (ok) cerrar() })}>{estado === 'omitida' ? 'Recuperar la sesión' : 'Omitir esta sesión'}</Boton>}
@@ -87,7 +87,7 @@ function Contenido({ fecha, cerrar }: { fecha: FechaCivil; cerrar: () => void })
   )
 }
 
-const ESTADOS = { planificada: ['Planificada', ''], 'en-curso': ['En curso', 'ambar'], realizada: ['Realizada', 'verde'], omitida: ['Omitida', ''], 'sin-registrar': ['Sin registrar', 'ambar'] } as const
+const ESTADOS = { planificada: ['Planificada', ''], 'en-curso': ['En curso', 'ambar'], realizada: ['Hecha', 'verde'], omitida: ['Omitida', ''], 'sin-registrar': ['Sin marcar', 'ambar'] } as const
 export const EtiquetaEstado = ({ estado }: { estado: keyof typeof ESTADOS }) => <span className={`etiqueta ${ESTADOS[estado][1]}`}>{estado === 'realizada' && <Icono n="ok" t={14} />}{ESTADOS[estado][0]}</span>
 
 function Mover({ sesion, cerrar, volver }: { sesion: SesionGuardada; cerrar: () => void; volver: () => void }) {

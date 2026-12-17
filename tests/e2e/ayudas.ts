@@ -21,7 +21,8 @@ export async function cambiarFecha(page: Page, fecha: string): Promise<void> {
 }
 export async function entrar(page: Page, quien: Perfil): Promise<void> {
   await page.getByRole('button', { name: `Entrar con ${NOMBRE[quien]}` }).click()
-  await expect(page.getByRole('link', { name: `Ajustes de ${NOMBRE[quien]}` })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Entrar con/ })).toHaveCount(0)
+  await expect(page.locator('h1')).toBeVisible()
 }
 export async function cambiarPersona(page: Page, a: Perfil): Promise<void> {
   await page.goto('./#/ajustes')
@@ -47,6 +48,7 @@ async function contador(page: Page, nombre: string, valor: string): Promise<void
 async function marcarDias(page: Page, dias: readonly number[], prefijo = ''): Promise<void> {
   for (let d = 0; d < 7; d++) await poner(page.getByRole('checkbox', { name: `${prefijo}${NOMBRE_DIA[d]}`, exact: true }), dias.includes(d))
 }
+const abrirDetalle = async (d: Locator) => { if (!(await d.evaluate((x: HTMLDetailsElement) => x.open))) await d.locator('summary').click() }
 const NIVEL = { empiezo: /Empiezo/, retomo: /Retomo|vuelvo/i, regular: /regular/i } as Record<string, RegExp>
 const OBJ = { habito: /^Coger hábito/, fuerza: /^Ganar fuerza/, resistencia: /^Mejorar la resistencia/, peso: /^Perder peso/ } as Record<string, RegExp>
 const MOD = { lotes: /varias raciones|lotes/i, diario: /diario/i, mixto: /mixt|combina/i } as Record<string, RegExp>
@@ -75,11 +77,12 @@ export async function responder(page: Page, r: Respuestas): Promise<void> {
     for (const id of e.evitar.ejercicios) await poner(page.getByRole('checkbox', { name: ejercicioPorId[id]!.nombre, exact: true }).first())
   }
   await siguiente(page); await paso(7)
-  await contador(page, 'Sesiones en una semana complicada', String(e.sesionesComplicada))
+  await poner(page.getByRole('radio', { name: e.sesionesComplicada ? `${e.sesionesComplicada} ${e.sesionesComplicada === 1 ? 'sesión' : 'sesiones'}` : 'Ninguna, descanso', exact: true }))
   await siguiente(page); await paso(8)
   for (const [t, nombre] of [['desayuno', 'Desayuno'], ['comida', 'Comida'], ['cena', 'Cena']] as const) {
     await poner(page.getByRole('checkbox', { name: nombre, exact: true }), n.comidas[t])
-    if (n.comidas[t]) await marcarDias(page, n.fuera[t], `${nombre} fuera: `)
+    if (n.comidas[t] && n.fuera[t].length) await abrirDetalle(page.locator('.comida-elegir').filter({ hasText: nombre }).locator('details'))
+    if (n.comidas[t] && n.fuera[t].length) await marcarDias(page, n.fuera[t], `${nombre} fuera: `)
   }
   await siguiente(page); await paso(9)
   await poner(page.getByRole('radio', { name: n.restricciones.estado === 'ninguna' ? 'Ninguna' : n.restricciones.estado === 'indicadas' ? /quiero indicarlas/ : /más tarde/ }))
@@ -117,7 +120,6 @@ export async function sinDesborde(page: Page): Promise<void> {
   expect(x, `desborde horizontal en ${page.url()}`).toBeLessThanOrEqual(0)
 }
 
-/** Compra enseña un pasillo cada vez: abre todos para buscar un artículo. */
 /** Las dos pestañas de la compra. */
 export async function verCompra(page: Page, cual: 'Hacer la lista' | 'En el súper'): Promise<void> {
   await page.locator('.barra-compra label').filter({ hasText: cual }).click()

@@ -16,7 +16,7 @@ import { mayuscula, semanaTexto } from './comun.ts'
 import { EtiquetaEstado } from './HojaDia.tsx'
 
 export function Progreso() {
-  const { datos } = useFit()
+  const { datos, almacen } = useFit()
   const { hash } = useLocation()
   const f = hoy()
   const primera = lunesDe(datos.hogar.inicio)
@@ -39,7 +39,7 @@ export function Progreso() {
             <img src={`${import.meta.env.BASE_URL}volumen/medalla.png`} alt="" />
           </div>
           <details><summary>Cómo se cuentan las sesiones</summary><p className="peq suave">Incluye el plan hasta esta semana. Un entreno por tu cuenta suma asistencia, pero no cumple el plan. Una sesión en casa cumple el plan, pero no es una visita al gimnasio.</p></details></section>}
-        {datos.ajustes.ocultarMedidas ? <p className="peq suave">Peso y medidas están ocultos. Puedes mostrarlos en <Link to="/ajustes">Ajustes</Link>.</p> : <Peso />}
+        {datos.ajustes.ocultarMedidas ? <Boton chico texto style={{ justifySelf: 'start' }} onClick={() => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ocultarMedidas: false } }))}>Mostrar peso y medidas</Boton> : <Peso />}
         <section className="pila" aria-labelledby="sem"><h2 id="sem">Semanas</h2>
           {semanas.length === 0 ? <Vacio titulo="Empieza el 21 de diciembre"><p>Aquí verás cada semana con sus sesiones y visitas.</p></Vacio> : (
             <div className="ficha pila">{semanas.map((s) => {
@@ -168,7 +168,7 @@ function Medidas() {
     void almacen.hacer((b) => b.guardar('medidas', { id, fecha, tipo, valor: Math.round(v * 10) / 10 }), 'Medida guardada.').then((ok) => { if (ok) { setValor(''); setEdita(null); setFecha(hoy()) } })
   }
   return (
-    <section className="pila" aria-label="Peso y medidas"><div className="fila entre envuelve"><Boton chico texto onClick={() => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ocultarMedidas: true } }), 'Tarjeta oculta. Puedes recuperarla en Ajustes.')}>Ocultar</Boton></div>
+    <section className="pila" aria-label="Peso y medidas"><div className="fila entre envuelve"><Boton chico texto onClick={() => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ocultarMedidas: true } }), 'Peso y medidas ocultos. No se borra nada.')}>Ocultar</Boton></div>
       <form className="pila" onSubmit={guardar} noValidate>
         <Campo etiqueta="Medida">{(p) => <select {...p} value={tipo} disabled={!!edita} onChange={(e) => setTipo(e.target.value as Medida['tipo'])}>{(Object.keys(TIPOS) as Medida['tipo'][]).map((t) => <option key={t} value={t}>{TIPOS[t][0]}</option>)}</select>}</Campo>
         <div className="fila" style={{ alignItems: 'start' }}><div className="crece"><Campo etiqueta="Fecha">{(p) => <input {...p} type="date" max={hoy()} value={fecha} onChange={(e) => setFecha(e.target.value || hoy())} />}</Campo></div><div className="crece"><Campo etiqueta={`Valor (${u})`} error={error}>{(p) => <input {...p} inputMode="decimal" value={valor} onChange={(e) => { setValor(e.target.value); setError(null) }} />}</Campo></div></div>

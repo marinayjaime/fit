@@ -10,10 +10,11 @@ test.describe('Criterio 1: acceso', () => {
     await page.goto('./#/')
     await page.getByRole('button', { name: 'Entrar con Jaime' }).click()
     await expect(page.getByText('Pregunta 1 de 11')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Ajustes de Jaime' })).toBeVisible()
     await cambiarPersona(page, 'marina')
     await expect(page, 'ya respondió: directo a Hoy').toHaveURL(/#\/hoy$/)
     await expect(page.getByText('0 de 2 sesiones')).toBeVisible()
+    await page.getByRole('navigation').getByRole('link', { name: 'Perfil de Marina' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Marina')
   })
 
   test('un enlace directo pide elegir persona, la abre y recargar no vuelve a preguntar', async ({ page }) => {
@@ -129,7 +130,7 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await page.goto('./#/hoy')
     await expect(page.getByText('0 de 2 sesiones')).toBeVisible()
     // Antes del inicio se prepara, pero no se registra.
-    await expect(page.getByRole('button', { name: 'Marcar asistencia' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Marcar como hecha' })).toHaveCount(0)
     await page.getByRole('link', { name: 'Ver los ejercicios' }).click()
     await expect(page.getByText(/Podrás registrarla a partir del/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Empezar entrenamiento' })).toHaveCount(0)
@@ -142,7 +143,7 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await expect(page.getByRole('radio', { name: /Desde hoy/ })).toBeVisible()
     await poner(page.getByRole('radio', { name: /Desde hoy/ }))
     await confirmar(page)
-    await page.getByRole('button', { name: 'Marcar asistencia' }).click()
+    await page.getByRole('button', { name: 'Marcar como hecha' }).click()
     await expect(page.getByText('1 de 2 sesiones')).toBeVisible()
     await page.goto('./#/cuestionario?paso=objetivo')
     await responder(page, { ...MARINA_FICTICIA, entreno: { ...MARINA_FICTICIA.entreno, diasPorSemana: 3, dias: [0, 2, 4] } })

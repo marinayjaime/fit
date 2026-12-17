@@ -8,9 +8,9 @@ La propuesta se calcula con reglas fijas, sin IA: las mismas respuestas, con el 
 
 | Objetivo | Efecto |
 | --- | --- |
-| Perder peso de forma sostenible | 10-12 repeticiones y 75 s de descanso. Añade cardio opcional de hasta 12 min si sobran al menos 6 |
-| Coger hábito | Series constantes (2 al empezar, 3 si entrenas a veces o más), sin accesorios y sin variantes del nivel más alto |
-| Ganar fuerza | 6-8 repeticiones y 120 s de descanso, con una serie más (máximo 4). Al empezar: 8-10 y 90 s |
+| Perder peso de forma sostenible | 8-12 repeticiones y 60 s de descanso. Al empezar: 10-12 y 75 s. Si entrenas a veces o más, reserva 10 min de cardio en sesiones de 45 min o más; si no, lo añade cuando sobran al menos 6 |
+| Coger hábito | 8-12 repeticiones. Quien empieza no tiene accesorios, para que la ficha sea corta |
+| Ganar fuerza | 6-8 repeticiones y 120 s de descanso, con una serie más (máximo 5). Al empezar: 8-10 y 90 s |
 | Mejorar la resistencia | 12-15 repeticiones y 45 s de descanso. Reserva 10 min de cardio en sesiones de 35 min o más |
 
 El segundo objetivo, opcional, solo influye en si se ofrece cardio y en el orden de los días suaves.
@@ -24,7 +24,15 @@ No existe forma de elegir de dónde se pierde grasa, así que la app no lo ofrec
 | 1 | Una sesión única con los patrones principales |
 | 2 | A y B |
 | 3 | A, B y C |
-| 4 a 7 | Tres de fuerza, repartidas con el mayor descanso posible, y el resto suaves (movilidad o cardio cómodo) |
+| 4 a 7 | Más fuerza cuanta más experiencia (tabla siguiente) y el resto, cardio o movilidad |
+
+| Días de fuerza con | 4 días | 5 días | 6 días | 7 días |
+| --- | --- | --- | --- | --- |
+| Empiezo, Estoy retomándolo | 3 | 4 | 4 | 4 |
+| Entreno a veces | 4 | 4 | 5 | 5 |
+| Entreno con regularidad | 4 | 5 | 5 | 5 |
+
+Con cuatro o cinco días de fuerza se alternan torso y pierna, para que cada zona descanse un día. Si se evita una zona entera, se queda en tres días de cuerpo completo. El cardio de quien ya entrena es por intervalos: 1 min fuerte y 2 min cómodos.
 
 El número y los días marcados tienen que coincidir. Si no, la app propone una combinación y la persona decide. Con dos o tres días seguidos, sugiere otros más separados sin imponerlos.
 
@@ -32,7 +40,7 @@ El número y los días marcados tienen que coincidir. Si no, la app propone una 
 
 Cada ficha tiene versión habitual y versión con prisa, construidas desde los mismos ejercicios. La duración suma calentamiento, series, descansos y cambios de ejercicio.
 
-Si no cabe todo, se recorta en este orden: accesorios, series a partir de la tercera, ejercicios del final, series restantes y calentamiento. Los descansos no se acortan. Si un patrón queda fuera, la vista previa lo dice.
+Si no cabe todo, se recorta en este orden: accesorios, series a partir de la tercera (empezando por el ejercicio que más tiene), ejercicios del final, series restantes y calentamiento. Los descansos no se acortan. Si un patrón queda fuera, la vista previa lo dice.
 
 El tiempo es un máximo. Una ficha puede durar menos si ya incluye todo lo necesario.
 
@@ -40,11 +48,13 @@ El tiempo es un máximo. Una ficha puede durar menos si ya incluye todo lo neces
 
 | Respuesta | Nivel | Series principales en las 4 semanas |
 | --- | --- | --- |
-| Empiezo, Estoy retomándolo | 1: máquinas y movimientos fáciles de aprender | 2, 2, 3, 3 |
-| Entreno a veces | 2: máquinas y mancuernas | 2, 3, 3, 3 |
-| Entreno con regularidad | 3: más peso libre | 3, 3, 4, 3 |
+| Empiezo, Estoy retomándolo | 1: máquinas y movimientos fáciles de aprender | 3, 3, 3, 3 |
+| Entreno a veces | 2: máquinas y mancuernas | 3, 3, 4, 4 |
+| Entreno con regularidad | 3: más peso libre | 4, 4, 5, 4 |
 
-La app no calcula ni sube cargas. Las elige la persona, con la referencia de su última sesión del mismo ejercicio.
+Accesorios y tronco llevan dos series al empezar y tres en los otros niveles, que además suman uno o dos ejercicios si queda tiempo.
+
+La app no calcula ni sube cargas: dice cuánto tiene que costar. Quien empieza acaba cada serie pudiendo hacer 2 o 3 repeticiones más; el resto, 1 o 2. Las elige la persona, con la referencia de su última sesión del mismo ejercicio.
 
 ### 5. Movimientos a evitar
 
@@ -136,4 +146,4 @@ Una sesión que no se hizo no se acumula para la semana siguiente. Confirmar dos
 | Visitas al gimnasio | Veces que se ha ido, con sesión o libres |
 | Entrenos en casa | Asistencias marcadas en casa |
 
-Marcar asistencia y finalizar el entrenamiento son la misma visita. También lo son los reintentos y dos sesiones hechas el mismo día en el mismo sitio. Si de verdad se fue dos veces, se suma con «Apuntar otro entreno» o «Fui dos veces».
+«Marcar como hecha» y finalizar el entrenamiento son la misma visita. También lo son los reintentos y dos sesiones hechas el mismo día en el mismo sitio. Si de verdad se fue dos veces, se suma con «Apuntar otro entreno» o «Fui dos veces».

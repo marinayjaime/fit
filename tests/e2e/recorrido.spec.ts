@@ -38,7 +38,7 @@ test('de la portada al entreno, la asistencia y la compra', async ({ page }, inf
   await foto('12-tecnica')
   await page.getByRole('button', { name: 'Cerrar' }).first().click()
   await page.getByRole('button', { name: 'Finalizar entrenamiento' }).click()
-  await expect(page.getByRole('heading', { name: 'Asistencia marcada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sesión hecha' })).toBeVisible()
   await foto('13-finalizado')
   await page.goto('./#/entreno'); await expect(page.getByText(/1 de 2/).first()).toBeVisible(); await foto('14-entreno')
   await page.goto('./#/progreso'); await foto('15-progreso')

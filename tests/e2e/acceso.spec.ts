@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { abrir, verCompra, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
+import { abrir, elegirDelMenu, verCompra, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
 
 test.describe('Criterio 1: acceso', () => {
   test('dos botones, sin correo ni contraseña, y cada cual ve lo suyo', async ({ page }) => {
@@ -38,9 +38,9 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   await responder(page, MARINA_FICTICIA)
   await confirmar(page)
   await page.goto('./#/compra')
+  await elegirDelMenu(page, 3)
   await verCompra(page, 'En el súper')
-  const compra = await page.getByRole('checkbox').count()
-  expect(compra).toBeGreaterThan(5)
+  await expect(page.getByRole('checkbox')).toHaveCount(3)
   await page.goto('./#/ajustes')
   await page.getByText('Borrar datos', { exact: true }).click()
   await page.getByRole('button', { name: 'Borrar todos mis datos' }).click()
@@ -52,7 +52,7 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   await expect(page.getByText('0 de 3 sesiones')).toBeVisible()
   await page.goto('./#/compra')
   await verCompra(page, 'En el súper')
-  await expect(page.getByRole('checkbox')).toHaveCount(compra)
+  await expect(page.getByRole('checkbox')).toHaveCount(3)
 })
 
 test.describe('Criterios 2 a 4: cuestionario y planes', () => {
@@ -136,12 +136,21 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await expect(page.getByRole('button', { name: 'Empezar entrenamiento' })).toHaveCount(0)
   })
 
+  test('se empieza el primer día elegido, no el lunes, y la propuesta va al grano', async ({ page }) => {
+    await abrir(page, '2026-12-17')
+    await entrar(page, 'jaime')
+    await responder(page, { ...JAIME_FICTICIO, entreno: { ...JAIME_FICTICIO.entreno, dias: [1, 3, 5] } })
+    await expect(page.getByRole('heading', { name: 'Empiezas el martes, 22 de diciembre' })).toBeVisible()
+    await expect(page.getByText(/lunes|Criterios de cocina|ajustar raciones|profesional sanitario/i)).toHaveCount(0)
+    await confirmar(page)
+    await expect(page.getByText('mar, 22 dic')).toBeVisible()
+  })
+
   test('cambiar días desde la semana siguiente respeta lo hecho y la semana complicada ajusta el objetivo', async ({ page }) => {
     await abrir(page, '2026-12-22')
     await entrar(page, 'marina')
     await responder(page, MARINA_FICTICIA)
-    await expect(page.getByRole('radio', { name: /Desde hoy/ })).toBeVisible()
-    await poner(page.getByRole('radio', { name: /Desde hoy/ }))
+    await poner(page.getByRole('radio', { name: /Esta misma semana/ }))
     await confirmar(page)
     await page.getByRole('button', { name: 'Marcar como hecha' }).click()
     await expect(page.getByText('1 de 2 sesiones')).toBeVisible()

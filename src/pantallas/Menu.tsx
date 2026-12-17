@@ -42,7 +42,7 @@ export function PantallaMenu() {
     <>
       <Cabecera titulo="Menú" color="menu" />
       <main className="contenido cocina-dia" style={{ ['--carton' as string]: 'var(--c-menu)' }}>
-        {datos.propuesta && <div className="nota verde pila"><p><strong>Falta guardar tu menú.</strong> Hasta entonces, la compra no cambia.</p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Ver el menú propuesto</Link></div>}
+        {datos.propuesta && <div className="nota verde pila"><p><strong>Falta guardar tu menú.</strong></p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Ver el menú propuesto</Link></div>}
         <NavSemana texto={semanaTexto(semana)} antes={() => ir(sumarDias(semana, -7))} despues={() => ir(sumarDias(semana, 7))} />
         {conf.filter((c) => c.tipo !== 'revisar' || mias.has(c.asignacion ?? '')).length > 0 && <div className="nota roja"><p className="etq">Hay algo que ajustar</p><ul>{[...new Set(conf.filter((c) => c.tipo !== 'revisar' || mias.has(c.asignacion ?? '')).map((c) => { const x = m.comidas.find((y) => y.id === c.comida)!; return `${mayuscula(formatear(x.fecha, 'medio'))}, ${NOMBRE_TIPO[x.tipo].toLowerCase()}: ${c.texto}` }))].map((t) => <li key={t}>{t}</li>)}</ul></div>}
         {deSemana.length === 0 ? !datos.propuesta && (
@@ -65,7 +65,6 @@ export function PantallaMenu() {
         <FilaEnlace a="/recetas" icono="estrella" titulo="Todas las recetas" sub="Busca y guarda favoritas" />
         {deSemana.length > 0 && <Link className="boton" to={`/menu/propuesta?semana=${semana}`}>Rehacer el menú</Link>}
         <details className="ficha"><summary>Ideas de tentempié</summary><p className="peq suave">Opcionales, para una persona. No entran en la compra automática.</p><ul className="pila">{TENTEMPIES.map((t) => <li key={t.id}><strong>{t.nombre}</strong><br /><span className="peq suave">{t.ingredientes.map((l) => { const i = COCINA.ingredientes[l.ingrediente]!; return `${i.nombre} (${formatearCantidad(l.cantidad, i.unidad)})` }).join(', ')}</span></li>)}</ul></details>
-        <p className="peq suave">Base mediterránea: verdura, fruta, pescado y huevo, sin legumbres ni judías verdes. Las cantidades son de cocina, no una pauta individual.</p>
       </main>
       {cambiando && <HojaComida key={`${d}${cambiando}`} fecha={d} tipo={cambiando} cerrar={() => abrir(null)} />}
       {duplicar && <Duplicar semana={semana} cerrar={() => setDuplicar(false)} />}

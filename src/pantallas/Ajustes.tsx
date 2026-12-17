@@ -60,7 +60,7 @@ export function Ajustes() {
           {interruptor('Vibrar al terminar el descanso', 'Si el móvil lo permite. iPhone no vibra desde la web.', datos.ajustes.vibracion !== false, (v) => pref({ vibracion: v }))}
           {interruptor('Sonido al terminar el descanso', 'Un tono breve.', datos.ajustes.sonido === true, (v) => pref({ sonido: v }))}</div></div></details>
         <details className="ficha ajuste"><summary><Icono n="der"/>Exportar</summary><div className="pila">
-          <Boton onClick={() => bajar(exportarPersonal(datos, ejercicioPorId))}>Mis datos (5 archivos CSV)</Boton>
+          <Boton onClick={() => bajar(exportarPersonal(datos, ejercicioPorId))}>Mis datos (4 archivos CSV)</Boton>
           <Boton onClick={() => bajar(exportarHogar(datos, COCINA, NOMBRE_SECCION))}>Menú y compra de casa (2 archivos CSV)</Boton>
           <Boton onClick={() => descargar(`fit-sesiones-${marca}.ics`, exportarIcs(datos, marca, ahora()), 'text/calendar;charset=utf-8')} disabled={!datos.sesiones.some((s) => s.fecha >= marca)}>Próximas sesiones para el calendario (ICS)</Boton></div></details>
         <Instalar />

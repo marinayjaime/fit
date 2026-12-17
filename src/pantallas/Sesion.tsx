@@ -15,7 +15,7 @@ import { MiniFigura, Video } from '../ui/figura.tsx'
 import { MismaVisita } from './HojaDia.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Temporizador, useTemporizador } from '../ui/temporizador.tsx'
-import { dosisTexto, entrenoDe, mayuscula } from './comun.ts'
+import { dosisTexto, entrenoDe, mayuscula, primerEntreno } from './comun.ts'
 import { DetalleEjercicio } from './Ejercicio.tsx'
 
 export function Sesion() {
@@ -56,7 +56,7 @@ function Previa({ s }: { s: SesionGuardada }) {
           <div className="pila g6"><Boton primario ancho onClick={empezar}>Empezar entrenamiento</Boton>
             {!visita && s.fecha <= f && <MarcarHecha sesion={s} lugar={lugar} />}
             {!visita && s.fecha !== f && <p className="peq suave">Si empiezas ahora, se registrará con fecha de hoy, {formatear(f, 'largo')}.</p>}</div>
-        ) : <p className="nota">Podrás registrarla a partir del {formatear(datos.hogar.inicio, 'dia-mes')}. Mientras, mira la técnica de cada ejercicio.</p>}
+        ) : <p className="nota">Podrás registrarla a partir del {formatear(primerEntreno(datos), 'dia-mes')}. Mientras, mira la técnica de cada ejercicio.</p>}
         <details className="ficha"><summary>Lista completa · {ficha.principal.length} ejercicios principales</summary>
         {([['Calentamiento', ficha.calentamiento], ['Trabajo principal', ficha.principal], ['Vuelta a la calma (opcional)', ficha.calma]] as const).map(([t, xs]) => xs.length > 0 && (
           <section key={t} className="pila g6"><h2>{t}</h2><div className="ficha" style={{ paddingBlock: 4 }}>{xs.map((i) => { const e = ejercicioPorId[i.ejercicioId]!; return <button key={i.clave} type="button" className="item" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid var(--linea)', textAlign: 'left' }} onClick={() => setVer(e)}><MiniFigura id={e.id} /><span><strong>{e.nombre}</strong><span className="num">{dosisTexto(i, e)}</span><br /><span className="peq suave">{e.equipoTexto}{i.nota && `. ${i.nota}`}</span></span></button> })}</div></section>

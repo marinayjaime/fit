@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { COCINA } from '../../src/contenido/cocina.ts'
-import { NOMBRE_SECCION } from '../../src/contenido/ingredientes.ts'
 import type { RespuestasNutricion } from '../../src/dominio/tipos.ts'
 import * as M from '../../src/dominio/menu.ts'
-import { listaCompra, necesidades, textoCompra, formatearCantidad, type Articulo } from '../../src/dominio/compra.ts'
+import { listaCompra, necesidades, formatearCantidad, type Articulo } from '../../src/dominio/compra.ts'
 import { TIPOS_COMIDA } from '../../src/dominio/cuestionario.ts'
 import { sumarDias } from '../../src/dominio/fechas.ts'
 import { JAIME_FICTICIO, MARINA_FICTICIA } from './ejemplos.ts'
@@ -266,12 +265,6 @@ describe('compra', () => {
     expect(formatearCantidad(1250, 'g')).toBe('1,25 kg')
     expect(formatearCantidad(750, 'ml')).toBe('750 ml')
     expect(formatearCantidad(1.5, 'ud')).toBe('2 ud')
-  })
-
-  it('copia la lista agrupada', () => {
-    const t = textoCompra(listaCompra(necesidades(uno(conSustitucion.id), LUN, TIPOS_COMIDA, COCINA), [], LUN), NOMBRE_SECCION, 'Compra')
-    expect(t.split('\n')[0]).toBe('Compra')
-    expect(t).toMatch(/\n- .+: \d/)
   })
 
   it('duplicar una semana conserva los lotes y la compra', () => {

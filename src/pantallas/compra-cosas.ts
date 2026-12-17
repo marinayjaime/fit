@@ -15,8 +15,8 @@ export const ORDEN_COMPRA: Seccion[] = [...new Set<Seccion>([...FRECUENTES.map((
 export const productoDe = (l: LineaCompra): Producto | undefined => PRODUCTO[l.clave] ?? productoPorNombre[l.nombre]
 export const nombreDe = (l: LineaCompra): string => productoDe(l)?.nombre ?? mayuscula(l.nombre)
 
-/** Hay que comprarlo: no está en casa, o el menú pide ahora más de lo que había. */
-export const enLista = (l: LineaCompra): boolean => l.estado !== 'tenemos' || !!l.falta
+/** Está en la lista solo si alguien lo ha elegido. Que lo pida el menú no basta: eso solo se señala. */
+export const enLista = (l: LineaCompra): boolean => !!l.articulo && l.estado !== 'tenemos'
 export const lineasPorComprar = (c: Cosa): LineaCompra[] => c.lineas.filter(enLista)
 export const enCarro = (c: Cosa): boolean => { const xs = lineasPorComprar(c); return xs.length > 0 && xs.every((l) => l.estado === 'carro' && !l.falta) }
 export const esManual = (l: LineaCompra): boolean => l.articulo?.origen === 'manual'

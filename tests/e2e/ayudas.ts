@@ -120,6 +120,18 @@ export async function sinDesborde(page: Page): Promise<void> {
   expect(x, `desborde horizontal en ${page.url()}`).toBeLessThanOrEqual(0)
 }
 
+/** Pone en la lista los primeros productos que pide el menú: nada viene marcado. */
+export async function elegirDelMenu(page: Page, cuantos: number): Promise<string[]> {
+  await verCompra(page, 'Hacer la lista')
+  const nombres: string[] = []
+  for (let i = 0; i < cuantos; i++) {
+    const x = page.getByRole('checkbox', { name: /Menú/, checked: false }).first()
+    nombres.push(await x.locator('.nom').innerText())
+    await x.click()
+    await expect(page.getByRole('checkbox', { name: nombres[i]!, checked: true })).toBeVisible()
+  }
+  return nombres
+}
 /** Las dos pestañas de la compra. */
 export async function verCompra(page: Page, cual: 'Hacer la lista' | 'En el súper'): Promise<void> {
   await page.locator('.barra-compra label').filter({ hasText: cual }).click()

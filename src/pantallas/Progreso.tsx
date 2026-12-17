@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link } from 'react-router'
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { Medida } from '../datos/almacen.ts'
 import { hoy } from '../datos/entorno.ts'
@@ -9,15 +9,14 @@ import { formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { uuidNuevo } from '../dominio/ids.ts'
 import { contarVisitas, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
 import { evolucion, MINIMO_TENDENCIA, tendencia } from '../dominio/progreso.ts'
-import { Boton, Campo, Confirmar, Icono, Segmento, Vacio } from '../ui/base.tsx'
+import { Boton, Campo, Confirmar, Icono, Vacio } from '../ui/base.tsx'
 import { GraficoLinea } from '../ui/grafico.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { mayuscula, semanaTexto } from './comun.ts'
+import { mayuscula, primerEntreno, semanaTexto } from './comun.ts'
 import { EtiquetaEstado } from './HojaDia.tsx'
 
 export function Progreso() {
   const { datos, almacen } = useFit()
-  const { hash } = useLocation()
   const f = hoy()
   const primera = lunesDe(datos.hogar.inicio)
   const actual = lunesDe(f)
@@ -41,7 +40,7 @@ export function Progreso() {
           <details><summary>Cómo se cuentan las sesiones</summary><p className="peq suave">Incluye el plan hasta esta semana. Un entreno por tu cuenta suma asistencia, pero no cumple el plan. Una sesión en casa cumple el plan, pero no es una visita al gimnasio.</p></details></section>}
         {datos.ajustes.ocultarMedidas ? <Boton chico texto style={{ justifySelf: 'start' }} onClick={() => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ocultarMedidas: false } }))}>Mostrar peso y medidas</Boton> : <Peso />}
         <section className="pila" aria-labelledby="sem"><h2 id="sem">Semanas</h2>
-          {semanas.length === 0 ? <Vacio titulo="Empieza el 21 de diciembre"><p>Aquí verás cada semana con sus sesiones y visitas.</p></Vacio> : (
+          {semanas.length === 0 ? <Vacio titulo={`Empiezas el ${formatear(primerEntreno(datos), 'dia-mes')}`}><p>Aquí verás cada semana con sus sesiones y visitas.</p></Vacio> : (
             <div className="ficha pila">{semanas.map((s) => {
               const r = resumenSemana(s, datos.sesiones, datos.semanas, datos.visitas)
               return <div key={s} className="pila g6"><div className="fila entre envuelve"><strong>{semanaTexto(s)}</strong><span className="num">{datos.semanas.some((x) => x.semana === s) ? r.texto : 'Sin planificar'}</span></div>{r.gimnasio + r.casa > 0 && <p className="peq suave">{textoVisitas(r)}</p>}{r.objetivo > 0 && <div className="barra-sem" aria-hidden="true"><i style={{ width: `${Math.min(100, (r.hechas / r.objetivo) * 100)}%` }} /></div>}</div>
@@ -49,9 +48,6 @@ export function Progreso() {
         </section>
         <Hechos />
         <Evolucion />
-        <details className="ficha" open={hash === '#revision'}><summary>Revisión de la semana</summary>
-          <Revision semana={f < primera ? primera : actual} />
-        </details>
       </main>
     </>
   )
@@ -94,22 +90,6 @@ function Evolucion() {
         {e.puntos.length >= 2 ? <GraficoLinea key={id} puntos={e.puntos} unidad={unidad} titulo={nombre(id)} /> : e.puntos[0] && <p>Un registro: <strong className="num">{e.puntos[0].etiqueta}{e.medida === 'cantidad' && ` ${unidad}`}</strong>, el {formatear(e.puntos[0].fecha, 'largo')}. Con dos verás la evolución.</p>}
         <p className="peq suave">Mejor serie de cada día, solo del mismo ejercicio. Los días sin registro no cuentan como cero.</p>
       </div>
-    </section>
-  )
-}
-
-function Revision({ semana }: { semana: string }) {
-  const { datos, almacen } = useFit()
-  const previa = datos.revisiones.find((r) => r.semana === semana)
-  const [x, setX] = useState({ energia: previa?.energia ?? null, dificultad: previa?.dificultad ?? null, nota: previa?.nota ?? '' })
-  const opciones = (etqs: [string, string, string]) => [{ id: '1', nombre: etqs[0] }, { id: '3', nombre: etqs[1] }, { id: '5', nombre: etqs[2] }]
-  return (
-    <section className="pila" id="revision" aria-label="Revisión de la semana"><p className="peq suave">Opcional. {semanaTexto(semana)}.</p>
-      <Segmento etiqueta="Energía" valor={String(x.energia ?? '')} opciones={opciones(['Baja', 'Normal', 'Alta'])} cambiar={(v) => setX({ ...x, energia: Number(v) })} />
-      <Segmento etiqueta="Los entrenos han sido" valor={String(x.dificultad ?? '')} opciones={opciones(['Fáciles', 'Justos', 'Duros'])} cambiar={(v) => setX({ ...x, dificultad: Number(v) })} />
-      <Campo etiqueta="Qué conviene ajustar">{(p) => <textarea {...p} maxLength={500} value={x.nota} onChange={(e) => setX({ ...x, nota: e.target.value })} />}</Campo>
-      <Boton onClick={() => void almacen.hacer((b) => b.guardar('revisiones', { semana, ...x }), 'Revisión guardada.')}>Guardar revisión</Boton>
-      <div className="fila envuelve"><Link className="boton chico" to="/entreno">Ajustar los próximos días</Link><Link className="boton chico" to={`/menu?semana=${sumarDias(semana, 7)}`}>Ver el menú siguiente</Link></div>
     </section>
   )
 }

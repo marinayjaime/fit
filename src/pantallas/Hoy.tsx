@@ -5,7 +5,7 @@ import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
-import { diasDeSemana, diaSemana, diasEntre, festivo, formatear, LETRA_DIA, lunesDe, sumarDias } from '../dominio/fechas.ts'
+import { diasDeSemana, diaSemana, festivo, formatear, LETRA_DIA, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { recetaDe } from '../dominio/menu.ts'
 import { estadoSesion, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
 import { Boton, Icono, Vacio } from '../ui/base.tsx'
@@ -22,8 +22,7 @@ export function Hoy() {
   const { datos, yo, almacen } = useFit()
   const [dia, setDia] = useState<string | null>(null)
   const f = hoy()
-  const faltan = diasEntre(f, datos.hogar.inicio)
-  const antes = faltan > 0
+  const antes = f < datos.hogar.inicio
   const semana = antes ? datos.hogar.inicio : lunesDe(f)
   const siguienteSemana = sumarDias(semana, 7)
   const res = resumenSemana(semana, datos.sesiones, datos.semanas, datos.visitas)
@@ -45,13 +44,12 @@ export function Hoy() {
   }).filter((x) => x !== null)
   const compra = compraDe(datos, semana)
   const finde = !antes && diaSemana(f) >= 5
-  const revisar = diaSemana(f) === 6 && !antes && !datos.revisiones.some((r) => r.semana === semana)
   const hayMenu = (s: string) => datos.menu.comidas.some((c) => c.fecha >= s && c.fecha <= sumarDias(s, 6) && datos.menu.asignaciones.some((a) => a.comida === c.id && a.para === yo.id))
   const hayPlan = datos.sesiones.some((s) => s.fecha >= siguienteSemana) || datos.semanas.some((s) => s.semana >= siguienteSemana)
 
   return (
     <>
-      <Cabecera destacado="Hoy" titulo={mayuscula(formatear(f, 'largo'))} sub={antes ? `El programa empieza el lunes 21: ${faltan === 1 ? 'falta 1 día' : `faltan ${faltan} días`}.` : festivo(f) ? `${festivo(f)}. Comprueba el horario del gimnasio.` : undefined} />
+      <Cabecera destacado="Hoy" titulo={mayuscula(formatear(f, 'largo'))} sub={festivo(f) ? `${festivo(f)}. Comprueba el horario del gimnasio.` : undefined} />
       <main className="contenido inicio">
         {sesion ? (
           <section className="portada-dia" aria-labelledby="prox">
@@ -85,7 +83,7 @@ export function Hoy() {
             <Boton className="crece" onClick={() => void almacen.hacer((b) => b.rpc('omitir_sesion', { p_sesion: olvidada.id, p_omitir: true }), 'Sin problema: no hace falta recuperarla.')}>No la hice</Boton></div>
         </section>}
 
-        {datos.propuesta && <div className="nota verde pila g6"><p><strong>Falta guardar tu menú.</strong> Hasta entonces, la compra no cambia.</p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Ver el menú propuesto</Link></div>}
+        {datos.propuesta && <div className="nota verde pila g6"><p><strong>Falta guardar tu menú.</strong></p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Ver el menú propuesto</Link></div>}
 
         {!antes && <section aria-labelledby="com">
           <div className="fila entre"><h2 id="com">Hoy comes</h2><Link className="paso peq" to="/menu">Ver la semana<Icono n="der" t={18}/></Link></div>
@@ -96,12 +94,11 @@ export function Hoy() {
         </section>}
 
         <section className="pila g6" aria-label={antes ? 'Antes de empezar' : 'La semana'}>
-          {antes && <h2>Antes del lunes</h2>}
+          {antes && <h2>Antes de empezar</h2>}
           <FilaEnlace a={`/compra?semana=${semana}`} icono="compra" titulo="Ver lista de la compra" sub={compra.texto} />
           {antes && <FilaEnlace a={`/menu?semana=${semana}`} icono="menu" titulo="Mirar el menú" sub="Cambia lo que no te apetezca" />}
           {finde && !datos.propuesta && !hayMenu(siguienteSemana) && <FilaEnlace a={`/menu/propuesta?semana=${siguienteSemana}`} icono="menu" titulo="Hacer el menú de la semana que viene" sub="Aún no tiene platos" />}
           {finde && sesion && !hayPlan && <FilaEnlace a="/entreno" icono="entreno" titulo="Preparar más semanas de entreno" sub="Tu plan acaba esta semana" />}
-          {revisar && <FilaEnlace a="/progreso#revision" icono="progreso" titulo="¿Cómo ha ido la semana?" sub="Apúntalo en un minuto" />}
         </section>
 
         <section aria-labelledby="sem">

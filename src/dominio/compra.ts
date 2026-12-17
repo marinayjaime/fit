@@ -81,11 +81,3 @@ export function formatearCantidad(n: number, u: Unidad): string {
   if (v >= 1000) return `${num(Math.round(v / 10) / 100)} ${u === 'g' ? 'kg' : 'l'}`
   return `${num(v)} ${u}`
 }
-
-export function textoCompra(lineas: readonly LineaCompra[], nombres: Record<Seccion, string>, titulo: string): string {
-  const bloques = ORDEN_SECCIONES.map((s) => {
-    const xs = lineas.filter((l) => l.seccion === s && (l.estado === 'pendiente' || l.falta))
-    return xs.length ? `${nombres[s].toUpperCase()}\n${xs.map((l) => `- ${l.nombre}${l.falta ?? l.cantidad ? `: ${l.falta ?? l.cantidad}` : ''}`).join('\n')}` : ''
-  }).filter(Boolean)
-  return [titulo, ...bloques].join('\n\n')
-}

@@ -15,7 +15,6 @@ export function exportarPersonal(d: Datos, cat: Record<string, Ejercicio>): Tabl
     { archivo: 'asistencia', texto: csv(['fecha', 'lugar', 'completa_sesion', 'otra_visita_del_dia'], d.visitas.map((v) => [v.fecha, v.lugar, !!v.sesionId, v.extra])) },
     { archivo: 'series', texto: csv(['fecha', 'sesion', 'version', 'ejercicio', 'serie', 'cantidad', 'medida', 'por_lado', 'carga_kg', 'modo_carga', 'esfuerzo', 'hecha'], [...d.series].sort((a, b) => (ent.get(a.entreno)?.fecha ?? '').localeCompare(ent.get(b.entreno)?.fecha ?? '') || a.clave.localeCompare(b.clave) || a.numero - b.numero).map((s) => { const e = ent.get(s.entreno); return [e?.fecha, e?.contenido.titulo, e?.version, cat[s.ejercicio]?.nombre ?? e?.contenido.nombres[s.ejercicio] ?? s.ejercicio, s.numero, s.cantidad, cat[s.ejercicio]?.medida, s.porLado, s.cargaKg, s.modoCarga, s.esfuerzo, s.hecha] })) },
     { archivo: 'medidas', texto: csv(['fecha', 'tipo', 'valor', 'unidad'], d.medidas.map((m) => [m.fecha, m.tipo, m.valor, m.tipo === 'peso' ? 'kg' : 'cm']).concat(d.ajustes.pesoObjetivo == null ? [] : [['', 'peso objetivo', d.ajustes.pesoObjetivo, 'kg']])) },
-    { archivo: 'revisiones', texto: csv(['semana', 'energia', 'dificultad', 'nota'], d.revisiones.map((r) => [r.semana, r.energia, r.dificultad, r.nota])) },
   ]
 }
 
@@ -29,7 +28,7 @@ export function exportarHogar(d: Datos, cocina: Cocina, secciones: Record<Seccio
   const semanas = [...new Set([...d.menu.preparaciones.map((p) => lunesDe(p.fecha)), ...d.articulos.map((a) => a.semana)])].sort()
   return [
     { archivo: 'hogar-menu', texto: csv(['fecha', 'comida', 'persona', 'donde', 'receta', 'raciones', 'se_cocina', 'sustituciones'], menu) },
-    { archivo: 'hogar-compra', texto: csv(['semana', 'seccion', 'articulo', 'cantidad', 'estado'], semanas.flatMap((s) => listaCompra(necesidades(d.menu, s, TIPOS_COMIDA, cocina), d.articulos, s).map((l) => [s, secciones[l.seccion], l.nombre, l.cantidad, l.falta ? `faltan ${l.falta}` : l.estado]))) },
+    { archivo: 'hogar-compra', texto: csv(['semana', 'seccion', 'articulo', 'cantidad', 'estado'], semanas.flatMap((s) => listaCompra(necesidades(d.menu, s, TIPOS_COMIDA, cocina), d.articulos, s).filter((l) => l.articulo).map((l) => [s, secciones[l.seccion], l.nombre, l.cantidad, l.falta ? `faltan ${l.falta}` : l.estado]))) },
   ]
 }
 

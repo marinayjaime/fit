@@ -1,7 +1,7 @@
 import { INGREDIENTES } from '../../src/contenido/ingredientes.ts'
 import { PRODUCTO } from '../../src/contenido/mercadona.ts'
 import { expect, test, type Page } from '@playwright/test'
-import { abrir, verCompra, cambiarFecha, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
+import { abrir, elegirDelMenu, verCompra, cambiarFecha, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
 
 const articulo = (page: Page, nombre: RegExp) => page.getByRole('checkbox', { name: nombre })
 const cantidad = async (page: Page, nombre: RegExp) => Number.parseFloat((await articulo(page, nombre).first().locator('.num').innerText()).replace(',', '.'))
@@ -10,10 +10,12 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
   test('borrador sin efecto, comer fuera, raciones distintas, sustitución y estados de compra', async ({ page }) => {
     await abrir(page, '2026-12-16')
     await preparar(page, 'marina')
-    // Una sola confirmación deja hechos el menú y la compra.
-    await expect(page.getByText('Todo listo: entreno, menú y compra.')).toBeVisible()
+    // Una sola confirmación deja hecho el menú; la lista la hace cada casa y empieza vacía.
+    await expect(page.getByText('Todo listo: entreno y menú.')).toBeVisible()
     await page.getByRole('link', { name: /^Ver lista de la compra/ }).click()
-    await expect(page.getByText(/\d+ por comprar/)).toBeVisible()
+    await expect(page.getByText('La lista está vacía')).toBeVisible()
+    await expect(page.getByRole('checkbox', { name: /Menú/ }).first()).toBeVisible()
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
     await cambiarPersona(page, 'jaime')
     await responder(page, JAIME_FICTICIO)
     // Preferencias distintas: se parte de un punto medio, a la vista y editable.
@@ -57,6 +59,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await expect(hoja.getByRole('region', { name: 'Jaime' }).locator('output')).toHaveText('1,5')
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await page.goto('./#/compra')
+    await articulo(page, /contramuslo/i).first().click()
     await verCompra(page, 'En el súper')
     const antes = await cantidad(page, /contramuslo/i)
 
@@ -64,20 +67,18 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await articulo(page, /contramuslo/i).first().click()
     await expect(articulo(page, /contramuslo/i).first()).toHaveAttribute('aria-checked', 'true')
     await verCompra(page, 'Hacer la lista')
-    await page.getByText('Añadir otra cosa', { exact: true }).click()
-    await page.getByLabel('Qué', { exact: true }).fill('Papel de cocina')
-    await page.getByRole('button', { name: 'Añadir', exact: true }).click()
-    await expect(articulo(page, /Papel de cocina/)).toHaveAttribute('aria-checked', 'true')
+    await articulo(page, /Ketchup/).click()
+    await expect(articulo(page, /Ketchup/)).toHaveAttribute('aria-checked', 'true')
     await verCompra(page, 'En el súper')
-    await expect(articulo(page, /Papel de cocina/)).toBeVisible()
+    await expect(articulo(page, /Ketchup/)).toBeVisible()
 
     // La otra cuenta ve lo mismo y edita otra fila.
     await cambiarPersona(page, 'marina')
     await page.goto('./#/compra')
     await verCompra(page, 'En el súper')
     await expect(articulo(page, /contramuslo/i).first()).toHaveAttribute('aria-checked', 'true')
-    await articulo(page, /Papel de cocina/).click()
-    await expect(articulo(page, /Papel de cocina/)).toHaveAttribute('aria-checked', 'true')
+    await articulo(page, /Ketchup/).click()
+    await expect(articulo(page, /Ketchup/)).toHaveAttribute('aria-checked', 'true')
     await page.goto('./#/menu')
     await page.getByRole('region', { name: 'lunes, 21 de diciembre' }).getByRole('button', { name: 'Cambiar comida' }).click()
     await hoja.getByRole('region', { name: 'Marina' }).getByRole('button', { name: 'Más: Raciones de Marina' }).click()
@@ -87,7 +88,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await verCompra(page, 'En el súper')
     await expect(articulo(page, /contramuslo/i).first()).toContainText('Ha subido: faltan')
     expect(await cantidad(page, /contramuslo/i)).toBeGreaterThan(antes)
-    await expect(articulo(page, /Papel de cocina/), 'lo añadido a mano se conserva').toHaveAttribute('aria-checked', 'true')
+    await expect(articulo(page, /Ketchup/), 'lo que no pide el menú se conserva').toHaveAttribute('aria-checked', 'true')
   })
 
   test('una sustitución cambia la compra de esa ración', async ({ page }) => {
@@ -110,7 +111,6 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await expect(page.getByText('Ingrediente actualizado en la compra.')).toBeVisible()
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await page.goto('./#/compra')
-    await verCompra(page, 'En el súper')
     const opciones = page.getByRole('button', { name: `Opciones de ${PRODUCTO[INGREDIENTES.find((i) => i.nombre === otro)!.id]!.nombre}`, exact: true })
     await expect(opciones).toBeVisible()
     await opciones.click()
@@ -180,6 +180,7 @@ test('vista semanal, pasos de cocina y artículos cubiertos en la demo móvil', 
   await expect(page.locator('.semana-propuesta').first().getByRole('checkbox').first()).toBeChecked()
   await abrirMenu(page)
   await page.goto('./#/compra')
+  await elegirDelMenu(page, 2)
   await verCompra(page, 'En el súper')
   const articulo = page.locator('.marcar').first()
   const nombre = await articulo.locator('.nom').innerText()
@@ -197,8 +198,9 @@ test('vista semanal, pasos de cocina y artículos cubiertos en la demo móvil', 
   await expect(pasos.locator('p')).not.toHaveText(inicial)
   await pasos.getByRole('button', { name: 'Paso anterior' }).click()
   await expect(pasos.locator('p')).toHaveText(inicial)
-  await page.goto('./#/progreso#revision')
-  await expect(page.getByRole('button', { name: 'Guardar revisión' })).toBeVisible()
+  await page.goto('./#/progreso')
+  await expect(page.getByRole('heading', { name: 'Entrenos hechos' })).toBeVisible()
+  await expect(page.getByText('Revisión de la semana')).toHaveCount(0)
   await page.getByText('Apuntar peso o medidas', { exact: true }).click()
   await expect(page.getByLabel('Valor (kg)')).toBeVisible()
 })
@@ -252,10 +254,13 @@ test('la compra: todos los productos a la vista, se tocan los que hacen falta y 
   await preparar(page, 'jaime')
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Compra' }).click()
   const casilla = (n: RegExp | string) => page.getByRole('checkbox', { name: n })
-  // Los de siempre están aunque no los pida el menú, sin marcar; lo del menú ya viene marcado.
+  // Están todos y ninguno viene marcado, tampoco lo que pide el menú.
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
+  await verCompra(page, 'En el súper')
+  await expect(page.getByRole('heading', { name: 'La lista está vacía' })).toBeVisible()
+  await page.getByRole('button', { name: 'Hacer la lista' }).click()
   const kefir = page.getByRole('region', { name: 'Frigorífico' }).getByRole('checkbox', { name: /Kéfir/ })
   await expect(kefir).toHaveAttribute('aria-checked', 'false')
-  await expect(page.getByRole('checkbox', { name: /Menú/ }).first()).toHaveAttribute('aria-checked', 'true')
   await kefir.click()
   await expect(kefir).toHaveAttribute('aria-checked', 'true')
   await casilla(/Ketchup/).click()
@@ -265,10 +270,9 @@ test('la compra: todos los productos a la vista, se tocan los que hacen falta y 
   await casilla(/Natillas/).click()
   await casilla(/Natillas/).click()
   await expect(casilla(/Natillas/)).toHaveAttribute('aria-checked', 'false')
-  // Del menú: lo que ya hay en casa se desmarca.
-  const delMenu = page.getByRole('region', { name: 'Despensa' }).getByRole('checkbox', { name: /Menú/, checked: true }).first()
-  const enCasa = await delMenu.locator('.nom').innerText()
-  await delMenu.click()
+  // Lo del menú se elige igual, y al volver a tocarlo sale de la lista.
+  const [delMenu, enCasa] = await elegirDelMenu(page, 2) as [string, string]
+  await casilla(enCasa).click()
   await expect(casilla(enCasa)).toHaveAttribute('aria-checked', 'false')
   // Los huevos son los de 6, y se puede pedir alguno además de los del menú.
   await page.getByLabel('Buscar').fill('huevos camperas')
@@ -279,14 +283,12 @@ test('la compra: todos los productos a la vista, se tocan los que hacen falta y 
   await hoja.getByRole('button', { name: /^Más: Además del menú/ }).click()
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
   await expect(casilla(/Huevos de gallinas camperas/)).toContainText('1 envase de 6')
-  // Lo que no está se escribe.
-  await page.getByLabel('Buscar').fill('tomates ramallet')
-  await expect(page.getByLabel('Qué', { exact: true })).toHaveValue('tomates ramallet')
-  await page.getByRole('button', { name: 'Añadir', exact: true }).click()
+  await page.getByLabel('Buscar').fill('zzz')
+  await page.getByRole('button', { name: 'Ver todos' }).click()
   await expect(page.getByLabel('Buscar')).toHaveValue('')
   await verCompra(page, 'En el súper')
   await expect(casilla(/Ketchup/)).toContainText('2')
-  await expect(casilla(/Tomates ramallet/)).toBeVisible()
+  await expect(casilla(delMenu)).toBeVisible()
   await expect(casilla(/Natillas/)).toHaveCount(0)
   await expect(casilla(enCasa)).toHaveCount(0)
   await casilla(/Kéfir/).click()

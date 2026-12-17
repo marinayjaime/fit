@@ -80,7 +80,7 @@ Los vídeos de los ejercicios se graban con Blender: los pasos están en [script
 
 Perfil → Exportar:
 
-- **Mis datos:** cinco CSV (`sesiones`, `asistencia`, `series`, `medidas`, `revisiones`).
+- **Mis datos:** cuatro CSV (`sesiones`, `asistencia`, `series`, `medidas`).
 - **Menú y compra de casa:** dos CSV (`hogar-menu`, `hogar-compra`).
 - **Próximas sesiones:** un archivo ICS para el calendario.
 

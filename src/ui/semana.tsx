@@ -43,12 +43,7 @@ export function AvisosPlatos({ menu, fechas, usuario }: { menu: Menu; fechas: st
   </>
 }
 
-export function Criterios({ textos }: { textos: string[] }) {
-  const aviso = (x: string) => /etiqueta|restricci|alerg|verificar|trazas/i.test(x)
-  return <>
-    {textos.filter(aviso).map(x => <p key={x} className="nota ambar">{x}</p>)}
-    <details className="ficha"><summary>Criterios de cocina</summary>
-      <ul className="pila g6">{textos.filter(x => !aviso(x)).map(x => <li key={x}>{x}</li>)}</ul>
-    </details>
-  </>
+/** De cómo se ha hecho el menú solo se enseña lo que hay que vigilar: alergias, etiquetas y trazas. */
+export function Cuidados({ textos }: { textos: string[] }) {
+  return textos.filter((x) => /etiqueta|restricci|alerg|verificar|trazas/i.test(x)).map((x) => <p key={x} className="nota ambar">{x}</p>)
 }

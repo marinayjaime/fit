@@ -15,7 +15,7 @@ test('de la portada al entreno, la asistencia y la compra', async ({ page }, inf
   await expect(semana.locator('summary strong')).toHaveText(['Martes, 22 de diciembre', 'Sábado, 26 de diciembre'])
   await foto('04-vista-previa')
   await confirmar(page)
-  await expect(page.getByText('faltan 5 días')).toBeVisible()
+  await expect(page.getByText(/faltan? \d+ día/), 'sin cuenta atrás').toHaveCount(0)
   await foto('05-hoy-antes')
   await page.goto('./#/menu/propuesta?semana=2027-01-18'); await foto('06-propuesta-menu')
   await abrirMenu(page); await foto('07-menu')

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { verCompra, MARINA_FICTICIA, responder } from './ayudas.ts'
+import { elegirDelMenu, verCompra, MARINA_FICTICIA, responder } from './ayudas.ts'
 import { Red, movil } from './red.ts'
 
 /** La hoja real tarda entre 4 y 6 segundos en contestar: ningún botón puede esperarla. */
@@ -21,9 +21,10 @@ test('con Google lento, cada botón responde al momento y todo acaba guardado en
   await expect(p).toHaveURL(/#\/hoy$/, YA)
 
   await p.goto('./#/compra')
+  await elegirDelMenu(p, 5)
   await verCompra(p, 'En el súper')
-  for (const k of [0, 1, 2]) {
-    const x = p.getByRole('checkbox', { checked: false }).nth(k)
+  for (let k = 0; k < 3; k++) {
+    const x = p.getByRole('checkbox', { checked: false }).first()
     const nombre = (await x.locator('strong').innerText())
     await x.click()
     await expect(p.getByRole('checkbox', { name: nombre, checked: true })).toBeVisible(YA)
@@ -52,6 +53,6 @@ test('con Google lento, cada botón responde al momento y todo acaba guardado en
   await expect.poll(async () => await p.getByRole('checkbox', { checked: true }).count() + await p.getByText('Ha subido').count()).toBe(3)
   await expect(p.getByText(/^Ketchup/)).toBeVisible()
   await expect.poll(() => p.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(':cola:')).length), { timeout: 40_000 }).toBe(0)
-  expect((red.google.hojas.get('compra_articulos')?.getLastRow() ?? 0) - 1).toBe(4)
+  expect((red.google.hojas.get('compra_articulos')?.getLastRow() ?? 0) - 1).toBe(6)
   await expect(p.getByText(/no se ha podido guardar|no se han podido guardar/)).toHaveCount(0)
 })

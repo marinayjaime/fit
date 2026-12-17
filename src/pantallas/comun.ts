@@ -58,11 +58,15 @@ export function previsualizarMenu(d: Datos, usuario: string, n: RespuestasNutric
   })
 }
 
+/** El día del primer entreno: el primero que la persona eligió, no el lunes en que arranca el programa. */
+export const primerEntreno = (d: Datos): FechaCivil => d.sesiones.map((s) => s.fecha).sort()[0] ?? d.hogar.inicio
+
 /** La lista de una semana y cuántas cosas quedan por comprar. La usan Compra, Menú y Hoy, para que digan lo mismo. */
 export function compraDe(d: Datos, semana: FechaCivil): { lineas: LineaCompra[]; porComprar: number; texto: string } {
   const lineas = listaCompra(necesidades(d.menu, semana, TIPOS_COMIDA, COCINA), d.articulos, semana)
-  const porComprar = cosasDe(lineas).filter((c) => lineasPorComprar(c).length > 0 && !enCarro(c)).length
-  return { lineas, porComprar, texto: !lineas.length ? 'Aún no hay nada en la lista' : porComprar ? `${porComprar} por comprar` : 'Lo tenéis todo' }
+  const elegidas = cosasDe(lineas).filter((c) => lineasPorComprar(c).length > 0)
+  const porComprar = elegidas.filter((c) => !enCarro(c)).length
+  return { lineas, porComprar, texto: !elegidas.length ? 'La lista está vacía' : porComprar ? `${porComprar} por comprar` : 'Todo en el carro' }
 }
 
 export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {

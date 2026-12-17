@@ -1,4 +1,4 @@
-import { AvisosPlatos, Criterios, SemanaPlatos } from '../ui/semana.tsx'
+import { AvisosPlatos, Cuidados, SemanaPlatos } from '../ui/semana.tsx'
 import { Plato } from '../ui/plato.tsx'
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
@@ -6,7 +6,7 @@ import { COCINA } from '../contenido/cocina.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
-import { diasDeSemana, esFechaCivil, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
+import { diasDeSemana, esFechaCivil, formatear, lunesDe } from '../dominio/fechas.ts'
 import * as M from '../dominio/menu.ts'
 import { Boton } from '../ui/base.tsx'
 import { Cabecera } from '../ui/marco.tsx'
@@ -48,7 +48,7 @@ export function PropuestaMenu() {
   const lunes = [...new Set(filas.map((c) => lunesDe(c.fecha)))]
   const publicar = async () => {
     setOcupado(true)
-    const ok = await almacen.guardarAcuerdo(acuerdo) && await almacen.aplicarMenu(final, 'Menú guardado. La compra ya está al día.', propuesta?.id ?? null)
+    const ok = await almacen.guardarAcuerdo(acuerdo) && await almacen.aplicarMenu(final, 'Menú guardado.', propuesta?.id ?? null)
     setOcupado(false)
     if (ok) void ir(`/menu?semana=${lunesDe(desde)}`, { replace: true })
   }
@@ -57,10 +57,10 @@ export function PropuestaMenu() {
       <Cabecera titulo="Menú propuesto" color="menu" volver="/menu" sub={semanas > 1 ? `${semanas} semanas desde el ${formatear(desde, 'largo')}` : `Semana del ${semanaTexto(lunesDe(desde))}`} />
       <main className="contenido" style={{ ['--carton' as string]: 'var(--c-menu)' }}>
         {pacto && <Acuerdo {...pacto} valor={acuerdo!} otra={otra!.nombre} elegir={setElegido} />}
-        <Criterios textos={entera.criterios}/>
+        <Cuidados textos={entera.criterios}/>
         {entera.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
         {otra && !otraLista && (
-          <label className="opcion"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} /><span><strong>Contar también con {otra.nombre}</strong><span className="peq suave">Aún no ha respondido. Se compra también su parte.</span></span></label>
+          <label className="opcion"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} /><span><strong>Contar también con {otra.nombre}</strong><span className="peq suave">Aún no ha respondido. Se cocina también su parte.</span></span></label>
         )}
         {filas.length === 0 ? <p className="nota verde">El menú ya es así: no hay nada que cambiar.</p> : <p><strong>{filas.length - excluidas.length}</strong> {filas.length - excluidas.length === 1 ? 'comida cambiará' : 'comidas cambiarán'}. Desmarca las que quieras dejar como están.</p>}
         {lunes.map(l => (
@@ -86,7 +86,6 @@ export function PropuestaMenu() {
         <p className="nota">Al guardarlo, {otra?.nombre ?? 'la otra persona'} verá estos platos, raciones y cambios de ingrediente. Nunca el motivo.</p>
         <Boton className="publicar-menu" primario ancho disabled={ocupado} aria-busy={ocupado} onClick={() => void publicar()}>{ocupado ? 'Guardando…' : 'Usar este menú'}</Boton>
         {propuesta && <Boton texto onClick={() => void almacen.hacer((b) => b.actualizar('propuestas_menu', { estado: 'descartada' }, { id: propuesta.id }), 'Menú propuesto descartado.').then((ok) => { if (ok) void ir('/menu') })}>Descartar este menú</Boton>}
-        <p className="peq suave">Hasta el {formatear(sumarDias(lunesDe(desde), semanas * 7 - 1), 'dia-mes')}. Comprobad etiquetas y trazas de los productos que compréis.</p>
       </main>
     </>
   )

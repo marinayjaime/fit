@@ -1,6 +1,6 @@
 # Cómo cada respuesta cambia el plan
 
-La propuesta se calcula con reglas fijas, sin IA: las mismas respuestas, con el mismo contenido y la misma fecha, dan siempre el mismo resultado. Nada cambia hasta pulsar «Confirmar mi plan». Entonces quedan hechos el entreno, el menú y la compra. Hay dos casos completos en [EJEMPLOS.md](EJEMPLOS.md).
+La propuesta se calcula con reglas fijas, sin IA: las mismas respuestas, con el mismo contenido y la misma fecha, dan siempre el mismo resultado. Nada cambia hasta pulsar «Confirmar mi plan». Entonces quedan hechos el entreno y el menú. La lista de la compra empieza vacía: cada producto entra solo si alguien lo toca. Hay dos casos completos en [EJEMPLOS.md](EJEMPLOS.md).
 
 ## Entrenamiento
 

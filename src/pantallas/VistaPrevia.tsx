@@ -1,6 +1,5 @@
 import type { FormularioFit } from '../ui/borrador.ts'
-import { AvisosPlatos, Criterios, SemanaPlatos } from '../ui/semana.tsx'
-import { Plato } from '../ui/plato.tsx'
+import { AvisosPlatos, Cuidados, SemanaPlatos } from '../ui/semana.tsx'
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { COCINA } from '../contenido/cocina.ts'
@@ -8,14 +7,14 @@ import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import { claveBorrador } from '../datos/cola.ts'
 import { ES_DEMO, guardarLocal, hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
-import { NOMBRE_TIPO, separarPeso, TIPOS_COMIDA, validarRespuestas } from '../dominio/cuestionario.ts'
+import { separarPeso, validarRespuestas } from '../dominio/cuestionario.ts'
 import { generarSemana, NOMBRE_CLASE } from '../dominio/entreno.ts'
-import { diasDeSemana, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
+import { diasDeSemana, diaSemana, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { uuidNuevo } from '../dominio/ids.ts'
-import { conRaciones, ingredientesEvitados, num, recetaDe, type PreferenciasCocina } from '../dominio/menu.ts'
+import { ingredientesEvitados, type PreferenciasCocina } from '../dominio/menu.ts'
 import { aplicarDesde } from '../dominio/planificacion.ts'
 import type { SesionGenerada } from '../dominio/tipos.ts'
-import { Boton, Contador, Opciones } from '../ui/base.tsx'
+import { Boton, Opciones } from '../ui/base.tsx'
 import { MiniFigura } from '../ui/figura.tsx'
 import { Letra } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
@@ -34,7 +33,6 @@ export function VistaPrevia() {
   const porDefecto = dia < datos.hogar.inicio ? datos.hogar.inicio : aplicarDesde(dia)
   const [desde, setDesde] = useState(porDefecto)
   const [mantener, setMantener] = useState<string[]>([])
-  const [raciones, setRaciones] = useState<Record<string, number>>({})
   const [compartir, setCompartir] = useState(() => !!datos.cocina.find((c) => c.usuario === yo.id)?.evitar)
   const [elegido, setElegido] = useState<PreferenciasCocina | null>(null)
   const [provisional, setProvisional] = useState(false)
@@ -59,10 +57,15 @@ export function VistaPrevia() {
   const complicada = generarSemana({ usuarioId: yo.id, respuestas: r.entreno, semana, semanaBloque: 0, catalogo: ejercicioPorId, modo: 'complicada' })
   const esCambio = datos.sesiones.length > 0
   const cambian = datos.sesiones.filter((s) => s.fecha >= desde && (fusion.quitar.some((q) => q.id === s.id) || mantener.includes(s.id) || fusion.escribir.some((x) => x.id === s.id && (x.fecha !== s.fecha || JSON.stringify(x.contenido) !== JSON.stringify(s.contenido)))))
+  // Se empieza el primer día elegido para entrenar, no el lunes de esa semana.
+  const primerDia = (x: string) => { let f = x; while (!r.entreno.dias.includes(diaSemana(f))) f = sumarDias(f, 1); return f }
+  const empieza = primerDia(porDefecto)
+  const estaSemana = primerDia(dia) < porDefecto
   const opcionesDesde = [
-    { id: porDefecto, nombre: `Desde el ${formatear(porDefecto, 'largo')}`, efecto: porDefecto === datos.hogar.inicio ? 'Inicio del programa.' : 'La próxima semana completa.' },
-    ...(dia > datos.hogar.inicio && dia < porDefecto ? [{ id: dia, nombre: 'Desde hoy', efecto: 'También cambia lo pendiente de esta semana.' }] : []),
+    { id: porDefecto, nombre: `El ${formatear(empieza, 'largo')}`, efecto: 'La próxima semana.' },
+    { id: dia, nombre: estaSemana ? `El ${formatear(primerDia(dia), 'largo')}` : 'Cambiar el menú desde hoy', efecto: estaSemana ? 'Esta misma semana.' : `El primer entreno es el ${formatear(empieza, 'largo')}.` },
   ]
+  const puedeElegir = dia > datos.hogar.inicio && dia < porDefecto
   const dias = diasDeSemana(semana).filter((f) => f >= desde)
   // Si solo cambia el entreno, el menú que ya hay se queda como está.
   const fechas = new Map(datos.menu.comidas.map((c) => [c.id, c.fecha]))
@@ -78,10 +81,10 @@ export function VistaPrevia() {
     const ok = await almacen.guardarPeso(dia, peso, pesoObjetivo) && await almacen.guardarAcuerdo(cambiaMenu ? acuerdo : null) && await almacen.confirmarPlan({
       solicitud, desde, respuestas, fusion,
       cocina: { minutos: n.minutosCocina, presupuesto: n.presupuesto, modalidad: n.modalidad, evitar: compartir ? evitados : null },
-      propuesta: cambiaMenu ? { id: idPropuesta, desde, contenido: { raciones, semanas: SEMANAS_MENU } } : null,
+      propuesta: cambiaMenu ? { id: idPropuesta, desde, contenido: { raciones: {}, semanas: SEMANAS_MENU } } : null,
     }, cambiaMenu ? '' : undefined)
     // Una sola confirmación deja listo todo. Si falla solo el menú, queda guardado como propuesto y Hoy lo dice.
-    if (ok && cambiaMenu) await almacen.aplicarMenu(conRaciones(menu.menu, yo.id, raciones), 'Todo listo: entreno, menú y compra.', idPropuesta)
+    if (ok && cambiaMenu) await almacen.aplicarMenu(menu.menu, 'Todo listo: entreno y menú.', idPropuesta)
     setEnviando(false)
     if (ok) { guardarLocal(claveBorrador(yo.id), null); void ir('/hoy', { replace: true }) }
   }
@@ -103,7 +106,7 @@ export function VistaPrevia() {
           {plan.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
           {primera.map((s) => <ResumenSesion key={s.id} s={s} />)}
           {!primera.length && <p className="nota">Esta semana no hay sesiones a partir de la fecha elegida.</p>}
-          <p className="peq suave">Son cuatro semanas, del {formatear(desde, 'corto')} al {formatear(sumarDias(plan.semanas.at(-1)!.semana, 6), 'corto')}.</p>
+          <p className="peq suave">Son cuatro semanas, hasta el {formatear(sumarDias(plan.semanas.at(-1)!.semana, 6), 'corto')}.</p>
         </section>
 
         <details className="ficha"><summary>Si la semana se complica</summary>
@@ -115,37 +118,14 @@ export function VistaPrevia() {
           <SemanaPlatos menu={menu.menu} semana={semana} usuario={yo.id}/>
           <AvisosPlatos menu={menu.menu} fechas={dias} usuario={yo.id}/>
           {tieneMenu && <p className="peq suave">Las comidas que cambiaste a mano se quedan como están.</p>}
-          <Criterios textos={menu.criterios}/>
+          <Cuidados textos={menu.criterios}/>
           {menu.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
-          <details className="ficha"><summary>Ver platos y ajustar raciones</summary>
-          <CargaCocina menu={menu.menu} semana={semana} yo={yo.id} />
-          {dias.map((f) => (
-            <details key={f}><summary>{mayuscula(formatear(f, 'largo'))}</summary>
-              {TIPOS_COMIDA.map((t) => {
-                const c = menu.menu.comidas.find((x) => x.fecha === f && x.tipo === t)
-                const a = c && menu.menu.asignaciones.find((x) => x.comida === c.id && x.para === yo.id)
-                if (!a || !c) return null
-                const receta = recetaDe(menu.menu, a, COCINA)
-                const prep = menu.menu.preparaciones.find((p) => p.id === a.preparacion)
-                return (
-                  <div key={t} className="pila g6" style={{ padding: '10px 0', borderBottom: '1px solid var(--linea)' }}>
-                    <div className="resumen-plato">{receta && <Plato id={receta.id} />}<span className="peq suave">{NOMBRE_TIPO[t]}</span><br /><strong>{a.come === 'fuera' ? 'Comes fuera' : receta?.nombre ?? 'Sin opción compatible'}</strong></div>
-                    {prep && prep.fecha !== f && <span className="peq">Aprovechas lo cocinado el {formatear(prep.fecha, 'medio')}.</span>}
-                    {a.estado === 'por-verificar' && <span className="etiqueta ambar" style={{ justifySelf: 'start' }}>Por verificar: mira las etiquetas</span>}
-                    {a.estado === 'revisar' && <span className="etiqueta roja" style={{ justifySelf: 'start' }}>Por revisar</span>}
-                    {receta && <Contador etiqueta={`Raciones de ${receta.nombre}`} valor={raciones[c.id] ?? 1} min={0.5} max={4} paso={0.5} cambiar={(v) => setRaciones({ ...raciones, [c.id]: v })} texto={`${num(raciones[c.id] ?? 1)} ${(raciones[c.id] ?? 1) === 1 ? 'ración' : 'raciones'}`} />}
-                  </div>
-                )
-              })}
-            </details>
-          ))}
-          </details>
         </section>
 
         <section className="ficha pila" aria-labelledby="t4">
           <h2 id="t4">Menú con {otra?.nombre ?? 'la otra persona'}</h2>
-          <p>Al confirmar, estos platos pasan al menú de casa y sus ingredientes a la compra.</p>
-          {otra && !otraLista && <label className="opcion"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} /><span><strong>Contar también con {otra.nombre}</strong><span className="peq suave">Aún no ha respondido. Se compra también su parte.</span></span></label>}
+          <p>Al confirmar, estos platos pasan al menú de casa.</p>
+          {otra && !otraLista && <label className="opcion"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} /><span><strong>Contar también con {otra.nombre}</strong><span className="peq suave">Aún no ha respondido. Se cocina también su parte.</span></span></label>}
           <details><summary>Qué verá {otra?.nombre ?? 'la otra persona'}</summary><p>Se comparten tus platos, raciones, sustituciones y los días que comes fuera. También tu tiempo de cocina, presupuesto y forma de cocinar, para poder acordarlos.</p>
           <p><strong>No se comparten</strong> tus respuestas de entreno, tus notas ni el motivo de ninguna restricción.</p></details>
           {evitados.length > 0 && <label className="opcion"><input type="checkbox" checked={compartir} onChange={(e) => setCompartir(e.target.checked)} /><span><strong>Compartir la lista de ingredientes que evito</strong><span className="peq suave">Solo los nombres, sin el motivo. Así las propuestas de {otra?.nombre ?? 'la otra persona'} también los evitan.</span></span></label>}
@@ -153,8 +133,8 @@ export function VistaPrevia() {
         {pacto && <Acuerdo {...pacto} valor={acuerdo!} otra={otra!.nombre} elegir={setElegido} />}</>}
 
         <section className="pila" aria-labelledby="t5">
-          <h2 id="t5">Cuándo empieza</h2>
-          <Opciones etiqueta="Aplicar el plan" oculta valor={desde} opciones={opcionesDesde} cambiar={(v) => { setDesde(v); setMantener([]) }} />
+          <h2 id="t5">{puedeElegir ? '¿Cuándo empiezas?' : `Empiezas el ${formatear(empieza, 'largo')}`}</h2>
+          {puedeElegir && <Opciones etiqueta="Aplicar el plan" oculta valor={desde} opciones={opcionesDesde} cambiar={(v) => { setDesde(v); setMantener([]) }} />}
           {esCambio && cambian.length > 0 && (
             <details><summary>Elegir sesiones que no cambian ({cambian.length} afectadas)</summary>
               <div className="opciones">{cambian.map((s) => <label key={s.id} className="opcion"><input type="checkbox" checked={mantener.includes(s.id)} onChange={(e) => setMantener(e.target.checked ? [...mantener, s.id] : mantener.filter((x) => x !== s.id))} /><span><strong>{mayuscula(formatear(s.fecha, 'medio'))}</strong><span className="peq suave">Conservar {s.contenido.titulo.toLowerCase()}</span></span></label>)}</div>
@@ -167,7 +147,7 @@ export function VistaPrevia() {
           <Boton primario ancho disabled={enviando} aria-busy={enviando} onClick={() => void confirmar()}>{enviando ? 'Guardando…' : 'Confirmar mi plan'}</Boton>
           <Link to="/cuestionario?paso=objetivo" className="boton ancho">Cambiar respuestas</Link>
         </div>
-        <p className="peq suave">Son pautas generales para personas adultas sanas. Si tienes una lesión, una enfermedad o dudas, consulta antes con un profesional sanitario.{ES_DEMO && ' Datos ficticios.'}</p>
+        {ES_DEMO && <p className="peq suave">Datos ficticios.</p>}
       </main>
     </>
   )

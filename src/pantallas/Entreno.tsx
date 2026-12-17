@@ -14,7 +14,7 @@ import { Boton, Campo, Contador, Hoja, Icono, NavSemana, Segmento, Vacio } from 
 import { MiniFigura, rutaFoto } from '../ui/figura.tsx'
 import { Letra, letraDe } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { mayuscula, previsualizarPlan, previsualizarSemana, semanaTexto } from './comun.ts'
+import { mayuscula, primerEntreno, previsualizarPlan, previsualizarSemana, semanaTexto } from './comun.ts'
 import { EtiquetaEstado, HojaDia } from './HojaDia.tsx'
 
 type Vista = 'semana' | 'mes' | 'catalogo'
@@ -66,7 +66,7 @@ function MiSemana() {
     <>
       <NavSemana texto={semanaTexto(semana)} sub={[planificada ? res.texto : 'Sin planificar', res.gimnasio + res.casa > 0 && textoVisitas(res)].filter(Boolean).join(' · ')} antes={() => ir(sumarDias(semana, -7))} despues={() => ir(sumarDias(semana, 7))} />
       {res.modo === 'complicada' && <p className="nota ambar">Versión de semana complicada.</p>}
-      {datos.sesiones.some((s) => s.semana === semana && !datos.visitas.some((v) => v.sesionId === s.id)) && <p className="guia-hecha"><span className="aro" aria-hidden="true"><Icono n="ok" t={13} /></span>{f < datos.hogar.inicio ? `Desde el ${formatear(datos.hogar.inicio, 'dia-mes')}, toca el círculo cuando hagas la sesión.` : 'Toca el círculo cuando hagas la sesión.'}</p>}
+      {datos.sesiones.some((s) => s.semana === semana && !datos.visitas.some((v) => v.sesionId === s.id)) && <p className="guia-hecha"><span className="aro" aria-hidden="true"><Icono n="ok" t={13} /></span>{f < datos.hogar.inicio ? `Desde el ${formatear(primerEntreno(datos), 'dia-mes')}, toca el círculo cuando hagas la sesión.` : 'Toca el círculo cuando hagas la sesión.'}</p>}
       <ul className="semana-dias" aria-label="Días de la semana">
         {diasDeSemana(semana).map((d) => {
           const s = datos.sesiones.find((x) => x.fecha === d)

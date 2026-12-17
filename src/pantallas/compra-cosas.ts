@@ -9,6 +9,9 @@ export interface Cosa { id: string; nombre: string; producto?: Producto | undefi
 const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** En la tarjeta va el nombre corto, pero se encuentra también por el completo, que es el de la dirección de su ficha. */
+const completo = (p: Producto | undefined): string => p?.enlace.split('/').at(-1)!.replaceAll('-', ' ') ?? ''
+
 /** Lo fresco va delante; la despensa, que es larga, al final. */
 export const ORDEN_COMPRA: Seccion[] = [...new Set<Seccion>([...FRECUENTES.map((f) => f.seccion), ...ORDEN_SECCIONES])]
 
@@ -42,16 +45,16 @@ export function cosasDe(lineas: readonly LineaCompra[]): Cosa[] {
     const id = idDe(l)
     const c = r.get(id) ?? { id, nombre: nombreDe(l), producto, seccion: l.seccion, buscar: '', lineas: [] }
     c.lineas.push(l)
-    c.buscar += ` ${norm(`${c.nombre} ${l.nombre}`)}`
+    c.buscar += ` ${norm(`${c.nombre} ${completo(producto)} ${l.nombre}`)}`
     if (!esManual(l)) { c.ingrediente ??= l.clave; c.seccion = l.seccion } else c.ingrediente ??= l.articulo?.ingrediente ?? (id !== l.clave && !producto ? id : undefined)
     r.set(id, c)
   }
   return [...r.values()]
 }
 
-const FRECUENTE: Cosa[] = FRECUENTES.flatMap((f) => f.productos.map((p) => ({ id: p.enlace, nombre: p.nombre, producto: p, seccion: f.seccion, buscar: norm(p.nombre), lineas: [] })))
-const DE_RECETAS: Cosa[] = INGREDIENTES.flatMap((i) => { const p = PRODUCTO[i.id]; const nombre = p?.nombre ?? mayuscula(i.nombre); return [{ id: p?.enlace ?? i.id, nombre, producto: p, ingrediente: i.id, seccion: i.seccion, buscar: norm(`${nombre} ${i.nombre}`), lineas: [] }] })
-const BASICO: Cosa[] = OTROS.flatMap((f) => f.productos.map((p) => ({ id: p.enlace, nombre: p.nombre, producto: p, seccion: f.seccion, buscar: norm(`${p.nombre} ${p.palabras}`), lineas: [] })))
+const FRECUENTE: Cosa[] = FRECUENTES.flatMap((f) => f.productos.map((p) => ({ id: p.enlace, nombre: p.nombre, producto: p, seccion: f.seccion, buscar: norm(`${p.nombre} ${completo(p)}`), lineas: [] })))
+const DE_RECETAS: Cosa[] = INGREDIENTES.flatMap((i) => { const p = PRODUCTO[i.id]; const nombre = p?.nombre ?? mayuscula(i.nombre); return [{ id: p?.enlace ?? i.id, nombre, producto: p, ingrediente: i.id, seccion: i.seccion, buscar: norm(`${nombre} ${completo(p)} ${i.nombre}`), lineas: [] }] })
+const BASICO: Cosa[] = OTROS.flatMap((f) => f.productos.map((p) => ({ id: p.enlace, nombre: p.nombre, producto: p, seccion: f.seccion, buscar: norm(`${p.nombre} ${completo(p)} ${p.palabras}`), lineas: [] })))
 
 /** Para que «pavo picado» encuentre «carne picada de pavo», y un singular su plural. */
 const raiz = (p: string) => (p.length > 3 ? p.replace(/s$/, '').replace(/[aeo]$/, '') : p)
@@ -73,8 +76,8 @@ export function estanteria(lineas: readonly LineaCompra[], buscar = ''): Cosa[] 
   const buscadas = buscado.split(/\s+/)
   const hallados = xs.flatMap((c) => { 
     // El nombre de la tarjeta pesa más que la descripción del ingrediente.
-    const nota = parecido(norm(c.nombre), buscadas) ?? 3, completo = parecido(`${c.buscar} ${norm(c.nombre)}`, buscadas)
-    return completo === null ? [] : [{ c, nota: Math.min(nota, completo + 0.5) }]
+    const nota = parecido(norm(c.nombre), buscadas) ?? 3, entero = parecido(`${c.buscar} ${norm(c.nombre)}`, buscadas)
+    return entero === null ? [] : [{ c, nota: Math.min(nota, entero + 0.5) }]
   }).sort((a, b) => a.nota - b.nota)
   // «sal» es sal, salsa o salmón; «ensalada» solo si no hay nada mejor.
   return hallados.filter((x) => x.nota < 2 || hallados[0]!.nota >= 2).map((x) => x.c)

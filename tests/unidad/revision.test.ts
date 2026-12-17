@@ -6,6 +6,7 @@ import { TIPOS_COMIDA } from '../../src/dominio/cuestionario.ts'
 import * as M from '../../src/dominio/menu.ts'
 import type { RespuestasNutricion } from '../../src/dominio/tipos.ts'
 import { acuerdoDe, preferenciasDe, previsualizarMenu } from '../../src/pantallas/comun.ts'
+import { productoPorNombre } from '../../src/contenido/mercadona.ts'
 import { cosasDe, enCarro, estanteria, lineasPorComprar, porEstado } from '../../src/pantallas/compra-cosas.ts'
 import { JAIME_FICTICIO } from './ejemplos.ts'
 
@@ -184,8 +185,8 @@ describe('F9, F10 y F12 · la lista de la compra', () => {
     expect(listaCompra(nec('limon', 2), [art({})], LUN, COCINA.ingredientes)[0]).toMatchObject({ sobra: false, falta: '1 ud' })
   })
   it('F10: lo mantenido conserva cantidad y estado, y los extras pendientes siguen pendientes', () => {
-    const extra = art({ id: 'e', origen: 'manual', ingrediente: null, nombre: 'Limón', cantidadTexto: '2 ud', estado: 'pendiente', cubierta: null })
-    const mantenido = art({ id: 'm', origen: 'manual', nombre: 'Limón', cantidadTexto: '4 ud', cubierta: 4 })
+    const extra = art({ id: 'e', origen: 'manual', ingrediente: null, nombre: 'Limones', cantidadTexto: '2 ud', estado: 'pendiente', cubierta: null })
+    const mantenido = art({ id: 'm', origen: 'manual', nombre: 'Limones', cantidadTexto: '4 ud', cubierta: 4 })
     const lineas = listaCompra([], [mantenido, extra], LUN, COCINA.ingredientes)
     expect(lineas.map((l) => [l.cantidad, l.estado, l.sobra]).sort()).toEqual([['2 ud', 'pendiente', false], ['4 ud', 'carro', false]])
     const cosas = cosasDe(lineas)
@@ -203,6 +204,14 @@ describe('F9, F10 y F12 · la lista de la compra', () => {
     expect(estanteria([], 'leche')[0]!.nombre.toLowerCase()).toMatch(/^leche\b/)
     for (const x of ['boniato', 'cuscús', 'pavo picado']) expect(estanteria([], x).map((c) => c.ingrediente), x).toContainEqual(expect.any(String))
     for (const x of ['café', 'sal fina', 'espaguetis', 'lechuga', 'agua']) expect(estanteria([], x)[0]?.producto?.enlace, x).toMatch(/^https:\/\/tienda\.mercadona\.es\/product\//)
+    // El agua de casa es Bezoya y no hay otra.
+    expect(estanteria([], 'agua').map((x) => x.producto?.nombre).filter((x) => x?.startsWith('Agua '))).toEqual(['Agua Bezoya'])
+    expect(estanteria([], 'yogur coco').map((c) => c.nombre)).toEqual(['Yogur bífidus de coco'])
+    expect(estanteria([], 'leche semidesnatada')[0]!.nombre).toBe('Leche semidesnatada Asturiana')
+    // Nombres cortos en la tarjeta, sin marca ni detalles; el completo también se busca.
+    expect(estanteria([], 'platano')[0]!.nombre).toBe('Plátanos')
+    expect(estanteria([], 'queso lonchas cheddar')[0]!.nombre).toBe('Queso cheddar')
+    expect(Object.keys(productoPorNombre).filter((x) => /hacendado|igp|lonchas|paquete/i.test(x) || x.length > 30)).toEqual([])
     for (const x of ['detergente', 'champú', 'servilletas']) expect(estanteria([], x), `${x}: solo comida y bebida`).toEqual([])
     // Lo que ya estuviera guardado se conserva: se ve, se marca y se puede quitar.
     const guardado = listaCompra([], [art({ id: 'd', origen: 'manual', ingrediente: null, nombre: 'Detergente', cantidadTexto: '1 ud', estado: 'pendiente', cubierta: null, seccion: 'otros' })], LUN)

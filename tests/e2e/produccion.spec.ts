@@ -128,6 +128,32 @@ test.describe('con el plan de Marina hecho', () => {
     expect(red.google.hojas.get('visitas')!.celdas.slice(1, 3).map((f) => f[2]).sort()).toEqual(['2026-12-21', '2026-12-22'])
   })
 
+  test('con red, hacer cambios seguidos no enseña ningún aviso; solo si la hoja se atasca', async ({ context }) => {
+    test.setTimeout(90_000)
+    const p = await preparar(context)
+    // Cada vez que sale un aviso, aunque sea un momento, queda apuntado.
+    await p.evaluate(() => {
+      const vistos: string[] = []
+      Object.assign(window, { vistos })
+      new MutationObserver(() => document.querySelectorAll('.aviso-red').forEach((x) => vistos.push(x.textContent))).observe(document.body, { childList: true, subtree: true, characterData: true })
+    })
+    const vistos = () => p.evaluate(() => (window as unknown as { vistos: string[] }).vistos)
+    await p.evaluate(() => { location.hash = '#/entreno' })
+    // Google tarda unos segundos en cada cambio: es lo normal.
+    red.esperaMs = 4000
+    for (const dia of ['lunes, 21 de diciembre', 'martes, 22 de diciembre']) { await visitaLibre(p, dia); await p.waitForTimeout(1500) }
+    await expect.poll(() => red.marcas(), { timeout: 20_000 }).toBe(2)
+    await p.waitForTimeout(4500)
+    expect(await vistos()).toEqual([])
+    // Un cambio que no sale en mucho rato sí se cuenta, y se quita al guardarse.
+    red.esperaMs = 24_000
+    await p.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: /lunes, 21 de diciembre:/i }).click()
+    await p.getByRole('button', { name: 'Apuntar otro entreno' }).click()
+    await p.getByRole('button', { name: /^Guardar (otra )?visita$/ }).click()
+    await expect(p.getByText('Enviando · queda 1 cambio')).toBeVisible({ timeout: 23_000 })
+    await expect(p.locator('.aviso-red')).toHaveCount(0, { timeout: 15_000 })
+  })
+
   test('abrir en modo avión enseña lo guardado y deja registrar', async ({ context }) => {
     const a = await preparar(context)
     await a.goto('./#/entreno')

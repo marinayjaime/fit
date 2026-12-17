@@ -222,7 +222,7 @@ test('la compra solo admite comida y bebida del catálogo', async ({ page }) => 
   await expect(buscar).toHaveValue('')
   // Los básicos que faltaban tienen su ficha.
   await buscar.fill('café')
-  await page.getByRole('checkbox', { name: /^Café molido natural/ }).click()
+  await page.getByRole('checkbox', { name: /^Café molido/ }).click()
   await page.getByRole('button', { name: /^Opciones de Café molido/ }).click()
   await expect(hoja(page).getByRole('link', { name: 'Ver precio en Mercadona' })).toHaveAttribute('href', 'https://tienda.mercadona.es/product/11172/cafe-molido-natural-hacendado-paquete')
   await cerrar(page)

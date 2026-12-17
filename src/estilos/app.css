@@ -561,7 +561,8 @@ details[open] > summary::before { content: '−'; }
 .estante .opciones { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none; color: #506080; font-size: .875rem; letter-spacing: 0; }
 .estante .listo .marcar { background: #e3f3ec; }
 .estante .listo .foto img { opacity: .55; }
-.estante .caja { position: absolute; left: 50%; bottom: -2px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; border: 2px solid #fff; background: var(--verde); color: #fff; }
+/* En el hueco que deja la foto a su derecha, debajo de las opciones: no la tapa. */
+.estante .caja { position: absolute; right: -28px; bottom: 0; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--verde); color: #fff; }
 
 /* Entreno con imágenes */
 .semana-dias { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
@@ -649,7 +650,7 @@ details[open] > summary::before { content: '−'; }
 .estante .producto .marcar { background: #f3f7fe; }
 .estante .producto.puesto .marcar { background: #dff2e9; box-shadow: inset 0 0 0 2px var(--verde); }
 .producto.con-cuantos .marcar { padding-bottom: 50px; }
-.estante .caja.vacia { border-color: #fff; background: var(--azul); }
+.estante .caja.vacia { background: var(--azul); }
 .estante .nom { hyphens: auto; -webkit-hyphens: auto; }
 .cuantos { position: absolute; left: 0; right: 0; bottom: 2px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; font-weight: 700; }
 .cuantos button { height: 44px; border: 0; background: none; color: var(--azul); font: inherit; font-size: 1.35rem; }

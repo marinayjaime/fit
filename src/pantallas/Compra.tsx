@@ -78,7 +78,7 @@ export function Compra() {
     return (
       <div key={c.id} className={`articulo producto${marcada ? ' puesto' : ''}${contador ? ' con-cuantos' : ''}`}>
         <button type="button" className="marcar" role="checkbox" aria-checked={marcada} onClick={() => (enSuper ? marcar(lineasPorComprar(c), marcada ? 'pendiente' : 'carro') : elegir(c))}>
-          <span className="foto"><FotoProducto p={c.producto} ingrediente={c.ingrediente} />{marcada ? <span className="caja"><Icono n="ok" t={18} /></span> : !enSuper && <span className="caja vacia"><Icono n="mas" t={18} /></span>}</span>
+          <span className="foto"><FotoProducto p={c.producto} ingrediente={c.ingrediente} />{marcada ? <span className="caja"><Icono n="ok" t={14} /></span> : !enSuper && <span className="caja vacia"><Icono n="mas" t={14} /></span>}</span>
           <strong className="nom">{c.nombre}</strong> {!contador && ls.some((l) => l.cantidad) && <span className="num">{ls.map((l) => espacio(l.cantidad)).filter(Boolean).join(' + ')}</span>}
           {!enSuper && delMenu && <span className="etiqueta">Menú</span>}
           {sobra && <span className="etiqueta ambar">Ya no lo pide el menú</span>}

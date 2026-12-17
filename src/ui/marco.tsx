@@ -13,6 +13,9 @@ const PESTANAS: { a: string; nombre: string; icono: NombreIcono; color: string; 
   { a: '/ajustes', nombre: 'Perfil', icono: 'usuario', color: 'var(--c-neutro)', tambien: [] },
 ]
 
+/** Lo que puede tardar un solo cambio antes de avisar. Google suele contestar en 2-5 segundos. */
+const ATASCO_MS = 20_000
+
 /** Mientras se contesta solo hay un camino: el botón de seguir. */
 const SIN_BARRA = ['/cuestionario', '/vista-previa']
 
@@ -23,16 +26,17 @@ export function Marco({ children }: { children: ReactNode }) {
   const normales = pendientes.length - fallidas
   const conexion = useConexion()
   const enEspera = normales > 0 && (!conexion || !sincronizando)
-  // Con red, cada toque sale en un momento y no se anuncia. Pero lo que llegó a quedar pendiente, o tarda,
-  // sigue a la vista hasta que la hoja contesta: «enviando» no es «guardado».
+  // Con red, cada cambio tarda unos segundos en llegar a la hoja: es lo normal y no se anuncia. Solo se cuenta lo que
+  // llegó a quedar pendiente o un cambio que se atasca, y sigue a la vista hasta que la hoja contesta.
   const [anunciado, setAnunciado] = useState(false)
   if (anunciado !== (normales > 0 && (anunciado || enEspera))) setAnunciado(!anunciado)
   const enviando = normales > 0 && !enEspera
+  const primero = pendientes.find((p) => !p.error)?.id
   useEffect(() => {
     if (!enviando) return
-    const t = window.setTimeout(() => setAnunciado(true), 5000)
+    const t = window.setTimeout(() => setAnunciado(true), ATASCO_MS)
     return () => window.clearTimeout(t)
-  }, [enviando])
+  }, [enviando, primero])
   // La barra crece con la letra ampliada: el contenido deja abajo justo el sitio que ocupa.
   const conBarra = datos.confirmadas && !SIN_BARRA.includes(pathname)
   const barra = useRef<HTMLElement>(null)

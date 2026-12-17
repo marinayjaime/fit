@@ -6,7 +6,7 @@
 | --- | --- |
 | Lint y tipos | Sin errores |
 | Pruebas de reglas, datos y script de Google | 296 de 296. Las de datos se ejecutan dos veces: con las reglas en memoria y con el `google-apps-script.gs` que se pega en Google, sobre una hoja simulada |
-| Recorridos en navegador | 70 de 70: Chromium a 360 × 740 y 1280 × 900, y WebKit con perfil de iPhone. Los vídeos se reproducen en ambos y, en Chromium, también sin conexión. Diez usan la compilación de producción; salvo el de la portada, responde el `google-apps-script.gs` real sobre la hoja simulada |
+| Recorridos en navegador | 71 de 71: Chromium a 360 × 740 y 1280 × 900, y WebKit con perfil de iPhone. Los vídeos se reproducen en ambos y, en Chromium, también sin conexión. Diez usan la compilación de producción; salvo el de la portada, responde el `google-apps-script.gs` real sobre la hoja simulada |
 | Compilación de producción | Correcta. Falla con un mensaje claro si falta la dirección del script |
 | Contenido de `dist/` | Rutas bajo `/fit/`, 38 vídeos y 76 fotos, sin demo ni correos |
 | Ensayo con Google Sheets real | 6 de 6 pasos, el 16-12-2026 con datos ficticios: la visita pasó de un navegador a otro y la hoja quedó limpia |

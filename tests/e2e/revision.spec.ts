@@ -156,7 +156,7 @@ test('F10 y F12 · lo elegido se queda aunque el menú cambie, y el buscador enc
 
   await verCompra(page, 'Hacer la lista')
   await buscar.fill('café')
-  const cafe = page.getByRole('checkbox', { name: /^Café molido natural/ })
+  const cafe = page.getByRole('checkbox', { name: /^Café molido/ })
   await cafe.click()
   await expect(cafe).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('button', { name: /^Uno más de Café molido/ }).click()

@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { abrirPasillos, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, abrirMenu, responder, type Perfil } from './ayudas.ts'
+import { verCompra, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, abrirMenu, responder, type Perfil } from './ayudas.ts'
 import { movil, Red } from './red.ts'
 
 const entrar = async (p: Page, quien: Perfil) => { await p.goto('./'); await p.getByRole('button', { name: `Entrar con ${NOMBRE[quien]}` }).click() }
@@ -36,14 +36,14 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   await expect(j.getByText('0 de 3 sesiones')).toBeVisible()
   // La compra que sale del menú de Marina aparece en el móvil de Jaime, y lo que marca vuelve al de Marina.
   await j.goto('./#/compra')
-  await abrirPasillos(j)
+  await verCompra(j, 'En el súper')
   const primero = j.getByRole('checkbox').first()
   const nombre = (await primero.innerText()).split('\n')[0]!
   await primero.click()
   await expect(j.getByRole('checkbox', { name: nombre, checked: true })).toBeVisible()
   await m.goto('./#/compra')
   await m.reload()
-  await abrirPasillos(m)
+  await verCompra(m, 'En el súper')
   await expect(m.getByRole('checkbox', { name: nombre, checked: true })).toBeVisible()
 
   for (const [c, p] of [[m, 'marina']] as const) {
@@ -80,7 +80,7 @@ test('si al confirmar falla solo el menú, se ve igualmente y se guarda después
   await responder(p, MARINA_FICTICIA)
   await confirmar(p)
   await expect(p.getByText(/Pendiente de sincronizar: 1 cambio/)).toBeVisible()
-  await expect(p.getByRole('link', { name: /^Ver lista de la compra/ })).toContainText(/Faltan \d+ de \d+/)
+  await expect(p.getByRole('link', { name: /^Ver lista de la compra/ })).toContainText(/\d+ por comprar/)
   expect(red.google.hojas.get('asignaciones')?.getLastRow() ?? 0).toBeLessThan(2)
   red.sinMenu = false
   await p.getByRole('button', { name: 'Sincronizar' }).click()

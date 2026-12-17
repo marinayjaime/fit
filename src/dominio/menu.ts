@@ -123,6 +123,8 @@ export interface EntradaPropuesta {
   cocina: Cocina
   /** Añade una ración provisional para quien aún no tenga la suya. Solo si se pide. */
   racionProvisional?: boolean
+  /** Vuelve a pensar también los platos de las demás personas, salvo lo cambiado a mano y quien come fuera. Lo suyo queda por confirmar. */
+  rehacer?: boolean
 }
 
 export interface Propuesta { menu: Menu; avisos: string[]; criterios: string[] }
@@ -143,6 +145,13 @@ export function proponerMenu(e: EntradaPropuesta): Propuesta {
     const c = comidaDe.get(a.comida)!
     if (enRango(c.fecha) && !c.manual) quitarAsignacion(menu, a.id)
   }
+  const ajenas = new Map<string, Asignacion[]>()
+  if (e.rehacer) for (const a of menu.asignaciones.filter((x) => x.para !== usuario && x.come === 'casa')) {
+    const c = comidaDe.get(a.comida)!
+    if (!enRango(c.fecha) || c.manual || !respuestas.comidas[c.tipo]) continue
+    ajenas.set(c.id, [...(ajenas.get(c.id) ?? []), { ...a }])
+    quitarAsignacion(menu, a.id)
+  }
   limpiar(menu, e.actual)
 
   // Quien se incorpora a un menú ya publicado (cuenta nueva) aprovecha lo que se cocina de más y los platos que
@@ -156,7 +165,8 @@ export function proponerMenu(e: EntradaPropuesta): Propuesta {
     const usos = new Map<string, number>()
     const contar = (id: string) => usos.set(id, (usos.get(id) ?? 0) + 1)
     const porHueco = new Map<string, string>()
-    const lote = new Map<TipoComida, { prep: string; quedan: number }>()
+    /** Lo que se cocinó de más, en el hueco donde se va a comer. */
+    const previstas = new Map<string, { fecha: FechaCivil; tipo: TipoComida; prep: string }>()
 
     for (const fecha of diasDeSemana(semana).filter(enRango)) {
       const dia = diaSemana(fecha)
@@ -168,8 +178,11 @@ export function proponerMenu(e: EntradaPropuesta): Propuesta {
         if (!comida) menu.comidas.push({ id, fecha, tipo, manual: false, nota: '', rev: null })
         if (respuestas.fuera[tipo].includes(dia)) {
           menu.asignaciones.push({ id: idAsignacion(id, usuario), comida: id, para: usuario, come: 'fuera', preparacion: null, raciones: 0, sustituciones: [], estado: 'confirmada', rev: null })
-          continue
+          if (!ajenas.has(id)) continue
         }
+        // Si quien propone come fuera, el plato es solo para quien se queda en casa.
+        const otras = ajenas.get(id) ?? []
+        const quien = respuestas.fuera[tipo].includes(dia) ? otras[0]!.para : usuario
         const asignar = (prep: Preparacion | null, cambios: Cambio[], para = usuario) => {
           const rev = prep ? revisarReceta(recetas[prep.receta]!, cambios, restr, ingredientes) : null
           const estado: EstadoAsignacion = para !== usuario ? 'provisional' : rev ? estadoPara(rev, restr) : 'revisar'
@@ -177,8 +190,19 @@ export function proponerMenu(e: EntradaPropuesta): Propuesta {
           if (prep && !(recien && prep.rev !== null && libres(prep) >= 0)) prep.raciones = red(prep.raciones + 1)
         }
         const completar = (prep: Preparacion) => {
-          if (!e.racionProvisional) return
-          for (const o of e.otros) if (!menu.asignaciones.some((a) => a.comida === id && a.para === o.id)) asignar(prep, [], o.id)
+          for (const o of e.otros) {
+            if (menu.asignaciones.some((a) => a.comida === id && a.para === o.id)) continue
+            const antes = otras.find((a) => a.para === o.id)
+            if (!antes && !e.racionProvisional) continue
+            const r = recetas[prep.receta]!
+            const suyos = antes?.preparacion === prep.id ? antes.sustituciones : resolverConSustituciones(r, { estado: 'indicadas', alergenos: [], evitar: o.evitar ?? [], texto: '' }, ingredientes) ?? []
+            asignar(prep, suyos, o.id)
+            const a = menu.asignaciones.at(-1)!
+            if (!antes) continue
+            prep.raciones = red(prep.raciones + antes.raciones - a.raciones)
+            a.raciones = antes.raciones
+            if (antes.preparacion === prep.id) a.estado = antes.estado
+          }
         }
 
         // 1. Si ya hay un plato publicado para esa comida, sumarse a él; si no encaja, con sustitución.
@@ -196,32 +220,39 @@ export function proponerMenu(e: EntradaPropuesta): Propuesta {
         const hueco: HuecoBase = base.dias[dia]![tipo]
         const aprovechar = (prepId: string | undefined): boolean => {
           const p = prepId ? menu.preparaciones.find((x) => x.id === prepId) : undefined
-          if (!p || diasEntre(p.fecha, fecha) > recetas[p.receta]!.diasConserva) return false
+          // Nunca al día siguiente: el mismo plato dos días seguidos cansa.
+          if (!p || diasEntre(p.fecha, fecha) < 2 || diasEntre(p.fecha, fecha) > recetas[p.receta]!.diasConserva) return false
           const cambios = resolverConSustituciones(recetas[p.receta]!, restr, ingredientes)
           if (!cambios) return false
-          asignar(p, cambios); completar(p)
+          if (quien === usuario) asignar(p, cambios)
+          completar(p)
           return true
         }
         const festiva = recetas[hueco.receta]!.etiquetas.includes('festiva')
         if (preferencias.modalidad === 'mixto' && hueco.sobrasDe && aprovechar(porHueco.get(`${hueco.sobrasDe.dia}${hueco.sobrasDe.tipo}`))) continue
-        if (preferencias.modalidad === 'lotes' && tipo !== 'desayuno' && !festiva) {
-          const abierto = lote.get(tipo)
-          if (abierto && abierto.quedan > 0 && aprovechar(abierto.prep)) { abierto.quedan--; continue }
-        }
+        const prevista = previstas.get(id)
+        previstas.delete(id)
+        if (prevista && aprovechar(prevista.prep)) continue
 
         // 3. Receta nueva.
-        // Ni dos carnes ni dos pescados el mismo día, contando lo que ya está previsto aprovechar mañana.
-        const familiasDia = new Set([
-          ...menu.asignaciones.filter((a) => a.para === usuario && menu.comidas.some((c) => c.id === a.comida && c.fecha === fecha)).map((a) => menu.preparaciones.find((p) => p.id === a.preparacion)),
-          ...[...lote].filter(([t, l]) => t !== tipo && l.quedan > 0).map(([, l]) => menu.preparaciones.find((p) => p.id === l.prep)),
-        ].map((p) => familiaDe(p && recetas[p.receta])))
-        // Ni el mismo plato que en los dos días anteriores: un lote ya se repite una vez.
+        // Cocinar de más: se come a los dos días, en la misma comida, y como mucho hay un plato aprovechado al día.
+        const destino = sumarDias(fecha, 2)
+        const idDestino = idComida(hogar, destino, tipo)
+        const cabeLote = preferencias.modalidad === 'lotes' && tipo !== 'desayuno' && !festiva && enRango(destino) && lunesDe(destino) === semana
+          && !respuestas.fuera[tipo].includes(diaSemana(destino)) && !menu.asignaciones.some((a) => a.comida === idDestino) && ![...previstas.values()].some((p) => p.fecha === destino)
+        const recetaDePrep = (prep: string | null) => menu.preparaciones.find((p) => p.id === prep)?.receta
         const fechaDe = new Map(menu.comidas.map((c) => [c.id, c.fecha]))
-        const recientes = new Set(menu.asignaciones.filter((a) => a.para === usuario && a.preparacion && Math.abs(diasEntre(fechaDe.get(a.comida)!, fecha)) <= 2).map((a) => menu.preparaciones.find((p) => p.id === a.preparacion)!.receta))
+        const comido = [
+          ...menu.asignaciones.filter((a) => (a.para === usuario || a.para === quien) && a.preparacion).map((a) => ({ fecha: fechaDe.get(a.comida)!, receta: recetaDePrep(a.preparacion)!, para: a.para })),
+          ...[...previstas.values()].map((p) => ({ fecha: p.fecha, receta: recetaDePrep(p.prep)!, para: quien })),
+        ]
+        const cerca = (dias: number) => new Set(comido.filter((x) => Math.abs(diasEntre(x.fecha, fecha)) <= dias).map((x) => x.receta))
+        // Ni dos carnes ni dos pescados el mismo día, contando lo que ya está previsto aprovechar.
+        const familiasDia = new Set(comido.filter((x) => x.fecha === fecha).map((x) => familiaDe(recetas[x.receta])))
         // Como mucho tres raciones de carne a la semana, contando la que un lote deja para otro día.
-        const deSemana = menu.asignaciones.filter((a) => a.para === usuario && a.preparacion && lunesDe(fechaDe.get(a.comida)!) === lunesDe(fecha)).map((a) => menu.preparaciones.find((p) => p.id === a.preparacion)!.receta)
-        const carnes = deSemana.filter((id) => familiaDe(recetas[id]) === 'carne').length
-        const elegida = elegirReceta({ tipo, familiasDia, recientes, carnes, deSemana, preferida: hueco.receta, preferencias, restr, deOtros, usos, cocina, paraLote: preferencias.modalidad === 'lotes' && tipo !== 'desayuno' && !festiva, sueltas: preferencias.modalidad === 'diario' })
+        const deSemana = comido.filter((x) => x.para === quien && lunesDe(x.fecha) === semana).map((x) => x.receta)
+        const carnes = deSemana.filter((r) => familiaDe(recetas[r]) === 'carne').length
+        const elegida = elegirReceta({ tipo, familiasDia, seguidas: cerca(1), recientes: cerca(2), carnes, deSemana, preferida: hueco.receta, preferencias, restr, deOtros, usos, cocina, paraLote: cabeLote, sueltas: preferencias.modalidad === 'diario' })
         if (!elegida) {
           asignar(null, [])
           avisos.add('Alguna comida no tiene opción compatible en el recetario: queda «Por revisar».')
@@ -232,9 +263,9 @@ export function proponerMenu(e: EntradaPropuesta): Propuesta {
         menu.preparaciones.push(prep)
         contar(elegida.receta.id)
         porHueco.set(`${dia}${tipo}`, prep.id)
-        if (preferencias.modalidad === 'lotes' && tipo !== 'desayuno' && elegida.receta.diasConserva >= 1 && (familiaDe(elegida.receta) !== 'carne' || carnes + 2 <= MAX_CARNE)) lote.set(tipo, { prep: prep.id, quedan: 1 })
-        else lote.delete(tipo)
-        asignar(prep, elegida.cambios); completar(prep)
+        if (cabeLote && elegida.receta.diasConserva >= 2 && !deSemana.includes(elegida.receta.id) && (familiaDe(elegida.receta) !== 'carne' || carnes + 2 <= MAX_CARNE)) previstas.set(idDestino, { fecha: destino, tipo, prep: prep.id })
+        if (quien === usuario) asignar(prep, elegida.cambios)
+        completar(prep)
       }
     }
   }
@@ -252,7 +283,7 @@ const MAX_CARNE = 3
 const familiaDe = (r: Receta | undefined) => (['carne', 'pescado'] as const).find((t) => r?.etiquetas.includes(t)) ?? 'otra'
 
 function elegirReceta(x: {
-  tipo: TipoComida; preferida: string; preferencias: PreferenciasCocina; restr: Restricciones; deOtros: string[]; usos: Map<string, number>; cocina: Cocina; paraLote: boolean; sueltas: boolean; familiasDia: ReadonlySet<string>; recientes: ReadonlySet<string>; carnes: number; deSemana: readonly string[]
+  tipo: TipoComida; preferida: string; preferencias: PreferenciasCocina; restr: Restricciones; deOtros: string[]; usos: Map<string, number>; cocina: Cocina; paraLote: boolean; sueltas: boolean; familiasDia: ReadonlySet<string>; seguidas: ReadonlySet<string>; recientes: ReadonlySet<string>; carnes: number; deSemana: readonly string[]
 }): { receta: Receta; cambios: Cambio[]; lenta: boolean } | null {
   const { recetas, ingredientes } = x.cocina
   const tope = costeMaximo(x.preferencias.presupuesto)
@@ -262,6 +293,7 @@ function elegirReceta(x: {
   // Mantener la familia del plato base (pescado, carne…) conserva el equilibrio de la semana.
   const deBase = familiaDe(recetas[x.preferida])
   const nota = (r: Receta, cambios: Cambio[]): number[] => [
+    x.seguidas.has(r.id) ? 1 : 0,
     Math.max(0, r.coste - tope),
     familiaDe(r) !== 'otra' && x.familiasDia.has(familiaDe(r)) ? 1 : 0,
     familiaDe(r) === 'carne' && x.carnes + (x.paraLote ? 2 : 1) > MAX_CARNE ? 1 : 0,
@@ -295,7 +327,7 @@ function elegirReceta(x: {
 function criterios(p: PreferenciasCocina, r: RespuestasNutricion): string[] {
   const x = [`Recetas de hasta ${p.minutos} min de trabajo activo.`]
   x.push({ ajustado: 'Primero las recetas de coste bajo, con ingredientes básicos que se repiten.', medio: 'Recetas de coste bajo y medio.', 'sin-limite': 'Sin filtro de coste.' }[nivelPresupuesto(p.presupuesto)])
-  x.push({ diario: 'Cada comida se cocina en el momento.', lotes: 'Cocinas dos raciones de los platos que se conservan y repites en los días siguientes.', mixto: 'Algún plato se cocina de más para aprovecharlo otro día.' }[p.modalidad])
+  x.push({ diario: 'Cada comida se cocina en el momento.', lotes: 'Algunos platos se cocinan dobles y se vuelven a comer a los dos días, nunca al día siguiente.', mixto: 'Algún plato se cocina de más para aprovecharlo otro día.' }[p.modalidad])
   if (r.restricciones.estado === 'indicadas') x.push('Sin los ingredientes que evitas. Revisa siempre la etiqueta de cada producto.')
   if (r.restricciones.estado === 'pendiente') x.push('Tus restricciones están sin revisar: los platos quedan «Por verificar».')
   return x
@@ -535,8 +567,9 @@ export function excluirDePropuesta(actual: Menu, propuesto: Menu, usuario: strin
   if (!excluidas.size) return propuesto
   const m = copia(propuesto)
   for (const id of excluidas) {
-    for (const a of m.asignaciones.filter((x) => x.comida === id && !actual.asignaciones.some((y) => y.id === x.id && y.para !== usuario))) quitarAsignacion(m, a.id)
-    for (const a of actual.asignaciones.filter((x) => x.comida === id && x.para === usuario)) {
+    const igual = (a: Asignacion) => actual.asignaciones.some((y) => y.id === a.id && y.para !== usuario && y.preparacion === a.preparacion && y.raciones === a.raciones)
+    for (const a of m.asignaciones.filter((x) => x.comida === id && !igual(x))) quitarAsignacion(m, a.id)
+    for (const a of actual.asignaciones.filter((x) => x.comida === id && !m.asignaciones.some((y) => y.id === x.id))) {
       const origen = actual.preparaciones.find((p) => p.id === a.preparacion)
       if (origen) {
         let p = m.preparaciones.find((x) => x.id === origen.id)

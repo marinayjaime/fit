@@ -34,15 +34,50 @@ describe('propuesta de menú', () => {
     expect(proponer(MA, MARINA_FICTICIA.nutricion).menu).not.toEqual(a.menu)
   })
 
-  it('ningún plato se come tres días seguidos, ni se vuelve a cocinar recién comido', () => {
+  it('ningún plato se come dos días seguidos, y al día siguiente nunca toca lo mismo', () => {
     for (const minutos of [15, 20, 30, 60]) for (const modalidad of ['diario', 'lotes', 'mixto'] as const) for (const presupuesto of [{ estado: 'por-decidir' }, { estado: 'rango', min: 40, max: 65 }] as const) {
       const semanas = [0, 7, 14, 21].map((n) => sumarDias(LUN, n))
       const { menu } = proponer(JA, { ...base, minutosCocina: minutos, modalidad, presupuesto }, M.MENU_VACIO, { semanas })
-      const comido = menu.asignaciones.map((a) => { const p = menu.preparaciones.find((x) => x.id === a.preparacion)!; const c = menu.comidas.find((x) => x.id === a.comida)!; return { receta: p.receta, fecha: c.fecha, tipo: c.tipo } }).filter((x) => x.tipo !== 'desayuno')
       const dias = new Map<string, Set<string>>()
-      for (const x of comido) dias.set(x.receta, (dias.get(x.receta) ?? new Set()).add(x.fecha))
-      for (const [receta, fs] of dias) for (const f of fs) expect(fs.has(sumarDias(f, 1)) && fs.has(sumarDias(f, 2)), `${receta} ${f} ${minutos} ${modalidad}`).toBe(false)
+      const sobras = new Map<string, number>()
+      for (const a of menu.asignaciones) {
+        const p = menu.preparaciones.find((x) => x.id === a.preparacion)!
+        const c = menu.comidas.find((x) => x.id === a.comida)!
+        if (p.fecha !== c.fecha) sobras.set(c.fecha, (sobras.get(c.fecha) ?? 0) + 1)
+        if (c.tipo !== 'desayuno') dias.set(p.receta, (dias.get(p.receta) ?? new Set()).add(c.fecha))
+      }
+      for (const [receta, fs] of dias) for (const f of fs) expect(fs.has(sumarDias(f, 1)), `${receta} ${f} ${minutos} ${modalidad} ${presupuesto.estado}`).toBe(false)
+      expect(Math.max(0, ...sobras.values()), `sobras al día ${modalidad}`).toBeLessThanOrEqual(modalidad === 'diario' ? 0 : 1)
     }
+  })
+
+  it('rehacer cambia los platos de las dos personas a la vez, sin tocar lo puesto a mano ni a quien come fuera', () => {
+    const marina = proponer(MA, MARINA_FICTICIA.nutricion).menu
+    const ambos = proponer(JA, JAIME_FICTICIO.nutricion, marina).menu
+    // Un menú antiguo: el martes se repite el plato del lunes.
+    const de = (m: M.Menu, fecha: string, para: string, tipo = 'cena') => { const c = m.comidas.find((x) => x.fecha === fecha && x.tipo === tipo)!; return m.asignaciones.find((a) => a.comida === c.id && a.para === para)! }
+    const lunes = de(ambos, LUN, MA), martes = '2026-12-22'
+    const viejo: M.Menu = { ...ambos, asignaciones: ambos.asignaciones.map((a) => (a.comida === de(ambos, martes, MA).comida ? { ...a, preparacion: lunes.preparacion, sustituciones: [], estado: 'confirmada' as const } : a)) }
+    viejo.preparaciones = viejo.preparaciones.map((p) => ({ ...p, raciones: M.consumo(viejo, p.id) })).filter((p) => p.raciones > 0)
+    expect(M.recetaDe(viejo, de(viejo, martes, MA), COCINA)!.id).toBe(M.recetaDe(viejo, lunes, COCINA)!.id)
+    const sin = proponer(MA, MARINA_FICTICIA.nutricion, viejo).menu
+    expect(M.recetaDe(sin, de(sin, martes, JA), COCINA)!.id, 'sin rehacer, manda lo ya puesto').toBe(M.recetaDe(viejo, lunes, COCINA)!.id)
+    const manual = M.cambiarRaciones(viejo, de(viejo, '2026-12-25', JA).id, 2)
+    const nuevo = proponer(MA, MARINA_FICTICIA.nutricion, manual, { rehacer: true }).menu
+    for (const quien of [MA, JA]) expect(M.recetaDe(nuevo, de(nuevo, martes, quien), COCINA)!.id).not.toBe(M.recetaDe(nuevo, de(nuevo, LUN, quien), COCINA)!.id)
+    expect(de(nuevo, martes, JA).estado, 'lo nuevo lo confirma Jaime').toBe('provisional')
+    expect(de(nuevo, '2026-12-25', JA)).toEqual(de(manual, '2026-12-25', JA))
+    expect(nuevo.asignaciones.filter((a) => a.para === JA)).toHaveLength(manual.asignaciones.filter((a) => a.para === JA).length)
+    expect(de(nuevo, martes, MA, 'comida')).toMatchObject({ come: 'fuera' })
+    expect(de(nuevo, martes, JA, 'comida').come).toBe('casa')
+    for (const p of nuevo.preparaciones) expect(M.consumo(nuevo, p.id)).toBe(p.raciones)
+    expect(M.conflictos(nuevo, COCINA).filter((c) => c.tipo !== 'revisar')).toEqual([])
+    expect(M.sinCambios(M.diferencias(nuevo, proponer(MA, MARINA_FICTICIA.nutricion, nuevo, { rehacer: true }).menu)), 'rehacer otra vez no cambia nada').toBe(true)
+    // Desmarcar una comida la deja como estaba para los dos.
+    const id = de(manual, martes, MA).comida
+    const menos = M.excluirDePropuesta(manual, nuevo, MA, new Set([id]))
+    for (const quien of [MA, JA]) expect(M.recetaDe(menos, de(menos, martes, quien), COCINA)!.id).toBe(M.recetaDe(manual, de(manual, martes, quien), COCINA)!.id)
+    for (const p of menos.preparaciones) expect(M.consumo(menos, p.id)).toBe(p.raciones)
   })
 
   it('cada semana lleva como mucho tres raciones de carne y al menos dos de pescado, sin comer un plato más de dos veces', () => {

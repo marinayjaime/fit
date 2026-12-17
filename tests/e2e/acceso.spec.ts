@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { abrir, abrirPasillos, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
+import { abrir, verCompra, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
 
 test.describe('Criterio 1: acceso', () => {
   test('dos botones, sin correo ni contraseña, y cada cual ve lo suyo', async ({ page }) => {
@@ -37,7 +37,7 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   await responder(page, MARINA_FICTICIA)
   await confirmar(page)
   await page.goto('./#/compra')
-  await abrirPasillos(page)
+  await verCompra(page, 'En el súper')
   const compra = await page.getByRole('checkbox').count()
   expect(compra).toBeGreaterThan(5)
   await page.goto('./#/ajustes')
@@ -50,7 +50,7 @@ test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo
   await expect(page, 'la otra persona sigue con su plan').toHaveURL(/#\/hoy$/)
   await expect(page.getByText('0 de 3 sesiones')).toBeVisible()
   await page.goto('./#/compra')
-  await abrirPasillos(page)
+  await verCompra(page, 'En el súper')
   await expect(page.getByRole('checkbox')).toHaveCount(compra)
 })
 

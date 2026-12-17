@@ -118,8 +118,8 @@ export async function sinDesborde(page: Page): Promise<void> {
 }
 
 /** Compra enseña un pasillo cada vez: abre todos para buscar un artículo. */
-export async function abrirPasillos(page: Page): Promise<void> {
-  const boton = page.getByRole('button', { name: 'Abrir todos los pasillos' })
-  await expect(page.getByText(/Faltan \d+ de \d+|Lo tenéis todo/)).toBeVisible()
-  if (await boton.isVisible()) await boton.click()
+/** Las dos pestañas de la compra. */
+export async function verCompra(page: Page, cual: 'Hacer la lista' | 'En el súper'): Promise<void> {
+  await page.locator('.barra-compra label').filter({ hasText: cual }).click()
+  await expect(page.locator('.barra-compra').getByRole('radio', { name: cual })).toBeChecked()
 }

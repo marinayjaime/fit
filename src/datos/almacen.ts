@@ -1,5 +1,5 @@
 import type { ContenidoSesion, FechaCivil, Respuestas, Slug, TipoComida, VersionSesion } from '../dominio/tipos.ts'
-import { normalizarRespuestas, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
+import { normalizarRespuestas } from '../dominio/cuestionario.ts'
 import { INICIO_PROGRAMA } from '../dominio/fechas.ts'
 import { uuidDe, uuidNuevo } from '../dominio/ids.ts'
 import type { Articulo } from '../dominio/compra.ts'
@@ -453,7 +453,6 @@ export class Almacen {
     if (x.articulo) return this.hacer((b) => b.actualizar('compra_articulos', cambios, { id: x.articulo!.id }))
     return this.hacer((b) => b.guardar('compra_articulos', { id: uuidDe(`${this.vista.datos.hogar.id}|compra|${x.semana}|${x.ingrediente}`), semana: x.semana, origen: 'menu', ingrediente_id: x.ingrediente, seccion: x.seccion, ...cambios }))
   }
-  tiposDe(semana: FechaCivil): TipoComida[] { return this.vista.datos.tiposCompra[semana] ?? TIPOS_COMIDA }
 
   /** Deja de escuchar. Lo que no se haya enviado sigue en el móvil y sale la próxima vez que entre esta persona. */
   desconectar(): void { this.cerrado = true; this.limpiezas.forEach((f) => f()); this.oyentes.clear() }

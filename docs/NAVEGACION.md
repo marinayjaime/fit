@@ -18,7 +18,7 @@
 | Hoy | ¿Qué me toca hoy? | La sesión, cada receta, la compra y la semana |
 | Entreno | ¿Qué entreno esta semana? | La ficha de cada día y cambiar el plan |
 | Menú | ¿Qué comemos? | La receta, cambiar un plato y la compra |
-| Compra | ¿Qué falta? | Cada artículo dice para qué receta es |
+| Compra | ¿Qué hace falta? | «Hacer la lista» enseña todos los productos y se tocan los necesarios; «En el súper» solo los elegidos |
 | Progreso | ¿Cómo voy? | Los entrenos hechos, el peso y la revisión semanal |
 
 ## Reglas para cambios futuros

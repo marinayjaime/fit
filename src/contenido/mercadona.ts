@@ -5,7 +5,7 @@ import type { Seccion } from '../dominio/tipos.ts'
  * tienda.mercadona.es, que su mapa web enumera. Las fotos no se copian: se enseñan desde su servidor.
  * Sin precios ni existencias: están en la ficha. Nada de esto dice qué alérgenos lleva: eso, en la etiqueta.
  */
-export interface Producto { nombre: string; enlace: string; foto: string }
+export interface Producto { nombre: string; enlace: string; foto: string; envase?: string }
 
 /** Número de ficha: [resto de la dirección, nombre, foto]. */
 const FICHAS: Record<string, [string, string, string]> = {
@@ -30,15 +30,12 @@ const FICHAS: Record<string, [string, string, string]> = {
   '9430': ['quinoa-hacendado-paquete', 'Quinoa Hacendado', '5f96e6f16b3a5d30f2fd7135e3d1f74e.jpeg'],
   '10382': ['leche-semidesnatada-hacendado-brick', 'Leche semidesnatada Hacendado', '5a14472b53ac7a848fc8220982694c4a.jpg'],
   '15611': ['cereales-avena-crunchy-hacendado-85-avena-integral-bajo-contenido-azucar-caja', 'Cereales avena Crunchy Hacendado', '2efe810b6483e668c6638f403f9e41c8.jpg'],
-  '15768': ['huevos-gallinas-camperas-paquete', 'Huevos de gallinas camperas', '50933500ef69e4c4cc91733c48e4e909.jpg'],
   '16043': ['tomate-triturado-hacendado-freir-bote', 'Tomate triturado Hacendado', '117a2a2230b103f17b50e07a73a8fc38.jpg'],
   '16883': ['crema-cacahuete-100-hacendado-tarro', 'Crema de cacahuete 100% Hacendado', 'ecac26182b20af3cb009a9b33cac5693.jpg'],
   '17174': ['leche-coco-dee-thai-bote', 'Preparado de coco Hacendado', 'ec235bb4be1a71c37f32247b8da4400a.jpg'],
   '17360': ['salsa-soja-hacendado-botella', 'Salsa de Soja Hacendado', 'ecdca4a8897163723c7826a359c12db8.jpg'],
   '17775': ['pechuga-pavo-hacendado-finas-lonchas-paquete', 'Pechuga de pavo Hacendado finas lonchas', '95fd68946c67b47e452b5b3537ec89c5.jpg'],
-  '17809': ['hogaza-100-natural-hacendado-paquete', 'Hogaza 100% natural Hacendado', 'abb2109d4d04510357ddc3d160a066bd.jpg'],
   '18018': ['atun-claro-natural-hacendado', 'Atún claro al natural Hacendado', '956d1c5ec266d8ac6c94e6aa70335047.jpg'],
-  '18173.1': ['pan-integral-trigo-100', 'Pan integral de trigo 100%', 'fba1f9c2e706879e7ec15745e5e2a317.jpg'],
   '18225': ['sardinas-aceite-oliva-hacendado-pack-2', 'Sardinas en aceite de oliva Hacendado', 'f0d751ea73bcb6ce3505fdc191fce5c8.jpg'],
   '18259': ['pipas-calabaza-natural-hacendado-peladas-paquete', 'Pipas de calabaza natural Hacendado peladas', '00f270d0c243fcedc9a94026e0f85840.jpg'],
   '18480': ['caldo-verduras-casero-gallina-blanca-brik', 'Caldo de verduras casero Gallina blanca', 'b283b11cc154409be6e4f6e21bc191b1.jpg'],
@@ -55,7 +52,7 @@ const FICHAS: Record<string, [string, string, string]> = {
   '26951': ['champinon-blanco-bandeja', 'Champiñones blancos', '76d46109a2dab94b6508e242d414ac54.jpg'],
   '28269': ['agua-mineral-grande-cortes-mineralizacion-debil-pack-6', 'Agua mineral grande Cortes', '9553aa28a65f256497fbe2fd4534b828.jpg'],
   '29314': ['bebida-soja-0-azucares-hacendado-brick', 'Bebida de soja 0% azúcar Hacendado', 'e52b8512bb74cadf327af67e174d5c52.jpg'],
-  '31505': ['huevos-medianos-m-paquete', 'Huevos medianos M', '96ba986bc89d7298da0a7605824227a9.jpg'],
+  '31310': ['huevos-gallinas-camperas-paquete', 'Huevos de gallinas camperas', '91e31618d31b0cf31818de4e76dcc031.jpg'],
   '34024': ['nuez-natural-hacendado-pelada-paquete', 'Nuez natural Hacendado pelada', 'de768af5358346867a912d57ec96b69c.jpeg'],
   '34120': ['comino-molido-hacendado-bote', 'Comino molido Hacendado', '003c9821946990d15215928c180ec0b7.jpg'],
   '34125': ['curry-hacendado-bote', 'Curry Hacendado', 'b4dbf028827cf764d8f7b19257ce771e.jpg'],
@@ -76,6 +73,7 @@ const FICHAS: Record<string, [string, string, string]> = {
   '62050': ['lomo-bacalao-maredeus-ultracongelado-punto-sal-paquete', 'Lomo de bacalao Hacendado ultracongelado', 'f74209fd9c8b1de827b69f4e54e4f296.jpg'],
   '62228': ['filetes-merluza-cabo-sin-piel-hacendado-ultracongelados-paquete', 'Filetes de merluza del Cabo sin piel Hacendado ultracongelados', '8169558ae5888d1de5b676bef2853d9d.jpg'],
   '68408': ['puerros-bandeja', 'Puerros', '01db6e45e4f7cecb453aefdef8d25381.jpg'],
+  '60354': ['pan-integral-100-fino-paquete', 'Panes integrales 100 % natural', '54de49ea0f90e922a30eb4f2e6843ec6.jpg'],
   '69079': ['cebollas-malla', 'Cebollas', 'c8d94c6563bfadc845df944fe483bfca.jpg'],
   '69099': ['patatas-malla', 'Patatas', 'a66b8d4177a91f7f219903267291e071.jpeg'],
   '69220': ['coliflor-pieza', 'Coliflor', '6d23e41208a9f845dbde60697cb4d5d2.jpg'],
@@ -100,9 +98,11 @@ const FICHAS: Record<string, [string, string, string]> = {
   '86395': ['lomo-cerdo-fino-bandeja', 'Filetes lomo de cerdo corte fino', 'a3ba20f5b4816bc681f38f82aae566cd.jpg'],
   '87204': ['filete-salmon-bandeja', 'Porción de salmón', 'b072fbeed617fa30e152c33cd8eb8fbb.jpeg'],
 }
+/** Para que «1» no se entienda como una sola pieza suelta. */
+const ENVASE: Record<string, string> = { '31310': 'de 6' }
 const producto = (n: string): Producto => {
   const [direccion, nombre, foto] = FICHAS[n]!
-  return { nombre, enlace: `https://tienda.mercadona.es/product/${n}/${direccion}`, foto: `https://prod-mercadona.imgix.net/images/${foto}?fit=crop&h=200&w=200` }
+  return { nombre, enlace: `https://tienda.mercadona.es/product/${n}/${direccion}`, foto: `https://prod-mercadona.imgix.net/images/${foto}?fit=crop&h=200&w=200`, ...(ENVASE[n] ? { envase: ENVASE[n] } : {}) }
 }
 
 /**
@@ -138,7 +138,7 @@ export const PRODUCTO: Record<string, Producto> = Object.fromEntries(Object.entr
   platano: '3819',
   kiwi: '3820',
   avena: '86368',
-  'pan-integral': '18173.1',
+  'pan-integral': '60354',
   'pan-sin-gluten': '35711',
   'arroz-largo': '5063',
   'arroz-integral': '5184',
@@ -172,7 +172,7 @@ export const PRODUCTO: Record<string, Producto> = Object.fromEntries(Object.entr
   'yogur-soja': '20200',
   'queso-fresco': '51191',
   'queso-feta': '51197',
-  huevos: '31505',
+  huevos: '31310',
   'pechuga-pollo': '3682',
   'contramuslo-pollo': '2789',
   'lomo-cerdo': '86395',
@@ -187,9 +187,9 @@ export const PRODUCTO: Record<string, Producto> = Object.fromEntries(Object.entr
 /** Comida y bebida que se compra a menudo sin salir de una receta, por secciones. Se añade a la lista con un toque. */
 export const FRECUENTES: { seccion: Seccion; productos: Producto[] }[] = ([
   ['fruta-verdura', ['3819', '3830', '69937']],
-  ['frigorifico', ['20032', '20029', '22311', '10382', '50917', '8180', '59124', '17775', '15768']],
+  ['frigorifico', ['20029', '20032', '22311', '10382', '50917', '8180', '59124', '17775', '31310']],
   ['carne-pescado', ['2873']],
-  ['legumbres-despensa', ['17809', '83869', '52602', '80859', '15611', '4740', '28269', '21896', '22245', '34822', '23579']],
+  ['legumbres-despensa', ['60354', '83869', '52602', '80859', '15611', '4740', '28269', '21896', '22245', '34822', '23579']],
 ] as [Seccion, string[]][]).map(([seccion, ns]) => ({ seccion, productos: ns.map(producto) }))
 
 /** Lo añadido a mano se guarda por su nombre: así se recupera su ficha. */

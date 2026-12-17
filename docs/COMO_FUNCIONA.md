@@ -93,18 +93,20 @@ Estos umbrales son una decisión del proyecto, no un dato de mercado. Se cambian
 | Respuesta | Efecto |
 | --- | --- |
 | Cocinar a diario | Cada comida es una preparación. Prefiere recetas de hasta 20 min |
-| Preparar varias raciones | Los platos que se conservan se cocinan para dos días |
+| Preparar varias raciones | Los platos que se conservan se cocinan dobles y se comen otra vez a los dos días, uno al día como mucho |
 | Combinar ambas | Sigue el menú base, con algunos platos que se aprovechan |
 
 ### Cómo se elige cada plato
 
-Entre las recetas compatibles y que caben en el tiempo, se ordena por: coste dentro del presupuesto; no repetir carne o pescado el mismo día; no pasar de tres raciones de carne a la semana; no repetir un plato de los dos días anteriores; si se cocina por lotes, no abrir otro lote del mismo plato esa semana y que se conserve; no usarlo más de dos veces en la semana; mantener el tipo de plato del menú base. A igualdad total decide el identificador, para que el resultado sea estable.
+Entre las recetas compatibles y que caben en el tiempo, se ordena por: no repetir un plato del día anterior o del siguiente; coste dentro del presupuesto; no repetir carne o pescado el mismo día; no pasar de tres raciones de carne a la semana; no repetir un plato de los dos días anteriores; si se cocina por lotes, no abrir otro lote del mismo plato esa semana y que se conserve; no usarlo más de dos veces en la semana; mantener el tipo de plato del menú base. A igualdad total decide el identificador, para que el resultado sea estable.
 
 ### Cuando las dos personas no coinciden
 
 Quien confirma primero pone su menú sin esperar. Si quiere, cuenta ya con la ración de la otra persona. La segunda persona se suma a los mismos platos si son compatibles, con una sustitución si hace falta, o recibe otro plato.
 
 Para los criterios de cocina, la app propone un punto de acuerdo: el menor tiempo, el rango de presupuesto que encaja con ambos y «Combinar ambas». Se ve antes de confirmar y se puede cambiar.
+
+«Rehacer el menú», en Menú, vuelve a pensar los platos de las dos personas en las semanas que ya tenían menú. No toca lo cambiado a mano ni a quien come fuera, se revisa antes de guardar y la otra persona confirma lo suyo.
 
 ## Cambiar de opinión más tarde
 

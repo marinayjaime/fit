@@ -24,7 +24,10 @@ export function PropuestaMenu() {
   const f = hoy()
   const desde0 = suelta && esFechaCivil(suelta) ? lunesDe(suelta) : propuesta?.desde ?? f
   const desde = desde0 > f ? desde0 : f
-  const semanas = propuesta ? Math.max(1, (propuesta.contenido.semanas ?? 4) - Math.round((Date.parse(lunesDe(desde)) - Date.parse(lunesDe(desde0))) / 604_800_000)) : 1
+  // Al rehacer, desde esa semana hasta la última que ya tiene menú.
+  const ultima = datos.menu.comidas.reduce((x, c) => (c.fecha > x ? c.fecha : x), desde)
+  const semanasHechas = Math.min(4, Math.round((Date.parse(lunesDe(ultima)) - Date.parse(lunesDe(desde))) / 604_800_000) + 1)
+  const semanas = propuesta ? Math.max(1, (propuesta.contenido.semanas ?? 4) - Math.round((Date.parse(lunesDe(desde)) - Date.parse(lunesDe(desde0))) / 604_800_000)) : semanasHechas
   const otra = datos.miembros.find((p) => p.id !== yo.id)
   const otraLista = datos.cocina.some((c) => c.usuario === otra?.id)
   const [provisional, setProvisional] = useState(false)
@@ -36,7 +39,7 @@ export function PropuestaMenu() {
   const acuerdo = pacto && (elegido ?? pacto.valor)
   const conAcuerdo = useMemo(() => ({ ...datos, acuerdo: acuerdo ?? datos.acuerdo }), [datos, acuerdo])
 
-  const entera = useMemo(() => { const p = previsualizarMenu(conAcuerdo, yo.id, n, desde, semanas, provisional); return { ...p, menu: M.conRaciones(p.menu, yo.id, propuesta?.contenido.raciones ?? {}) } }, [conAcuerdo, yo.id, n, desde, semanas, provisional, propuesta])
+  const entera = useMemo(() => { const p = previsualizarMenu(conAcuerdo, yo.id, n, desde, semanas, provisional, datos.menu, !!suelta); return { ...p, menu: M.conRaciones(p.menu, yo.id, propuesta?.contenido.raciones ?? {}) } }, [conAcuerdo, yo.id, n, desde, semanas, provisional, propuesta, datos.menu, suelta])
   const final = useMemo(() => M.excluirDePropuesta(datos.menu, entera.menu, yo.id, new Set(excluidas)), [datos.menu, entera, yo.id, excluidas])
   if (!suelta && !propuesta) return <Navigate to="/menu" replace />
 

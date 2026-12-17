@@ -149,7 +149,7 @@ describe('menús base', () => {
           const o = m.dias[origen.dia]![origen.tipo]
           expect(o.receta, m.id).toBe(d[t].receta)
           expect(o.sobrasDe, m.id).toBeUndefined()
-          expect(i, m.id).toBeGreaterThan(origen.dia)
+          expect(i, `${m.id}: nunca al día siguiente`).toBeGreaterThan(origen.dia + 1)
           expect(i - origen.dia, `${m.id}: ${o.receta}`).toBeLessThanOrEqual(rec(o.receta).diasConserva)
         }
       })

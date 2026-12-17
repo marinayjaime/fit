@@ -36,8 +36,8 @@ export function PantallaMenu() {
   const conf = M.conflictos(m, COCINA).filter((c) => deSemana.some((x) => x.id === c.comida))
   const pendientes = deSemana.filter(c => c.fecha !== d && m.asignaciones.some(a => a.comida === c.id && a.estado === 'por-verificar'))
   const mias = new Set(m.asignaciones.filter((a) => a.para === yo.id).map((a) => a.id))
-  const preps = m.preparaciones.filter((p) => p.fecha >= semana && p.fecha <= fin).sort((a, b) => a.fecha.localeCompare(b.fecha) || TIPOS_COMIDA.indexOf(a.tipo) - TIPOS_COMIDA.indexOf(b.tipo))
-  const lotes = preps.filter((p) => m.asignaciones.some((a) => a.preparacion === p.id && m.comidas.find((c) => c.id === a.comida)?.fecha !== p.fecha) || p.raciones !== M.consumo(m, p.id))
+  // Platos de los que ya no come nadie: siguen en la compra hasta que se quitan.
+  const solos = m.preparaciones.filter((p) => p.fecha >= semana && p.fecha <= fin && M.sinNadie(m).has(p.id))
   return (
     <>
       <Cabecera titulo="Menú" color="menu" />
@@ -60,26 +60,12 @@ export function PantallaMenu() {
           </section>
         </>}
         {deSemana.length > 0 && visibles.length < 3 && <Boton onClick={() => setTodas(true)}>Añadir {TIPOS_COMIDA.filter((t) => !visibles.includes(t)).map((t) => `${NOMBRE_TIPO[t].toLowerCase()}s`).join(' y ')}</Boton>}
+        {solos.map((p) => <div key={p.id} className="nota ambar fila entre"><span>{COCINA.recetas[p.receta]!.nombre}: no lo come nadie, pero está en la compra.</span><Boton chico onClick={() => void almacen.aplicarMenu(M.quitarLote(m, p.id), 'Plato quitado del menú y de la compra.')}>Quitar plato</Boton></div>)}
         {deSemana.length > 0 && <FilaEnlace a={`/compra?semana=${semana}`} icono="compra" titulo="Ver lista de la compra" sub={compraDe(datos, semana).texto} />}
         <FilaEnlace a="/recetas" icono="estrella" titulo="Todas las recetas" sub="Busca y guarda favoritas" />
-        <details className="ficha"><summary>Organizar la semana</summary><div className="pila">
-        {lotes.length > 0 && (
-          <section className="pila" aria-labelledby="lotes"><h2 id="lotes">Se cocina de más</h2>
-            {lotes.map((p) => {
-              const r = COCINA.recetas[p.receta]!
-              const sola = !m.asignaciones.some((a) => a.preparacion === p.id)
-              const comida = M.idComida(datos.hogar.id, p.fecha, p.tipo)
-              const para = m.asignaciones.filter((a) => a.preparacion === p.id).map((a) => ({ a, c: m.comidas.find((c) => c.id === a.comida)! })).filter((x) => x.c.fecha !== p.fecha)
-              return <div key={p.id} className="ficha pila"><div><h3>{r.nombre}</h3><p className="peq suave">Se prepara el {formatear(p.fecha, 'largo')}.{para.length > 0 && ` Para otros días: ${[...new Set(para.map((x) => formatear(x.c.fecha, 'medio')))].join(', ')}.`}{r.diasConserva > 0 && ` Aguanta ${r.diasConserva} ${r.diasConserva === 1 ? 'día' : 'días'} en la nevera.`}</p></div>
-                <div className="fila entre envuelve"><span>Raciones que se cocinan<br /><span className="peq suave">Asignadas: {M.num(M.consumo(m, p.id))}</span></span><Contador etiqueta={`Raciones totales de ${r.nombre}`} valor={p.raciones} min={0.5} max={20} paso={0.5} cambiar={(n) => void almacen.aplicarMenu(M.cambiarTotalCocinado(m, p.id, n), 'Raciones actualizadas.')} /></div>
-                {sola && <><p className="nota ambar">Nadie tiene asignado este plato, pero sigue en la compra.</p><div className="fila envuelve">{m.comidas.some((c) => c.id === comida) && <Boton chico onClick={() => void almacen.aplicarMenu(M.revisarMias(M.usarSobras(m, comida, yo.id, p.id), yo.id, datos.confirmadas!.nutricion.restricciones, COCINA, m), 'Ración añadida.')}>Me apunto</Boton>}<Boton chico onClick={() => void almacen.aplicarMenu(M.quitarLote(m, p.id), 'Plato quitado del menú y de la compra.')}>Quitar plato</Boton></div></>}</div>
-            })}
-          </section>
-        )}
-        {deSemana.length > 0 && <div className="pila g6"><Boton onClick={() => setDuplicar(true)}>Copiar una semana</Boton><Link className="boton" to={`/menu/propuesta?semana=${semana}`}>Rehacer el menú de esta semana</Link></div>}
+        {deSemana.length > 0 && <Link className="boton" to={`/menu/propuesta?semana=${semana}`}>Rehacer el menú</Link>}
         <details className="ficha"><summary>Ideas de tentempié</summary><p className="peq suave">Opcionales, para una persona. No entran en la compra automática.</p><ul className="pila">{TENTEMPIES.map((t) => <li key={t.id}><strong>{t.nombre}</strong><br /><span className="peq suave">{t.ingredientes.map((l) => { const i = COCINA.ingredientes[l.ingrediente]!; return `${i.nombre} (${formatearCantidad(l.cantidad, i.unidad)})` }).join(', ')}</span></li>)}</ul></details>
         <p className="peq suave">Base mediterránea: verdura, fruta, pescado y huevo, sin legumbres ni judías verdes. Las cantidades son de cocina, no una pauta individual.</p>
-      </div></details>
       </main>
       {cambiando && <HojaComida key={`${d}${cambiando}`} fecha={d} tipo={cambiando} cerrar={() => abrir(null)} />}
       {duplicar && <Duplicar semana={semana} cerrar={() => setDuplicar(false)} />}

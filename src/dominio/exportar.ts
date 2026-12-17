@@ -29,7 +29,7 @@ export function exportarHogar(d: Datos, cocina: Cocina, secciones: Record<Seccio
   const semanas = [...new Set([...d.menu.preparaciones.map((p) => lunesDe(p.fecha)), ...d.articulos.map((a) => a.semana)])].sort()
   return [
     { archivo: 'hogar-menu', texto: csv(['fecha', 'comida', 'persona', 'donde', 'receta', 'raciones', 'se_cocina', 'sustituciones'], menu) },
-    { archivo: 'hogar-compra', texto: csv(['semana', 'seccion', 'articulo', 'cantidad', 'estado'], semanas.flatMap((s) => listaCompra(necesidades(d.menu, s, d.tiposCompra[s] ?? TIPOS_COMIDA, cocina), d.articulos, s).map((l) => [s, secciones[l.seccion], l.nombre, l.cantidad, l.falta ? `faltan ${l.falta}` : l.estado]))) },
+    { archivo: 'hogar-compra', texto: csv(['semana', 'seccion', 'articulo', 'cantidad', 'estado'], semanas.flatMap((s) => listaCompra(necesidades(d.menu, s, TIPOS_COMIDA, cocina), d.articulos, s).map((l) => [s, secciones[l.seccion], l.nombre, l.cantidad, l.falta ? `faltan ${l.falta}` : l.estado]))) },
   ]
 }
 

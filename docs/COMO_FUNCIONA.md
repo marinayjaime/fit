@@ -74,6 +74,18 @@ Es el número de sesiones para una semana difícil, de 0 hasta los días habitua
 
 Activada a mitad de semana, el objetivo es lo ya hecho más lo que todavía cabe desde hoy. Si los días habituales ya han pasado, se proponen otros. Si no caben todas, el objetivo baja y la app lo dice. Lo hecho y lo movido a mano no cambia.
 
+### Después de cada entreno
+
+Al finalizar se pregunta «¿Qué tal ha ido el entreno?». Se puede saltar: el entreno ya está guardado. La respuesta queda en el propio entreno y se ve en Progreso. Nada cambia hasta pulsar «Aceptar ajuste», y solo cambia la siguiente sesión pendiente de esa persona.
+
+| Respuesta | Qué se propone |
+|---|---|
+| Demasiado fácil | En un ejercicio del mismo movimiento, el siguiente peso si sube como mucho un 15 %; si no, 2 repeticiones más, siempre que la sesión siga cabiendo en el tiempo elegido. Lo que ya iba a subir no sube dos veces |
+| Justo | «Seguimos con el plan previsto» |
+| Demasiado exigente | Una serie menos en uno o dos ejercicios del mismo movimiento, sin bajar de dos series. Si no se puede, la versión con prisa |
+
+El plan se queda como está si la siguiente sesión se movió a mano o es de una semana complicada, si no comparte movimientos con la de hoy (sin contar abdomen, accesorios, cardio ni movilidad) o si ya lleva un ajuste. Volver a hacer el plan descarta el ajuste. Las reglas están en `src/dominio/ajuste.ts`.
+
 ## Nutrición
 
 ### 7. Comidas

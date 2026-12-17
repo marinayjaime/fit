@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { COCINA } from '../contenido/cocina.ts'
+import { minutosPrevistos } from '../dominio/ajuste.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
@@ -58,7 +59,7 @@ export function Agenda({ conComidas = false }: { conComidas?: boolean }) {
           {dia <= f && dia >= datos.hogar.inicio && <button type="button" className="apuntar" aria-label="Apuntar un entreno" onClick={() => setHoja('visita')}><Icono n="mas" t={22} /></button>}</div>
         <ul className="eventos" aria-labelledby="dia">
           {fiesta && <li><div className="evento fiesta"><span><strong>{fiesta}</strong><span className="peq">Comprueba el horario del gimnasio</span></span></div></li>}
-          {sesion && <li><button type="button" className={`evento entreno${estado === 'realizada' ? ' hecho' : ''}`} onClick={() => setHoja('ver')}><span><strong>{sesion.contenido.titulo}</strong><span className="peq">{visitaSesion && visitaSesion.fecha !== dia ? `Hecha el ${formatear(visitaSesion.fecha, 'largo')}` : `${sesion.contenido.habitual.minutos} min`}</span></span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}<Icono n="der" t={17} /></button></li>}
+          {sesion && <li><button type="button" className={`evento entreno${estado === 'realizada' ? ' hecho' : ''}`} onClick={() => setHoja('ver')}><span><strong>{sesion.contenido.titulo}</strong><span className="peq">{visitaSesion && visitaSesion.fecha !== dia ? `Hecha el ${formatear(visitaSesion.fecha, 'largo')}` : `${minutosPrevistos(sesion.contenido)} min`}</span></span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}<Icono n="der" t={17} /></button></li>}
           {otras.map((v) => <li key={v.id}><button type="button" className="evento entreno hecho" onClick={() => setHoja('ver')}><span><strong>{datos.sesiones.find((s) => s.id === v.sesionId)?.contenido.titulo ?? 'Entreno por tu cuenta'}</strong><span className="peq">{mayuscula(enLugar(v.lugar))}</span></span><EtiquetaEstado estado="realizada" /><Icono n="der" t={17} /></button></li>)}
           {comidas.map(({ t, a, receta, estado, evito }) => <li key={t}>{receta
             ? <Link className="evento comida" to={`/receta/${receta.id}?asignacion=${a.id}`}><span><span className="peq">{NOMBRE_TIPO[t]}</span><strong>{receta.nombre}{a.sustituciones.length > 0 && <span className="peq"> {conCambios(a.sustituciones)}</span>}</strong>{estado === 'revisar' && <span className="etiqueta roja">{evito.length ? `Por revisar: lleva ${evito.map((i) => COCINA.ingredientes[i]!.nombre).join(', ')}` : 'Por revisar'}</span>}{estado === 'por-verificar' && <span className="etiqueta ambar">Por verificar</span>}</span><Icono n="der" t={17} /></Link>

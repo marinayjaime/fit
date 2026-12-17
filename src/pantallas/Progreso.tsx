@@ -10,7 +10,7 @@ import { cambioPeso, evolucion } from '../dominio/progreso.ts'
 import { Boton, Campo, Icono } from '../ui/base.tsx'
 import { GraficoLinea } from '../ui/grafico.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { mayuscula } from './comun.ts'
+import { mayuscula, VALORACIONES } from './comun.ts'
 import { EtiquetaEstado } from './HojaDia.tsx'
 
 export function Progreso() {
@@ -52,7 +52,7 @@ function Hechos() {
       {!filas.length ? <p className="peq suave">Cuando termines el primero, aparecerá aquí.</p> : <ul className="ficha" style={{ paddingBlock: 4 }}>{(todos ? filas : filas.slice(0, 5)).map(({ fecha, v, e }) => {
         const s = datos.sesiones.find((x) => x.id === (v?.sesionId ?? e?.sesionId))
         const n = e ? datos.series.filter((x) => x.entreno === e.id && x.hecha).length : 0
-        const cuerpo = <><span className="crece">{mayuscula(formatear(fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{e?.contenido.titulo ?? s?.contenido.titulo ?? 'Por tu cuenta'}{(v ?? e)!.lugar === 'casa' && ', en casa'}{v?.extra && ', otra visita del día'}{e && `. Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${n} ${n === 1 ? 'serie' : 'series'}`}</span></span>{!v ? <EtiquetaEstado estado={e!.estado === 'en-curso' ? 'en-curso' : 'sin-registrar'} /> : s && <Icono n="der" />}</>
+        const cuerpo = <><span className="crece">{mayuscula(formatear(fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{e?.contenido.titulo ?? s?.contenido.titulo ?? 'Por tu cuenta'}{(v ?? e)!.lugar === 'casa' && ', en casa'}{v?.extra && ', otra visita del día'}{e && `. Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${n} ${n === 1 ? 'serie' : 'series'}`}{e?.contenido.valoracion && `. ${VALORACIONES.find(([v]) => v === e.contenido.valoracion)![1]}`}</span></span>{!v ? <EtiquetaEstado estado={e!.estado === 'en-curso' ? 'en-curso' : 'sin-registrar'} /> : s && <Icono n="der" />}</>
         return <li key={v?.id ?? e!.id}>{s ? <Link className="enlace-fila" to={`/sesion/${s.id}`}>{cuerpo}</Link> : <div className="enlace-fila">{cuerpo}</div>}</li>
       })}</ul>}
       {!todos && filas.length > 5 && <Boton onClick={() => setTodos(true)}>Ver los {filas.length}</Boton>}

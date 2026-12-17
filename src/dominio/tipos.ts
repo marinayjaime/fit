@@ -257,6 +257,8 @@ export interface ItemSesion {
   max: number
   descansoS: number
   nota?: string
+  /** Peso fijado al aceptar un ajuste. Sin él se usa el sugerido. */
+  pesoKg?: number
 }
 
 export interface VersionSesion {
@@ -276,6 +278,8 @@ export interface ContenidoSesion {
   consejo: string
   habitual: VersionSesion
   corta: VersionSesion
+  /** Ajuste aceptado al terminar otro entreno. Con `version`, la sesión se abre por esa. */
+  ajuste?: { entreno: string; version?: 'corta' }
 }
 
 export interface SesionGenerada {

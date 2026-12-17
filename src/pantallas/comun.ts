@@ -6,6 +6,7 @@ import { cosasDe, enCarro, porEstado } from './compra-cosas.ts'
 import { TIPOS_COMIDA } from '../dominio/cuestionario.ts'
 import { acuerdoSugerido, divergencias, proponerMenu, revisarRestricciones, type Cambio, type PreferenciasCocina, type Propuesta, type Restricciones } from '../dominio/menu.ts'
 import { fusionar, type Contexto, type Fusion } from '../dominio/planificacion.ts'
+import type { Valoracion } from '../dominio/ajuste.ts'
 import { pesoSugerido, type PesoSugerido } from '../dominio/cargas.ts'
 import { generarPlan, nivelDe, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
 import { ultimaComparable } from '../dominio/progreso.ts'
@@ -97,6 +98,8 @@ export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {
 /** El peso para hoy: el de la última vez, uno más si se quedó corto o, la primera, uno para empezar. */
 export const pesoDeHoy = (d: Datos, i: ItemSesion, e: Ejercicio, entreno = ''): PesoSugerido | null =>
   pesoSugerido(e, i, nivelDe(d.confirmadas!.entreno), d.medidas.filter((m) => m.tipo === 'peso').at(-1)?.valor, ultimaComparable(d.series, d.entrenos, e.id, entreno)?.series)
+
+export const VALORACIONES: [Valoracion, string][] = [['facil', 'Demasiado fácil'], ['justo', 'Justo'], ['exigente', 'Demasiado exigente']]
 
 export const entrenoDe = (d: Datos, sesionId: string): Entreno | undefined => d.entrenos.find((e) => e.sesionId === sesionId)
 export const semanaTexto = (lunes: FechaCivil): string => {

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { EJERCICIOS, NOMBRE_PATRON } from '../contenido/ejercicios.ts'
 import type { Datos } from '../datos/almacen.ts'
+import { minutosPrevistos } from '../dominio/ajuste.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { EXPERIENCIAS } from '../dominio/cuestionario.ts'
@@ -80,7 +81,7 @@ function MiSemana() {
           return <li key={d}><button type="button" className={`${s ? 'con-sesion' : ''}${d === f ? ' es-hoy' : ''}`} aria-current={d === f ? 'date' : undefined} aria-label={`${formatear(d, 'largo')}: ${textoDia(datos, d)}`} onClick={() => setDia(d)}>
             <span className="cuando"><b>{mayuscula(formatear(d, 'medio').slice(0, 3))}</b>{Number(d.slice(8))}</span>
             {s && <MiniFigura id={s.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet'} />}
-            <span className="crece">{s && <><strong>{s.contenido.titulo}</strong><span className="peq suave">{s.contenido.habitual.minutos} min{v && ` · ${v.fecha !== d ? `Hecha el ${formatear(v.fecha, 'medio')} ` : ''}${v.fecha !== d ? enLugar(v.lugar) : mayuscula(enLugar(v.lugar))}`}</span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}</>}
+            <span className="crece">{s && <><strong>{s.contenido.titulo}</strong><span className="peq suave">{minutosPrevistos(s.contenido)} min{v && ` · ${v.fecha !== d ? `Hecha el ${formatear(v.fecha, 'medio')} ` : ''}${v.fecha !== d ? enLugar(v.lugar) : mayuscula(enLugar(v.lugar))}`}</span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}</>}
               {sueltas.map((x) => <span key={x.id} className="peq visita-suelta"><Icono n="ok" t={16} />{x.extra ? 'Otra visita' : 'Visita'} {x.lugar === 'casa' ? 'en casa' : 'al gimnasio'}</span>)}</span>
             {!s ? <Icono n="der" t={18} /> : marcable ? <span className="hueco-aro" /> : <span className={`aro${v ? ' lleno' : ' luego'}`} aria-hidden="true"><Icono n="ok" t={17} /></span>}
           </button>

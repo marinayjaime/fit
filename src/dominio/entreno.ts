@@ -3,6 +3,7 @@ import type {
   RespuestasEntreno, SesionGenerada, VersionSesion,
 } from './tipos.ts'
 import { diaDeSemana, diasEntre, enumerar, listaDias, lunesDe, sumarDias } from './fechas.ts'
+import { sinPeso } from './cargas.ts'
 import { EXPERIENCIAS, repartirDias } from './cuestionario.ts'
 import { uuidDe } from './ids.ts'
 
@@ -500,9 +501,11 @@ export function versionEnCasa(v: VersionSesion, r: RespuestasEntreno, cat: Catal
     if (!destino) { sinOpcion.push(e.nombre); return [] }
     usados.add(destino.id)
     if (destino.id === e.id) return [it]
-    if (destino.medida === e.medida) return [{ ...it, ejercicioId: destino.id }]
+    // Un peso ajustado es del ejercicio, no del hueco.
+    const resto = sinPeso(it)
+    if (destino.medida === e.medida) return [{ ...resto, ejercicioId: destino.id }]
     const [min, max] = destino.medida === 'segundos' ? [20, 30] : destino.medida === 'minutos' ? [4, 8] : [8, 12]
-    return [{ ...it, ejercicioId: destino.id, min: min!, max: max! }]
+    return [{ ...resto, ejercicioId: destino.id, min: min!, max: max! }]
   }
   const nueva = { calentamiento: v.calentamiento.flatMap(pasar), principal: v.principal.flatMap(pasar), calma: v.calma.flatMap(pasar) }
   return { version: { ...nueva, minutos: minutosVersion(nueva, cat), avisos: v.avisos }, sinOpcion }

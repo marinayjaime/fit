@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { minutosPrevistos } from '../dominio/ajuste.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { NOMBRE_CLASE } from '../dominio/entreno.ts'
@@ -53,7 +54,7 @@ function Contenido({ fecha, inicial, cerrar }: { fecha: FechaCivil; inicial: Mod
       {festivo(fecha) && <p className="nota ambar">{festivo(fecha)}: el gimnasio puede tener otro horario.</p>}
       {sesion && (
         <div className="pila">
-          <div className="fila" style={{ gap: 14 }}><Letra clase={sesion.contenido.clase} /><div className="crece"><h3>{sesion.contenido.titulo}</h3><p className="peq suave">{NOMBRE_CLASE[sesion.contenido.clase]}, {sesion.contenido.habitual.minutos} min{sesion.tipo === 'complementaria' ? '. Complementaria' : ''}</p><EtiquetaEstado estado={estado!} /></div></div>
+          <div className="fila" style={{ gap: 14 }}><Letra clase={sesion.contenido.clase} /><div className="crece"><h3>{sesion.contenido.titulo}</h3><p className="peq suave">{NOMBRE_CLASE[sesion.contenido.clase]}, {minutosPrevistos(sesion.contenido)} min{sesion.tipo === 'complementaria' ? '. Complementaria' : ''}</p><EtiquetaEstado estado={estado!} /></div></div>
           {visitaSesion && visitaSesion.fecha !== fecha && <p className="nota">Hecha el {formatear(visitaSesion.fecha, 'largo')}.</p>}
           {estado !== 'realizada' && (
             <>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
+import { minutosPrevistos } from '../dominio/ajuste.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { formatear, sumarDias } from '../dominio/fechas.ts'
@@ -35,7 +36,7 @@ export function Hoy() {
                 <span className="rotulo">{estado === 'en-curso' ? 'En curso' : estado === 'realizada' ? 'Sesión de hoy' : 'Tu próxima sesión'}</span>
                 <h2 id="prox">{sesion.contenido.titulo}</h2>
                 {estado !== 'realizada' && <div className="peq">{estado === 'en-curso' ? `Empezada ${entreno!.fecha === f ? 'hoy' : `el ${formatear(entreno!.fecha, 'medio')}`}` : sesion.fecha === f ? 'Hoy' : sesion.fecha === sumarDias(f, 1) ? 'Mañana' : mayuscula(formatear(sesion.fecha, 'largo'))}</div>}
-                <div className="fila peq"><Icono n="reloj" t={18}/>{entreno?.contenido.ficha.minutos ?? sesion.contenido.habitual.minutos} min</div>
+                <div className="fila peq"><Icono n="reloj" t={18}/>{entreno?.contenido.ficha.minutos ?? minutosPrevistos(sesion.contenido)} min</div>
               </div>
               <img className="pesa" alt="" src={`${import.meta.env.BASE_URL}volumen/fuerza.png`} />
             </div>

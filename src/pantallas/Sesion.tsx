@@ -4,7 +4,8 @@ import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { ContenidoEntreno, Entreno } from '../datos/almacen.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
-import { llevaCarga, pesoTexto } from '../dominio/cargas.ts'
+import { versionPrevista } from '../dominio/ajuste.ts'
+import { llevaCarga, pesoTexto, sinPeso } from '../dominio/cargas.ts'
 import { alternativasDe, NOMBRE_CLASE, versionEnCasa } from '../dominio/entreno.ts'
 import { formatear } from '../dominio/fechas.ts'
 import type { SesionGuardada } from '../dominio/planificacion.ts'
@@ -18,6 +19,7 @@ import { Cabecera } from '../ui/marco.tsx'
 import { Temporizador, useTemporizador } from '../ui/temporizador.tsx'
 import { dosisTexto, entrenoDe, mayuscula, pesoDeHoy, primerEntreno } from './comun.ts'
 import { DetalleEjercicio } from './Ejercicio.tsx'
+import { Valorar } from './Valorar.tsx'
 
 export function Sesion() {
   const { id = '' } = useParams()
@@ -31,7 +33,7 @@ export function Sesion() {
 function Previa({ s }: { s: SesionGuardada }) {
   const { datos, almacen } = useFit()
   const r = datos.confirmadas!.entreno
-  const [version, setVersion] = useState<'habitual' | 'corta'>('habitual')
+  const [version, setVersion] = useState<'habitual' | 'corta'>(() => versionPrevista(s.contenido))
   const visita = datos.visitas.find((v) => v.sesionId === s.id)
   // Siempre es en el gimnasio, salvo que ya se apuntara en casa.
   const lugar = visita?.lugar ?? 'gimnasio'
@@ -82,7 +84,7 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
   const t = useTemporizador(yo.id)
   const [ver, setVer] = useState<Ejercicio | null>(null)
   const [cambio, setCambio] = useState<ItemSesion | null>(null)
-  const [preguntar, setPreguntar] = useState<'fin' | 'borrar' | null>(null)
+  const [preguntar, setPreguntar] = useState<'fin' | 'borrar' | 'valorar' | null>(null)
   const visita = datos.visitas.find((v) => v.sesionId === s.id)
   const series = datos.series.filter((x) => x.entreno === e.id)
   const hecho = !!visita && e.estado === 'finalizado'
@@ -96,12 +98,12 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
     setLista(false)
     window.scrollTo(0, 0)
   }
-  const fin = () => { almacen.finalizar(e.id); t.quitar(); setPreguntar(null); window.scrollTo(0, 0) }
+  const fin = () => { almacen.finalizar(e.id); t.quitar(); setPreguntar('valorar'); window.scrollTo(0, 0) }
   const cambiar = (nuevo: Ejercicio) => {
     const i = cambio!
     const viejo = ejercicioPorId[i.ejercicioId]!
     const rango: [number, number] = nuevo.medida === viejo.medida ? [i.min, i.max] : nuevo.medida === 'segundos' ? [20, 30] : nuevo.medida === 'minutos' ? [5, 8] : [12, 15]
-    const mapa = (xs: ItemSesion[]) => xs.map((x) => (x.clave === i.clave ? { ...x, ejercicioId: nuevo.id, min: rango[0], max: rango[1], series: nuevo.medida === 'minutos' ? 1 : x.series } : x))
+    const mapa = (xs: ItemSesion[]) => xs.map((x) => (x.clave === i.clave ? { ...sinPeso(x), ejercicioId: nuevo.id, min: rango[0], max: rango[1], series: nuevo.medida === 'minutos' ? 1 : x.series } : x))
     almacen.cambiarContenido(e.id, { ...e.contenido, ficha: { ...ficha, calentamiento: mapa(ficha.calentamiento), principal: mapa(ficha.principal), calma: mapa(ficha.calma) }, nombres: { ...e.contenido.nombres, [nuevo.id]: nuevo.nombre } })
     setCambio(null)
   }
@@ -152,6 +154,7 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
         {alt && ([['Máquina ocupada: otra opción del gimnasio', alt.gimnasio], ['Con peso corporal o material de casa', alt.casa]] as const).map(([titulo, xs]) => xs.length > 0 && <div key={titulo}><h3>{titulo}</h3>{xs.map((x) => <button key={x.id} type="button" className="item" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid var(--linea)', textAlign: 'left' }} onClick={() => cambiar(x)}><MiniFigura id={x.id} /><span><strong>{x.nombre}</strong><span className="peq suave">{x.equipoTexto}</span></span></button>)}</div>)}
         {alt && !alt.gimnasio.length && !alt.casa.length && <p>No hay otra opción en el catálogo compatible con lo que evitas. Puedes saltarte este ejercicio.</p>}
       </Hoja>
+      {preguntar === 'valorar' && <Valorar e={e} cerrar={() => setPreguntar(null)} />}
       <Confirmar titulo="¿Terminar sin apuntar series?" abierta={preguntar === 'fin'} cerrar={() => setPreguntar(null)} si="Marcar como hecha y terminar" aceptar={fin}><p>La sesión cuenta igual y podrás añadir las series después.</p></Confirmar>
       <Confirmar titulo="Borrar entrenamiento" peligro abierta={preguntar === 'borrar'} cerrar={() => setPreguntar(null)} si="Borrar entrenamiento" aceptar={() => void almacen.hacer((b) => b.rpc('borrar_entreno', { p_id: e.id, p_con_visita: true }), 'Entrenamiento borrado.').then((ok) => { if (ok) { t.quitar(); void ir('/hoy') } else setPreguntar(null) })}>
         <p>Se borran las {series.length} series registradas y la visita de esta sesión. No se puede deshacer.</p><p className="suave">La sesión sigue en tu calendario como pendiente.</p></Confirmar>
@@ -164,7 +167,7 @@ function Bloque({ titulo, items, ver, abierto }: { titulo: string; items: ItemSe
 }
 
 type Sugerida = Pick<SerieGuardada, 'cantidad' | 'cargaKg'>
-const MOTIVO = { empezar: 'Para empezar. Si te sobra, sube; si no llegas, baja.', repetir: 'Como la última vez.', subir: 'Sube: la última vez llegaste a todas.' } as const
+const MOTIVO = { empezar: 'Para empezar. Si te sobra, sube; si no llegas, baja.', repetir: 'Como la última vez.', subir: 'Sube: la última vez llegaste a todas.', ajuste: 'Un poco más, como aceptaste.' } as const
 const UNIDAD = { repeticiones: 'Rep.', segundos: 'Seg.', minutos: 'Min' } as const
 
 function Registro({ i, n, e, series, ver, cambiar, descansar }: { i: ItemSesion; n: number; e: Entreno; series: SerieGuardada[]; ver: (e: Ejercicio) => void; cambiar: () => void; descansar: (s: number) => void }) {
@@ -182,7 +185,7 @@ function Registro({ i, n, e, series, ver, cambiar, descansar }: { i: ItemSesion;
   const kg = j.modoCarga === 'por-mano' ? 'kg por mano' : 'kg total'
   // Lo que se propone en cada serie: lo de la serie anterior de hoy; si no, lo de la última vez, salvo que toque subir.
   const sugerida = (k: number): Sugerida => {
-    const hoy = propias.filter((s) => s.numero < k + 1).at(-1), antes = peso?.motivo === 'subir' ? undefined : ultima?.series[k] ?? ultima?.series.at(-1)
+    const hoy = propias.filter((s) => s.numero < k + 1).at(-1), antes = peso?.motivo === 'subir' || peso?.motivo === 'ajuste' ? undefined : ultima?.series[k] ?? ultima?.series.at(-1)
     return { cantidad: hoy?.cantidad ?? antes?.cantidad ?? null, cargaKg: hoy?.cargaKg ?? antes?.cargaKg ?? peso?.kg ?? null }
   }
   return (

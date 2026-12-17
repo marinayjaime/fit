@@ -1,3 +1,4 @@
+import type { Valoracion } from '../dominio/ajuste.ts'
 import type { ContenidoSesion, FechaCivil, Respuestas, Slug, TipoComida, VersionSesion } from '../dominio/tipos.ts'
 import { normalizarRespuestas } from '../dominio/cuestionario.ts'
 import { INICIO_PROGRAMA } from '../dominio/fechas.ts'
@@ -18,7 +19,7 @@ export interface Entreno {
   contenido: ContenidoEntreno; estado: 'en-curso' | 'finalizado'; iniciado: string; terminado: string | null
 }
 /** Instantánea de lo que se entrena: título, versión elegida y cambios de ejercicio. */
-export interface ContenidoEntreno { clase: ContenidoSesion['clase']; titulo: string; ficha: VersionSesion; nombres: Record<string, string> }
+export interface ContenidoEntreno { clase: ContenidoSesion['clase']; titulo: string; ficha: VersionSesion; nombres: Record<string, string>; valoracion?: Valoracion }
 export interface Medida { id: string; fecha: FechaCivil; tipo: 'peso' | 'cintura' | 'cadera' | 'pecho' | 'brazo' | 'muslo'; valor: number }
 export interface Revision { semana: FechaCivil; energia: number | null; dificultad: number | null; nota: string }
 export interface Plan { id: string; desde: FechaCivil; respuestas: Respuestas; activo: boolean; creado: string }
@@ -419,6 +420,10 @@ export class Almacen {
   }
   aplicarSemana(f: Fusion, ok: string): Promise<boolean> {
     return this.hacer((b) => b.rpc('aplicar_semana', { p_semanas: f.semanas, p_escribir: f.escribir, p_quitar: f.quitar.map((q) => q.id) }), ok)
+  }
+  /** Cambia el contenido de una sola sesión por uno ya calculado: repetirlo deja lo mismo. */
+  ajustarSesion({ id, semana, orden, fecha, tipo }: SesionGuardada, contenido: ContenidoSesion): Promise<boolean> {
+    return this.hacer((b) => b.rpc('aplicar_semana', { p_semanas: [], p_escribir: [{ id, semana, orden, fecha, tipo, contenido }], p_quitar: [] }))
   }
   /** Un peso por día: repetir la fecha corrige el que había. */
   async guardarPeso(fecha: FechaCivil, peso: number | null | undefined, pesoObjetivo: number | null | undefined, ok?: string): Promise<boolean> {

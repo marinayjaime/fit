@@ -28,13 +28,18 @@ const corporalUtil = (kg: number | null | undefined) => Math.min(90, Math.max(45
 export const llevaCarga = (e: Ejercicio): boolean => e.modoCarga === 'total' || e.modoCarga === 'por-mano'
 
 /** Lo que se puede subir de una vez: de kilo en kilo o de dos en dos en mancuernas, 5 en máquina y 2,5 en polea. */
-const salto = (e: Ejercicio, kg: number): number => (e.equipo.includes('mancuernas') ? (kg < 10 ? 1 : 2) : e.equipo.includes('polea') ? 2.5 : 5)
+export const salto = (e: Ejercicio, kg: number): number => (e.equipo.includes('mancuernas') ? (kg < 10 ? 1 : 2) : e.equipo.includes('polea') ? 2.5 : 5)
 
-export interface PesoSugerido { kg: number; motivo: 'empezar' | 'repetir' | 'subir' }
+export interface PesoSugerido { kg: number; motivo: 'empezar' | 'repetir' | 'subir' | 'ajuste' }
 
 /** `previas`: las series hechas la última vez con este ejercicio. */
-export function pesoSugerido(e: Ejercicio, i: Pick<ItemSesion, 'series' | 'max'>, nivel: 1 | 2 | 3, corporal: number | null | undefined, previas: readonly Pick<SerieGuardada, 'cantidad' | 'cargaKg'>[] = []): PesoSugerido | null {
+export function pesoSugerido(e: Ejercicio, i: Pick<ItemSesion, 'series' | 'max' | 'pesoKg'>, nivel: 1 | 2 | 3, corporal: number | null | undefined, previas: readonly Pick<SerieGuardada, 'cantidad' | 'cargaKg'>[] = []): PesoSugerido | null {
   if (!llevaCarga(e)) return null
+  const p = calcular(e, i, nivel, corporal, previas)
+  // Lo aceptado no baja lo que ya se levanta: si entretanto se llegó más arriba, manda eso.
+  return i.pesoKg !== undefined && i.pesoKg > (p?.kg ?? 0) ? { kg: i.pesoKg, motivo: 'ajuste' } : p
+}
+function calcular(e: Ejercicio, i: Pick<ItemSesion, 'series' | 'max'>, nivel: 1 | 2 | 3, corporal: number | null | undefined, previas: readonly Pick<SerieGuardada, 'cantidad' | 'cargaKg'>[]): PesoSugerido | null {
   const ultimo = Math.max(0, ...previas.map((s) => s.cargaKg ?? 0))
   if (ultimo > 0) {
     // Se sube cuando todas las series llegaron arriba con ese peso.
@@ -53,4 +58,11 @@ export function pesoTexto(e: Ejercicio, kg: number): string {
   const n = `${kg.toLocaleString('es-ES')} kg`
   if (e.equipo.includes('mancuernas')) return e.modoCarga === 'por-mano' && !e.porLado ? `2 mancuernas de ${n}` : `1 mancuerna de ${n}`
   return e.equipo.includes('polea') ? `${n} en la polea` : `${n} en la máquina`
+}
+
+/** Un peso ajustado es del ejercicio: al cambiarlo por otro deja de valer. */
+export function sinPeso(i: ItemSesion): ItemSesion {
+  const x = { ...i }
+  delete x.pesoKg
+  return x
 }

@@ -76,6 +76,12 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
       await expect(page.locator('main input:checked, main [aria-pressed="true"]'), paso).toHaveCount(0)
       for (const valor of await page.locator('main output').all()) await expect(valor).toHaveText('Elige los minutos')
     }
+    // La pregunta 9 va al grano: o no hay nada, o se indica.
+    await page.goto('./#/cuestionario?paso=restricciones')
+    await expect(page.locator('main').getByRole('radio')).toHaveCount(2)
+    await expect(page.getByText(/más tarde|Por verificar|trazas/)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText('Elige una opción para continuar')
   })
 
   test('se valida, se sale, se retoma y solo cambia el plan al confirmar', async ({ page }) => {

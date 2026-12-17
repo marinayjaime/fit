@@ -85,7 +85,7 @@ export async function responder(page: Page, r: Respuestas): Promise<void> {
     if (n.comidas[t] && n.fuera[t].length) await marcarDias(page, n.fuera[t], `${nombre} fuera: `)
   }
   await siguiente(page); await paso(9)
-  await poner(page.getByRole('radio', { name: n.restricciones.estado === 'ninguna' ? 'Ninguna' : n.restricciones.estado === 'indicadas' ? /quiero indicarlas/ : /más tarde/ }))
+  await poner(page.getByRole('radio', { name: n.restricciones.estado === 'ninguna' ? 'Ninguna' : /quiero indicarlas/ }))
   if (n.restricciones.alergenos.includes('frutos-cascara')) await poner(page.getByRole('checkbox', { name: /frutos de cáscara/i }))
   if (n.restricciones.texto) await page.getByLabel(/Nota para ti/).fill(n.restricciones.texto)
   await siguiente(page); await paso(10)

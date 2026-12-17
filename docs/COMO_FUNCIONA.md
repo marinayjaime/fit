@@ -79,7 +79,7 @@ Solo se planifican las comidas marcadas. Los días que se come fuera no cuentan 
 - **Alérgeno o ingrediente marcado:** se descartan las recetas que lo contienen. Si hay una sustitución válida, se propone.
 - **Gluten y avena:** la avena convencional cuenta como gluten, porque suele estar contaminada y la normativa la incluye entre los cereales con gluten. Con el gluten marcado se propone la etiquetada «sin gluten», que queda «Por verificar»: algunas personas celíacas tampoco toleran esa.
 - **Puede llevarlo según la marca o las trazas:** queda «Por verificar» hasta que la persona mire la etiqueta.
-- **Prefiero revisarlo más tarde:** todos los platos quedan «Por verificar».
+- **Sin contestar:** no se puede seguir. Hay que elegir «Ninguna» o «Sí, quiero indicarlas».
 - **Sin opción compatible:** la comida queda «Por revisar» en vez de inventar un plato.
 - **Plato que ya estaba, también los puestos a mano:** se vuelve a revisar al cambiar las restricciones. No se cambia solo, pero la propuesta dice qué comida revisar y qué lleva.
 

@@ -90,7 +90,8 @@ function Formulario() {
   const mover = async (a: number) => {
     if (a > i) {
       const fallos = validarPaso(paso, r)
-      if (sinElegir(r, paso)) fallos.push(paso === 'objetivo' ? 'Elige un objetivo principal.' : 'Elige una opción para continuar.')
+      // Sin contestar, o con un «más tarde» de antes: hay que decir si hay algo o no.
+      if (sinElegir(r, paso) || (paso === 'restricciones' && r.nutricion.restricciones.estado === 'pendiente')) fallos.push(paso === 'objetivo' ? 'Elige un objetivo principal.' : 'Elige una opción para continuar.')
       if (fallos.length) { setErrores(fallos); return }
     }
     if (a < 0) return
@@ -264,7 +265,7 @@ function Restricciones({ r, n }: { r: Respuestas; n: Cambio<Respuestas['nutricio
   return (
     <div className="pila g20">
       <Opciones etiqueta="Restricciones" oculta valor={sinElegir(r, 'restricciones') ? null : x.estado} opciones={[
-        { id: 'ninguna', nombre: 'Ninguna' }, { id: 'indicadas', nombre: 'Sí, quiero indicarlas' }, { id: 'pendiente', nombre: 'Prefiero revisarlo más tarde', efecto: 'Los platos quedarán marcados «Por verificar».' },
+        { id: 'ninguna', nombre: 'Ninguna' }, { id: 'indicadas', nombre: 'Sí, quiero indicarlas' },
       ]} cambiar={(estado) => poner({ estado })} />
       {x.estado === 'indicadas' && (
         <>
@@ -278,7 +279,6 @@ function Restricciones({ r, n }: { r: Respuestas; n: Cambio<Respuestas['nutricio
           <Campo etiqueta="Nota para ti (opcional)" ayuda="Nunca se copia al menú compartido.">{(p) => <textarea {...p} maxLength={300} value={x.texto} onChange={(ev) => poner({ texto: ev.target.value })} />}</Campo>
         </>
       )}
-      <p className="peq suave">Comprueba siempre la etiqueta y las trazas de cada producto.</p>
     </div>
   )
 }

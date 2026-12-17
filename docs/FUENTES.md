@@ -22,7 +22,7 @@ Las páginas consultadas por movimiento están en [INVENTARIO_VISUAL.md](INVENTA
 
 ## Recetas
 
-Son originales de este proyecto, con ingredientes genéricos. Los alérgenos siguen las 14 categorías del Reglamento (UE) 1169/2011. No hay marcas, precios ni datos de existencias, y el proyecto no tiene relación con Mercadona.
+Son originales de este proyecto. Los alérgenos siguen las 14 categorías del Reglamento (UE) 1169/2011. En la lista de la compra, cada ingrediente enlaza a un producto de Mercadona (`src/contenido/mercadona.ts`). Los nombres salen de las fichas públicas de su tienda, localizadas en su mapa web el 17-12-2026. Su `robots.txt` no permite consultar la API de forma automática, así que la app no la usa: no hay precios ni existencias. Las fotos son suyas, no se copian en el proyecto y se cargan desde su servidor al abrir la compra, sin enviar de qué página vienen; sin conexión sale un dibujo propio. El proyecto no tiene relación con Mercadona.
 
 ## Imágenes, iconos y sonido
 

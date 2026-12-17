@@ -38,7 +38,7 @@ function Contenido({ fecha, cerrar }: { fecha: FechaCivil; cerrar: () => void })
     const s = datos.sesiones.find((x) => x.id === quitar.sesionId)
     const conSeries = s && datos.series.some((x) => x.entreno === entrenoDe(datos, s.id)?.id)
     return (
-      <Confirmar titulo="Desmarcar visita" abierta cerrar={() => setQuitar(null)} si="Desmarcar visita" aceptar={() => void almacen.hacer((b) => b.borrar('visitas', { id: quitar.id }), ['visitas'], 'Visita desmarcada.').then(cerrar)}>
+      <Confirmar titulo="Desmarcar visita" abierta cerrar={() => setQuitar(null)} si="Desmarcar visita" aceptar={() => void almacen.hacer((b) => b.borrar('visitas', { id: quitar.id }), 'Visita desmarcada.').then(cerrar)}>
         <p>Se quita la asistencia del {formatear(quitar.fecha, 'largo')}.{s && ' La sesión vuelve a quedar pendiente.'}</p>
         {conSeries && <p className="nota">Las series que registraste <strong>se conservan</strong>. Para borrarlas, abre la ficha y usa «Borrar entrenamiento».</p>}
       </Confirmar>
@@ -61,7 +61,7 @@ function Contenido({ fecha, cerrar }: { fecha: FechaCivil; cerrar: () => void })
               {registrable && <Boton onClick={marcar}>Marcar asistencia{fecha < f ? ` del ${formatear(fecha, 'corto')}` : ''}</Boton>}
               {fecha > f && <p className="peq suave">Podrás marcarla cuando llegue el día. Si entrenas antes, ábrela y empieza: quedará con la fecha real.</p>}
               {!entreno && <Boton onClick={() => setModo('mover')}>Mover sesión</Boton>}
-              {!entreno && <Boton texto onClick={() => void almacen.hacer((b) => b.rpc('omitir_sesion', { p_sesion: sesion.id, p_omitir: estado !== 'omitida' }), ['sesiones'], estado === 'omitida' ? 'Sesión recuperada.' : 'Sesión omitida. No hace falta recuperarla.').then((ok) => { if (ok) cerrar() })}>{estado === 'omitida' ? 'Recuperar la sesión' : 'Omitir esta sesión'}</Boton>}
+              {!entreno && <Boton texto onClick={() => void almacen.hacer((b) => b.rpc('omitir_sesion', { p_sesion: sesion.id, p_omitir: estado !== 'omitida' }), estado === 'omitida' ? 'Sesión recuperada.' : 'Sesión omitida. No hace falta recuperarla.').then((ok) => { if (ok) cerrar() })}>{estado === 'omitida' ? 'Recuperar la sesión' : 'Omitir esta sesión'}</Boton>}
             </>
           )}
           {estado === 'realizada' && <Link className="boton" to={`/sesion/${sesion.id}`}>{entreno ? 'Ver lo registrado' : 'Ver la ficha y añadir series'}</Link>}
@@ -101,7 +101,7 @@ function Mover({ sesion, cerrar, volver }: { sesion: SesionGuardada; cerrar: () 
         {diasDeSemana(sesion.semana).filter((d) => d !== sesion.fecha).map((d) => {
           const otra = datos.sesiones.find((s) => s.fecha === d)
           const bloqueada = d < f || (otra && (tocada(otra) || sesion.fecha < f))
-          return <Boton key={d} disabled={!!bloqueada} style={{ justifyContent: 'space-between' }} onClick={() => void almacen.hacer((b) => (otra ? b.rpc('intercambiar_sesiones', { p_a: sesion.id, p_b: otra.id }) : b.rpc('mover_sesion', { p_sesion: sesion.id, p_fecha: d })), ['sesiones'], otra ? 'Sesiones intercambiadas.' : `Sesión movida al ${formatear(d, 'largo')}.`).then((ok) => { if (ok) cerrar() })}>
+          return <Boton key={d} disabled={!!bloqueada} style={{ justifyContent: 'space-between' }} onClick={() => void almacen.hacer((b) => (otra ? b.rpc('intercambiar_sesiones', { p_a: sesion.id, p_b: otra.id }) : b.rpc('mover_sesion', { p_sesion: sesion.id, p_fecha: d })), otra ? 'Sesiones intercambiadas.' : `Sesión movida al ${formatear(d, 'largo')}.`).then((ok) => { if (ok) cerrar() })}>
             <span>{mayuscula(formatear(d, 'largo'))}</span><span className="peq">{d < f ? 'Ya ha pasado' : otra ? (bloqueada ? 'Ocupado' : `Intercambiar con ${NOMBRE_CLASE[otra.contenido.clase]}`) : 'Libre'}</span></Boton>
         })}
       </div>

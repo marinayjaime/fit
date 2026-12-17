@@ -1,38 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { GoogleFalso } from '../datos/google-falso.ts'
 import { abrirPasillos, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, abrirMenu, responder, type Perfil } from './ayudas.ts'
+import { movil, Red } from './red.ts'
 
-/** Compilación de producción contra el google-apps-script.gs real, con una hoja de cálculo simulada. */
-interface Enviado { persona: string; tipo: string; nombre?: string }
-class Red {
-  readonly google = new GoogleFalso()
-  readonly enviado: Enviado[] = []
-  estado: 'bien' | 'cortada' | 'error-de-google' = 'bien'
-  esperaMs = 0
-  sinMenu = false
-  fallos = 0
-  async conectar(c: BrowserContext): Promise<void> {
-    await c.route('https://script.google.com/**', async (r) => {
-      if (this.estado === 'cortada') return r.abort('internetdisconnected')
-      if (this.estado === 'error-de-google') this.fallos++
-      if (this.estado === 'error-de-google') return r.fulfill({ status: 200, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>Se ha producido un error</html>' })
-      const cuerpo = r.request().postData()!
-      const { persona, peticion } = JSON.parse(cuerpo) as { persona: string; peticion: { tipo: string; nombre?: string } }
-      if (this.sinMenu && peticion.nombre === 'aplicar_menu') return r.fulfill({ status: 200, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: '<html>Se ha producido un error</html>' })
-      this.enviado.push({ persona, tipo: peticion.tipo, ...(peticion.nombre ? { nombre: peticion.nombre } : {}) })
-      const texto = this.google.post(cuerpo)
-      if (this.esperaMs) await new Promise((s) => setTimeout(s, this.esperaMs))
-      return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: texto }).catch(() => undefined)
-    })
-  }
-  marcas(): number { return this.enviado.filter((x) => x.nombre === 'marcar_asistencia').length }
-}
-async function movil(c: BrowserContext, red: Red, instante: string): Promise<Page> {
-  red.google.ahora = instante
-  const p = await c.newPage()
-  await p.clock.setFixedTime(instante)
-  return p
-}
 const entrar = async (p: Page, quien: Perfil) => { await p.goto('./'); await p.getByRole('button', { name: `Entrar con ${NOMBRE[quien]}` }).click() }
 const visitaLibre = async (page: Page, dia: string) => {
   await page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${dia}:`, 'i') }).click()
@@ -102,7 +71,7 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   for (const c of [cm, cj, cn]) await c.close()
 })
 
-test('si al confirmar falla solo el menú, el plan queda hecho y el menú se guarda después', async ({ context }) => {
+test('si al confirmar falla solo el menú, se ve igualmente y se guarda después', async ({ context }) => {
   const red = new Red()
   red.sinMenu = true
   await red.conectar(context)
@@ -110,14 +79,13 @@ test('si al confirmar falla solo el menú, el plan queda hecho y el menú se gua
   await entrar(p, 'marina')
   await responder(p, MARINA_FICTICIA)
   await confirmar(p)
-  await expect(p.getByText('Falta guardar tu menú.')).toBeVisible()
-  await expect(p.getByText('Aún no hay nada en la lista')).toBeVisible()
+  await expect(p.getByText(/Pendiente de sincronizar: 1 cambio/)).toBeVisible()
+  await expect(p.getByRole('link', { name: /^Ver lista de la compra/ })).toContainText(/Faltan \d+ de \d+/)
+  expect(red.google.hojas.get('asignaciones')?.getLastRow() ?? 0).toBeLessThan(2)
   red.sinMenu = false
-  await p.getByRole('link', { name: 'Ver el menú propuesto' }).click()
-  await p.getByRole('button', { name: 'Usar este menú' }).click()
-  await expect(p.getByRole('article', { name: 'Comida' })).toBeVisible()
-  await p.getByRole('link', { name: /^Ver lista de la compra/ }).click()
-  await expect(p.getByText(/Faltan \d+ de \d+/)).toBeVisible()
+  await p.getByRole('button', { name: 'Sincronizar' }).click()
+  await expect(p.getByText(/Pendiente de sincronizar/)).toHaveCount(0)
+  await expect.poll(() => red.google.hojas.get('asignaciones')?.getLastRow() ?? 0).toBeGreaterThan(2)
 })
 
 test.describe('con el plan de Marina hecho', () => {

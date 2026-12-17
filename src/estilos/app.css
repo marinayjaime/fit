@@ -636,3 +636,13 @@ details[open] > summary::before { content: '−'; }
 .peso-cab > div + div { border-left: 1px solid var(--linea); padding-left: 16px; }
 .peso-cab dd { margin: 0; }
 .peso-cab dd.num { font-size: 1.7rem; font-weight: 700; white-space: nowrap; }
+
+/* Productos con foto de la tienda */
+.de-tienda { border-radius: 12px; background: #fff; }
+.producto.puesto .marcar { background: #e3f3ec; padding-bottom: 52px; }
+.producto .foto { align-self: center; }
+.estante .nom { hyphens: auto; -webkit-hyphens: auto; }
+.cuantos { position: absolute; left: 0; right: 0; bottom: 2px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; font-weight: 700; }
+.cuantos button { height: 44px; border: 0; background: none; color: var(--azul); font: inherit; font-size: 1.35rem; }
+.hoja-pie { position: sticky; bottom: 0; padding-block: 8px; background: linear-gradient(transparent, #fff 30%); }
+button, a, summary, label { touch-action: manipulation; }

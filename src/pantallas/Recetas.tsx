@@ -100,7 +100,7 @@ function RecetaConPasos({ id }: { id: string }) {
           {al.porVerificar.length > 0 && <p><strong>Por verificar en el producto:</strong> {al.porVerificar.map((x) => NOMBRE_ALERGENO[x]).join(', ')}.</p>}
           <p className="peq suave">Comprueba siempre la etiqueta y las trazas de lo que compres. Esta ficha no garantiza que sea apta para una alergia.</p></section>
         {r.sustituciones.length > 0 && <details className="ficha"><summary>Sustituciones</summary><ul className="pila g6">{r.sustituciones.map((s) => <li key={s.de + s.a}>{COCINA.ingredientes[s.de]!.nombre} → <strong>{COCINA.ingredientes[s.a]!.nombre}</strong>{s.nota && <span className="peq suave">. {s.nota}</span>}</li>)}</ul><p className="peq suave">Para aplicarlas a tu ración y a la compra, pulsa «Cambiar plato» desde el menú.</p></details>}
-        <Boton aria-pressed={fav} onClick={() => void almacen.hacer((b) => (fav ? b.borrar('recetas_favoritas', { receta_id: id }) : b.guardar('recetas_favoritas', { receta_id: id })), ['favoritas'], fav ? 'Quitada de favoritas.' : 'Guardada en favoritas.')}><Icono n="estrella" lleno={fav} />{fav ? 'Quitar de favoritas' : 'Guardar en favoritas'}</Boton>
+        <Boton aria-pressed={fav} onClick={() => void almacen.hacer((b) => (fav ? b.borrar('recetas_favoritas', { receta_id: id }) : b.guardar('recetas_favoritas', { receta_id: id })), fav ? 'Quitada de favoritas.' : 'Guardada en favoritas.')}><Icono n="estrella" lleno={fav} />{fav ? 'Quitar de favoritas' : 'Guardar en favoritas'}</Boton>
         <p className="peq suave">Las favoritas son de casa.</p>
       </main>
     </>

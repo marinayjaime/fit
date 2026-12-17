@@ -11,7 +11,7 @@ import * as M from '../dominio/menu.ts'
 import type { Receta, TipoComida } from '../dominio/tipos.ts'
 import { formatearCantidad } from '../dominio/compra.ts'
 import { Boton, Campo, Contador, Hoja, Icono, NavSemana, Segmento, Vacio } from '../ui/base.tsx'
-import { Cabecera, useConexion } from '../ui/marco.tsx'
+import { Cabecera } from '../ui/marco.tsx'
 import { FilaEnlace } from '../ui/fila.tsx'
 import { compraDe, mayuscula, semanaTexto } from './comun.ts'
 
@@ -24,7 +24,6 @@ export function PantallaMenu() {
   const ir = (s: string) => setQ({ semana: s }, { replace: true })
   const [duplicar, setDuplicar] = useState(false)
   const [todas, setTodas] = useState(false)
-  const conexion = useConexion()
   const m = datos.menu
   const fin = sumarDias(semana, 6)
   const elegido = q.get('dia') ?? f
@@ -45,7 +44,6 @@ export function PantallaMenu() {
       <main className="contenido cocina-dia" style={{ ['--carton' as string]: 'var(--c-menu)' }}>
         {datos.propuesta && <div className="nota verde pila"><p><strong>Falta guardar tu menú.</strong> Hasta entonces, la compra no cambia.</p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Ver el menú propuesto</Link></div>}
         <NavSemana texto={semanaTexto(semana)} antes={() => ir(sumarDias(semana, -7))} despues={() => ir(sumarDias(semana, 7))} />
-        {!conexion && <p className="nota ambar">Para cambiar el menú hace falta conexión.</p>}
         {conf.filter((c) => c.tipo !== 'revisar' || mias.has(c.asignacion ?? '')).length > 0 && <div className="nota roja"><p className="etq">Hay algo que ajustar</p><ul>{[...new Set(conf.filter((c) => c.tipo !== 'revisar' || mias.has(c.asignacion ?? '')).map((c) => { const x = m.comidas.find((y) => y.id === c.comida)!; return `${mayuscula(formatear(x.fecha, 'medio'))}, ${NOMBRE_TIPO[x.tipo].toLowerCase()}: ${c.texto}` }))].map((t) => <li key={t}>{t}</li>)}</ul></div>}
         {deSemana.length === 0 ? !datos.propuesta && (
           <Vacio titulo="Semana sin menú"><p>Te lo preparamos con vuestras respuestas, o copia otra semana.</p><div className="pila g6"><Link className="boton primario" to={`/menu/propuesta?semana=${semana}`}>Hacer el menú de esta semana</Link><Boton onClick={() => setDuplicar(true)}>Copiar otra semana</Boton></div></Vacio>

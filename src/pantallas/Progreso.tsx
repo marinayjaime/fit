@@ -108,7 +108,7 @@ function Revision({ semana }: { semana: string }) {
       <Segmento etiqueta="Energía" valor={String(x.energia ?? '')} opciones={opciones(['Baja', 'Normal', 'Alta'])} cambiar={(v) => setX({ ...x, energia: Number(v) })} />
       <Segmento etiqueta="Los entrenos han sido" valor={String(x.dificultad ?? '')} opciones={opciones(['Fáciles', 'Justos', 'Duros'])} cambiar={(v) => setX({ ...x, dificultad: Number(v) })} />
       <Campo etiqueta="Qué conviene ajustar">{(p) => <textarea {...p} maxLength={500} value={x.nota} onChange={(e) => setX({ ...x, nota: e.target.value })} />}</Campo>
-      <Boton onClick={() => void almacen.hacer((b) => b.guardar('revisiones', { semana, ...x }), ['revisiones'], 'Revisión guardada.')}>Guardar revisión</Boton>
+      <Boton onClick={() => void almacen.hacer((b) => b.guardar('revisiones', { semana, ...x }), 'Revisión guardada.')}>Guardar revisión</Boton>
       <div className="fila envuelve"><Link className="boton chico" to="/entreno">Ajustar los próximos días</Link><Link className="boton chico" to={`/menu?semana=${sumarDias(semana, 7)}`}>Ver el menú siguiente</Link></div>
     </section>
   )
@@ -165,10 +165,10 @@ function Medidas() {
     if (!valor.trim() || !Number.isFinite(v) || v <= 0 || v >= 500) { setError(`Escribe un número válido en ${u}.`); return }
     // Una medida por tipo y día: repetir la fecha corrige la que había.
     const id = edita?.id ?? xs.find((m) => m.fecha === fecha)?.id ?? uuidNuevo()
-    void almacen.hacer((b) => b.guardar('medidas', { id, fecha, tipo, valor: Math.round(v * 10) / 10 }), ['medidas'], 'Medida guardada.').then((ok) => { if (ok) { setValor(''); setEdita(null); setFecha(hoy()) } })
+    void almacen.hacer((b) => b.guardar('medidas', { id, fecha, tipo, valor: Math.round(v * 10) / 10 }), 'Medida guardada.').then((ok) => { if (ok) { setValor(''); setEdita(null); setFecha(hoy()) } })
   }
   return (
-    <section className="pila" aria-label="Peso y medidas"><div className="fila entre envuelve"><Boton chico texto onClick={() => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ocultarMedidas: true } }), ['ajustes'], 'Tarjeta oculta. Puedes recuperarla en Ajustes.')}>Ocultar</Boton></div>
+    <section className="pila" aria-label="Peso y medidas"><div className="fila entre envuelve"><Boton chico texto onClick={() => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ocultarMedidas: true } }), 'Tarjeta oculta. Puedes recuperarla en Ajustes.')}>Ocultar</Boton></div>
       <form className="pila" onSubmit={guardar} noValidate>
         <Campo etiqueta="Medida">{(p) => <select {...p} value={tipo} disabled={!!edita} onChange={(e) => setTipo(e.target.value as Medida['tipo'])}>{(Object.keys(TIPOS) as Medida['tipo'][]).map((t) => <option key={t} value={t}>{TIPOS[t][0]}</option>)}</select>}</Campo>
         <div className="fila" style={{ alignItems: 'start' }}><div className="crece"><Campo etiqueta="Fecha">{(p) => <input {...p} type="date" max={hoy()} value={fecha} onChange={(e) => setFecha(e.target.value || hoy())} />}</Campo></div><div className="crece"><Campo etiqueta={`Valor (${u})`} error={error}>{(p) => <input {...p} inputMode="decimal" value={valor} onChange={(e) => { setValor(e.target.value); setError(null) }} />}</Campo></div></div>
@@ -177,7 +177,7 @@ function Medidas() {
       {puntos.length >= 2 && <GraficoLinea key={tipo} puntos={puntos} tendencia={tendencia(puntos)} unidad={u} titulo={TIPOS[tipo][0]} />}
       {puntos.length > 0 && puntos.length < MINIMO_TENDENCIA && <p className="peq suave">La tendencia aparece a partir de {MINIMO_TENDENCIA} registros.</p>}
       {xs.length > 0 && <details><summary>Editar registros ({xs.length})</summary><ul>{[...xs].reverse().map((m) => <li key={m.id} className="fila entre" style={{ borderBottom: '1px solid var(--linea)', minHeight: 52 }}><span className="num">{formatear(m.fecha, 'corto')}: <strong>{m.valor.toLocaleString('es-ES')} {u}</strong></span><span><Boton chico texto aria-label={`Editar el registro del ${formatear(m.fecha, 'largo')}`} onClick={() => { setEdita(m); setFecha(m.fecha); setValor(String(m.valor).replace('.', ',')) }}>Editar</Boton><Boton chico texto aria-label={`Borrar el registro del ${formatear(m.fecha, 'largo')}`} onClick={() => setBorra(m)}>Borrar</Boton></span></li>)}</ul></details>}
-      <Confirmar titulo="Borrar medida" peligro abierta={!!borra} cerrar={() => setBorra(null)} si="Borrar" aceptar={() => void almacen.hacer((b) => b.borrar('medidas', { id: borra!.id }), ['medidas'], 'Medida borrada.').then(() => setBorra(null))}><p>Se borra el registro del {borra && formatear(borra.fecha, 'largo')}.</p></Confirmar>
+      <Confirmar titulo="Borrar medida" peligro abierta={!!borra} cerrar={() => setBorra(null)} si="Borrar" aceptar={() => void almacen.hacer((b) => b.borrar('medidas', { id: borra!.id }), 'Medida borrada.').then(() => setBorra(null))}><p>Se borra el registro del {borra && formatear(borra.fecha, 'largo')}.</p></Confirmar>
     </section>
   )
 }

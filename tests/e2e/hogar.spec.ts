@@ -1,3 +1,5 @@
+import { INGREDIENTES } from '../../src/contenido/ingredientes.ts'
+import { PRODUCTO } from '../../src/contenido/mercadona.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { abrir, abrirPasillos, cambiarFecha, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
 
@@ -61,9 +63,11 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     // Marcar, subir la cantidad y ver lo que falta.
     await articulo(page, /contramuslo/i).first().click()
     await expect(articulo(page, /contramuslo/i).first()).toHaveAttribute('aria-checked', 'true')
-    await page.getByRole('button', { name: 'Añadir artículo' }).click()
+    await page.getByRole('button', { name: 'Añadir productos' }).click()
+    await page.getByText('Otra cosa', { exact: true }).click()
     await page.getByLabel('Qué', { exact: true }).fill('Papel de cocina')
     await page.getByRole('dialog').getByRole('button', { name: 'Añadir', exact: true }).click()
+    await page.getByRole('button', { name: 'Listo' }).click()
     await expect(articulo(page, /Papel de cocina/)).toBeVisible()
 
     // La otra cuenta ve lo mismo y edita otra fila.
@@ -106,7 +110,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await page.goto('./#/compra')
     await abrirPasillos(page)
-    const opciones = page.getByRole('button', { name: new RegExp(`^Opciones de ${otro}$`, 'i') })
+    const opciones = page.getByRole('button', { name: `Opciones de ${PRODUCTO[INGREDIENTES.find((i) => i.nombre === otro)!.id]!.nombre}`, exact: true })
     await expect(opciones).toBeVisible()
     await opciones.click()
     await expect(page.getByRole('dialog')).toContainText(plato.split('\n')[0]!)
@@ -128,7 +132,7 @@ test('de un plato a su receta, de ahí a cambiarlo, y de la compra a la receta',
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Compra' }).click()
   await page.getByRole('button', { name: /^Opciones de/ }).first().click()
-  await page.getByRole('dialog').getByRole('link').first().click()
+  await page.getByRole('dialog').locator('.enlace-fila').first().click()
   await expect(page.getByRole('heading', { name: 'Ingredientes' })).toBeVisible()
 })
 
@@ -139,7 +143,7 @@ test('Criterio 9: lo personal de Marina no sale en el perfil de Jaime ni en lo c
   await cambiarPersona(page, 'jaime')
   await expect(page.getByText('Pregunta 1 de 11')).toBeVisible()
   // Lo que recibe el perfil de Jaime y las tablas de casa.
-  const todo = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /^fit-demo:(copia:jaime|tabla:(menu|prep|asig|compra|cocina|recetas))/.test(k))))
+  const todo = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /^fit-demo:(filas:jaime|tabla:(menu|prep|asig|compra|cocina|recetas))/.test(k))))
   expect(todo).toContain('preparaciones')
   expect(todo).not.toContain(MARINA_FICTICIA.nutricion.restricciones.texto)
   expect(todo).not.toContain('frutos-cascara')
@@ -237,4 +241,30 @@ test('el peso se pregunta una vez, se ve en Progreso, se corrige y se borra', as
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/81[.,]5|77[.,]5/)
   await page.goto('./#/progreso')
   await expect(page.getByRole('button', { name: 'Poner un objetivo' })).toBeVisible()
+})
+
+test('productos con foto: se añaden con un toque, con cantidad, y lo que no está se escribe', async ({ page }) => {
+  // Sin la tienda delante: las fotos no cargan y la lista tiene que servir igual.
+  await page.route('https://prod-mercadona.imgix.net/**', (r) => r.abort())
+  await abrir(page, '2026-12-21')
+  await preparar(page, 'jaime')
+  await page.goto('./#/compra')
+  await page.getByRole('button', { name: 'Añadir productos' }).click()
+  const hoja = page.getByRole('dialog', { name: 'Añadir productos' })
+  await hoja.getByRole('button', { name: 'Añadir Ketchup Hacendado' }).click()
+  await hoja.getByRole('group', { name: 'Cantidad de Ketchup Hacendado' }).getByRole('button', { name: 'Uno más' }).click()
+  await hoja.getByLabel('Buscar').fill('huevos camperas')
+  await hoja.getByRole('button', { name: 'Añadir Huevos de gallinas camperas' }).click()
+  await hoja.getByLabel('Buscar').fill('tomates ramallet')
+  await expect(hoja.getByLabel('Qué')).toHaveValue('tomates ramallet')
+  await hoja.getByRole('button', { name: 'Añadir', exact: true }).click()
+  await expect(hoja.getByLabel('Buscar')).toHaveValue('')
+  await hoja.getByRole('button', { name: 'Listo' }).click()
+  await abrirPasillos(page)
+  await expect(page.getByRole('checkbox', { name: /Ketchup Hacendado/ })).toContainText('2')
+  await expect(page.getByRole('checkbox', { name: /Tomates ramallet/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Opciones de Huevos de gallinas camperas' }).click()
+  await expect(page.getByRole('link', { name: 'Ver precio en Mercadona' })).toHaveAttribute('href', 'https://tienda.mercadona.es/product/15768/huevos-gallinas-camperas-paquete')
+  await page.getByRole('button', { name: 'Quitar artículo' }).click()
+  await expect(page.getByRole('checkbox', { name: /Huevos de gallinas camperas/ })).toHaveCount(0)
 })

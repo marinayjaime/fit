@@ -9,7 +9,7 @@ export class BackendGoogle extends Backend {
   private readonly persona: Persona
   constructor(url: string, persona: Persona) { super(); this.url = url; this.persona = persona }
 
-  protected async pedir(peticion: Peticion): Promise<Respuesta> {
+  async pedir(peticion: Peticion): Promise<Respuesta> {
     if (!estaConectado()) throw new ErrorFit('red', SIN_RED)
     let x: { ok?: boolean; r?: unknown; tablas?: Respuesta['tablas']; error?: string; reintentar?: boolean } | null
     try {

@@ -9,7 +9,7 @@ export class BackendDemo extends Backend {
   private readonly persona: Persona
   constructor(persona: Persona) { super(); this.persona = persona }
 
-  protected async pedir(p: Peticion): Promise<Respuesta> {
+  async pedir(p: Peticion): Promise<Respuesta> {
     if (!estaConectado()) throw new ErrorFit('red', SIN_RED)
     const motor = new Motor(this.persona, { hoy: fechaEnMadrid(ahora()), ahora: ahora().toISOString(), uuid: uuidNuevo }, (t) => leer<Fila[]>(`${PREFIJO}:tabla:${t}`) ?? [])
     const x = motor.ejecutar(p)

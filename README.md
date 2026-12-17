@@ -98,9 +98,11 @@ Con la app ya abierta una vez, se pueden consultar el catálogo, las fichas, el 
 
 Al cambiar de persona no se pierde nada: lo pendiente se queda en el móvil y se envía cuando esa persona vuelva a entrar con conexión.
 
-Cada cambio tarda uno o dos segundos en llegar a la hoja. Al volver a la app se cargan los cambios del otro móvil.
+Al volver a la app se cargan los cambios del otro móvil.
 
-Cambiar el menú, la compra, el plan o mover sesiones necesita conexión. Son cambios que la otra persona puede estar editando a la vez.
+El menú, la compra y el plan también se cambian sin conexión. Si la otra persona cambió antes lo mismo, gana lo suyo: la app avisa y enseña la versión más reciente. Solo borrar datos espera a que la hoja lo confirme.
+
+La hoja de Google tarda unos segundos en contestar. Por eso cada cambio se aplica primero en el móvil, con las mismas reglas que el script, y se envía después.
 
 ## Servicios externos y posible coste
 

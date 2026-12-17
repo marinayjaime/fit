@@ -39,7 +39,7 @@ export function Ajustes() {
     entrenos: datos.visitas.length + datos.entrenos.length + datos.revisiones.length > 0,
     todo: true,
   }
-  const pref = (x: PreferenciasApp, ok?: string) => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ...x } }), ['ajustes'], ok)
+  const pref = (x: PreferenciasApp, ok?: string) => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ...x } }), ok)
   const marca = hoy()
   const bajar = (xs: { archivo: string; texto: string }[]) => xs.forEach((x, i) => window.setTimeout(() => descargar(`fit-${x.archivo}-${marca}.csv`, x.texto, 'text/csv;charset=utf-8'), i * 250))
   const fallidas = pendientes.filter((p) => p.error)
@@ -74,18 +74,17 @@ export function Ajustes() {
         {__FIT_DEMO__ && <Boton texto onClick={() => { salir(); for (const k of Object.keys(localStorage)) if (k.startsWith('fit-demo:')) localStorage.removeItem(k); location.hash = '#/'; location.reload() }}>Reiniciar la demo</Boton>}
         <p className="peq suave">FIT ofrece pautas generales, no consejo médico.{ES_DEMO && ' Esta es una demo con datos ficticios.'}</p>
       </main>
-      <Confirmar titulo={borra ? BORRADOS[borra][0] : ''} peligro abierta={!!borra} cerrar={() => setBorra(null)} si="Borrar definitivamente" aceptar={() => void (async () => {
+      <Confirmar titulo={borra ? BORRADOS[borra][0] : ''} peligro abierta={!!borra} cerrar={() => setBorra(null)} si={ocupado ? 'Borrando…' : 'Borrar definitivamente'} aceptar={() => void (async () => {
         if (ocupado) return
         setOcupado(true)
-        await almacen.sincronizar()
         const cual = borra!
-        const ok = await almacen.hacer(async (b) => {
+        const ok = await almacen.hacerEnLaHoja(async (b) => {
           await b.rpc('borrar_mis_datos', { p_ambito: cual })
           if (cual !== 'medidas') return
           if (datos.ajustes.pesoObjetivo != null) await b.guardar('ajustes', { preferencias: { ...datos.ajustes, pesoObjetivo: null } })
           if (enBorrador) await b.guardar('cuestionarios', { borrador: enBorrador.respuestas, paso: datos.borrador!.paso })
           guardarLocal(claveBorrador(yo.id), null)
-        }, ['medidas', 'entrenos', 'series', 'visitas', 'revisiones', 'sesiones', 'semanas', 'planes', 'propuesta', 'cuestionario', 'cocina', 'ajustes'], 'Datos borrados.')
+        }, 'Datos borrados.')
         setOcupado(false); setBorra(null)
         if (ok && cual === 'todo') { guardarLocal(claveBorrador(yo.id), null); void ir('/cuestionario', { replace: true }) }
       })()}><p>{borra && BORRADOS[borra][1]}</p><p>No se puede deshacer. Si quieres una copia, exporta antes tus datos.</p></Confirmar>

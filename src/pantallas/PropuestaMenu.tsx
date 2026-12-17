@@ -82,7 +82,7 @@ export function PropuestaMenu() {
         ))}
         <p className="nota">Al guardarlo, {otra?.nombre ?? 'la otra persona'} verá estos platos, raciones y cambios de ingrediente. Nunca el motivo.</p>
         <Boton className="publicar-menu" primario ancho disabled={ocupado} aria-busy={ocupado} onClick={() => void publicar()}>{ocupado ? 'Guardando…' : 'Usar este menú'}</Boton>
-        {propuesta && <Boton texto onClick={() => void almacen.hacer((b) => b.actualizar('propuestas_menu', { estado: 'descartada' }, { id: propuesta.id }), ['propuesta'], 'Menú propuesto descartado.').then((ok) => { if (ok) void ir('/menu') })}>Descartar este menú</Boton>}
+        {propuesta && <Boton texto onClick={() => void almacen.hacer((b) => b.actualizar('propuestas_menu', { estado: 'descartada' }, { id: propuesta.id }), 'Menú propuesto descartado.').then((ok) => { if (ok) void ir('/menu') })}>Descartar este menú</Boton>}
         <p className="peq suave">Hasta el {formatear(sumarDias(lunesDe(desde), semanas * 7 - 1), 'dia-mes')}. Comprobad etiquetas y trazas de los productos que compréis.</p>
       </main>
     </>

@@ -148,7 +148,7 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
         {alt && !alt.gimnasio.length && !alt.casa.length && <p>No hay otra opción en el catálogo compatible con lo que evitas. Puedes saltarte este ejercicio.</p>}
       </Hoja>
       <Confirmar titulo="Registrar solo la asistencia" abierta={preguntar === 'fin'} cerrar={() => setPreguntar(null)} si="Marcar asistencia y terminar" aceptar={fin}><p>No has marcado ninguna serie. La visita cuenta igual y podrás añadirlas después.</p></Confirmar>
-      <Confirmar titulo="Borrar entrenamiento" peligro abierta={preguntar === 'borrar'} cerrar={() => setPreguntar(null)} si="Borrar entrenamiento" aceptar={() => void almacen.sincronizar().then(() => almacen.hacer((b) => b.rpc('borrar_entreno', { p_id: e.id, p_con_visita: true }), ['entrenos', 'series', 'visitas'], 'Entrenamiento borrado.')).then((ok) => { if (ok) { t.quitar(); void ir('/hoy') } else setPreguntar(null) })}>
+      <Confirmar titulo="Borrar entrenamiento" peligro abierta={preguntar === 'borrar'} cerrar={() => setPreguntar(null)} si="Borrar entrenamiento" aceptar={() => void almacen.hacer((b) => b.rpc('borrar_entreno', { p_id: e.id, p_con_visita: true }), 'Entrenamiento borrado.').then((ok) => { if (ok) { t.quitar(); void ir('/hoy') } else setPreguntar(null) })}>
         <p>Se borran las {series.length} series registradas y la visita de esta sesión. No se puede deshacer.</p><p className="suave">La sesión sigue en tu calendario como pendiente.</p></Confirmar>
     </div>
   )

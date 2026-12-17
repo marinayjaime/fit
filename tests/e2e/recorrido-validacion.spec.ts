@@ -5,7 +5,14 @@ import { abrir, cenaDelLunes, letraAncha, preparar, sinDesborde, verCompra } fro
 const hoja = (page: Page) => page.getByRole('dialog')
 const cerrar = (page: Page) => page.getByRole('button', { name: 'Cerrar', exact: true }).click()
 /** El número y la unidad van unidos por un espacio que no se parte. */
-const cantidad = async (l: Locator) => (await l.locator('.num').innerText()).replace(/\s+/g, ' ').trim()
+/** Lo que pide el menú está en las opciones de cada tarjeta. */
+const cantidades = async (page: Page, l: Locator) => {
+  await l.locator('..').getByRole('button', { name: /^Opciones/ }).click()
+  const t = await hoja(page).locator('p .num').allInnerTexts()
+  await cerrar(page)
+  return t.map((x) => x.replace(/\s+/g, ' ').trim())
+}
+const cantidad = async (page: Page, l: Locator) => (await cantidades(page, l))[0]!
 const TORTILLAS = /tortillas.*maíz/i
 
 /** Deja 2 tortillas pendientes y las que pedía el menú, ya mantenidas, en el carro. */
@@ -14,7 +21,7 @@ async function pendientesYCompradas(page: Page): Promise<string> {
   const casilla = page.getByRole('checkbox', { name: TORTILLAS })
   await page.goto('./#/compra?vista=lista')
   await page.getByLabel('Buscar').fill('tortillas maíz')
-  const pedidas = await cantidad(casilla)
+  const pedidas = await cantidad(page, casilla)
   await casilla.click()
   await verCompra(page, 'En el súper')
   await casilla.click()
@@ -43,7 +50,7 @@ test('«Quitar de la lista» quita lo pendiente y deja lo comprado en el carro',
   await page.getByRole('button', { name: 'Quitar de la lista' }).click()
   const quedan = async () => {
     await expect(casilla).toHaveCount(1)
-    await expect(carro.locator('.num')).toHaveText(pedidas)
+    expect(await cantidades(page, carro)).toEqual([pedidas])
     await expect(carro).toHaveAttribute('aria-checked', 'true')
     await expect(page.locator('.barra-compra')).toContainText('En el súper 0')
   }
@@ -96,7 +103,7 @@ test('«Mantener» conserva lo comprado y lo pendiente, cada uno con su cantidad
   await page.getByLabel('Buscar').fill('tortillas maíz')
   await casilla.click()
   await verCompra(page, 'En el súper')
-  const pedidas = await cantidad(casilla)
+  const pedidas = await cantidad(page, casilla)
   expect(pedidas).toMatch(/^\d+ ud$/)
   expect(pedidas).not.toBe('2 ud')
   await casilla.click()
@@ -112,7 +119,7 @@ test('«Mantener» conserva lo comprado y lo pendiente, cada uno con su cantidad
   const comprobar = async () => {
     await expect(casilla).toHaveCount(2)
     await expect(pendiente.locator('.num')).toHaveText('2 ud')
-    await expect(carro.locator('.num')).toHaveText(pedidas)
+    expect(await cantidades(page, carro)).toEqual([pedidas])
     await expect(page.locator('.barra-compra')).toContainText('En el súper 1')
   }
   await comprobar()
@@ -129,7 +136,7 @@ test('«Mantener» conserva lo comprado y lo pendiente, cada uno con su cantidad
   // Comprar lo que faltaba lo junta todo, sin perder cantidades.
   await pendiente.click()
   await expect(casilla).toHaveCount(1)
-  for (const x of ['2 ud', pedidas]) await expect(carro.locator('.num')).toContainText(x)
+  expect((await cantidades(page, carro)).sort()).toEqual(['2 ud', pedidas].sort())
   // Si el menú vuelve a pedirlas, son las mismas: ya están en el carro.
   await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
   await page.goto('./#/compra?vista=super')
@@ -144,7 +151,7 @@ test('«Mantener» lo pendiente no lo da por comprado', async ({ page }) => {
   const casilla = page.getByRole('checkbox', { name: TORTILLAS })
   await page.goto('./#/compra?vista=lista')
   await page.getByLabel('Buscar').fill('tortillas maíz')
-  const pedidas = await cantidad(casilla)
+  const pedidas = await cantidad(page, casilla)
   await casilla.click()
   await cenaDelLunes(page, 'revuelto', /Revuelto de champiñones/, null)
   await page.goto('./#/compra?vista=super')
@@ -154,7 +161,7 @@ test('«Mantener» lo pendiente no lo da por comprado', async ({ page }) => {
   await expect(page.getByText('Ya no lo pide el menú')).toHaveCount(0)
   await page.reload()
   await expect(casilla).toHaveAttribute('aria-checked', 'false')
-  await expect(casilla.locator('.num')).toHaveText(pedidas)
+  expect(await cantidades(page, casilla)).toEqual([pedidas])
   // Quitarlo de la lista lo quita del todo.
   await page.getByRole('button', { name: /^Opciones de .*tortillas/i }).click()
   await page.getByRole('button', { name: 'Quitar de la lista' }).click()
@@ -172,12 +179,12 @@ test('la sesión empezada cabe en 360 px con la letra al doble, en todos sus eje
     await sinDesborde(page)
     const mal = await page.evaluate(() => {
       const raiz = document.querySelector('dialog[open]') ?? document.body
-      const visibles = [...raiz.querySelectorAll<HTMLElement>('button, a, input, select, .avance, .registro, .video')].filter((x) => x.offsetParent && !x.closest('.saltos, .solo-lector'))
+      const visibles = [...raiz.querySelectorAll<HTMLElement>('button, a, input, select, .avance, .registro, .video')].filter((x) => x.offsetParent && !x.closest('.solo-lector'))
       return visibles.filter((x) => { const r = x.getBoundingClientRect(); return r.right > document.documentElement.clientWidth + 0.5 || r.left < -0.5 || (x.matches('button, a') && x.scrollWidth > x.clientWidth + 1) })
         .map((x) => `${x.className || x.tagName}: ${x.textContent.slice(0, 30)}`)
     })
     // Ninguna palabra se sale de la pantalla ni de la ficha en la que está.
-    const cortadas = await page.evaluate(() => [...(document.querySelector('dialog[open]') ?? document.body).querySelectorAll<HTMLElement>('h1, h2, h3, strong, p, span')].filter((x) => x.offsetParent && !x.closest('.saltos, .solo-lector')).filter((x) => {
+    const cortadas = await page.evaluate(() => [...(document.querySelector('dialog[open]') ?? document.body).querySelectorAll<HTMLElement>('h1, h2, h3, strong, p, span')].filter((x) => x.offsetParent && !x.closest('.solo-lector')).filter((x) => {
       const r = document.createRange(); r.selectNodeContents(x)
       const limite = (x.closest('.ficha, .registro') ?? document.documentElement).getBoundingClientRect()
       return [...r.getClientRects()].some((y) => y.width > 0 && (y.right > limite.right + 0.5 || y.left < limite.left - 0.5))

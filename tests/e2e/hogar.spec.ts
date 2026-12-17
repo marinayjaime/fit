@@ -1,10 +1,16 @@
 import { INGREDIENTES } from '../../src/contenido/ingredientes.ts'
 import { PRODUCTO } from '../../src/contenido/mercadona.ts'
 import { expect, test, type Page } from '@playwright/test'
-import { abrir, elegirDelMenu, verCompra, cambiarFecha, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
+import { abrir, elegirDelMenu, verCompra, desplegar, cambiarFecha, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder } from './ayudas.ts'
 
 const articulo = (page: Page, nombre: RegExp) => page.getByRole('checkbox', { name: nombre })
-const cantidad = async (page: Page, nombre: RegExp) => Number.parseFloat((await articulo(page, nombre).first().locator('.num').innerText()).replace(',', '.'))
+/** Lo que pide el menú no está en la tarjeta, sino en sus opciones. */
+const cantidad = async (page: Page, nombre: RegExp) => {
+  await page.locator('.articulo').filter({ has: articulo(page, nombre) }).first().getByRole('button', { name: /^Opciones/ }).click()
+  const t = await page.getByRole('dialog').locator('p .num').first().innerText()
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  return Number.parseFloat(t.replace(',', '.'))
+}
 
 test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
   test('borrador sin efecto, comer fuera, raciones distintas, sustitución y estados de compra', async ({ page }) => {
@@ -15,7 +21,12 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await page.goto('./#/menu')
     await page.getByRole('link', { name: /^Ver lista de la compra/ }).click()
     await expect(page.getByText('La lista está vacía')).toBeVisible()
-    await expect(page.getByRole('checkbox', { name: /Menú/ }).first()).toBeVisible()
+    // Las secciones empiezan plegadas, y en las tarjetas no hay etiquetas, cantidades ni explicaciones.
+    await expect(page.locator('.compra').getByRole('checkbox')).toHaveCount(0)
+    await desplegar(page)
+    await expect(page.locator('[data-menu]').first()).toBeVisible()
+    await expect(page.locator('.compra .etiqueta, .compra .num')).toHaveCount(0)
+    await expect(page.getByText('Toca lo que hace falta')).toHaveCount(0)
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
     await cambiarPersona(page, 'jaime')
     await responder(page, JAIME_FICTICIO)
@@ -60,6 +71,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await expect(hoja.getByRole('region', { name: 'Jaime' }).locator('output')).toHaveText('1,5')
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await page.goto('./#/compra')
+    await desplegar(page)
     await articulo(page, /contramuslo/i).first().click()
     await verCompra(page, 'En el súper')
     const antes = await cantidad(page, /contramuslo/i)
@@ -112,6 +124,7 @@ test.describe('Criterios 7 y 8: menú y compra del hogar', () => {
     await expect(page.getByText('Ingrediente actualizado en la compra.')).toBeVisible()
     await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await page.goto('./#/compra')
+    await desplegar(page)
     const opciones = page.getByRole('button', { name: `Opciones de ${PRODUCTO[INGREDIENTES.find((i) => i.nombre === otro)!.id]!.nombre}`, exact: true })
     await expect(opciones).toBeVisible()
     await opciones.click()
@@ -133,6 +146,7 @@ test('de un plato a su receta, de ahí a cambiarlo, y de la compra a la receta',
   await expect(page.getByText('Receta cambiada.')).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Compra' }).click()
+  await desplegar(page)
   await page.getByRole('button', { name: /^Opciones de/ }).first().click()
   await page.getByRole('dialog').locator('.enlace-fila').first().click()
   await expect(page.getByRole('heading', { name: 'Ingredientes' })).toBeVisible()
@@ -202,8 +216,8 @@ test('vista semanal, pasos de cocina y artículos cubiertos en la demo móvil', 
   await page.goto('./#/progreso')
   await expect(page.getByRole('heading', { name: 'Entrenos hechos' })).toBeVisible()
   await expect(page.getByText('Revisión de la semana')).toHaveCount(0)
-  await page.getByText('Apuntar peso o medidas', { exact: true }).click()
-  await expect(page.getByLabel('Valor (kg)')).toBeVisible()
+  await expect(page.getByText(/Apuntar peso|medidas/)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Semanas' })).toHaveCount(0)
 })
 
 test('el peso se pregunta una vez, se ve en Progreso, se corrige y se borra', async ({ page }) => {
@@ -213,7 +227,7 @@ test('el peso se pregunta una vez, se ve en Progreso, se corrige y se borra', as
   await page.goto('./#/ajustes')
   await page.getByText('Borrar datos').click()
   await expect(page.getByRole('button', { name: 'Borrar todos mis datos' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Borrar peso y medidas' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Borrar mi peso' })).toHaveCount(0)
   await page.goto('./#/cuestionario?paso=peso')
   await page.getByLabel('Peso actual, en kilos').fill('siete')
   await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
@@ -223,12 +237,17 @@ test('el peso se pregunta una vez, se ve en Progreso, se corrige y se borra', as
   await confirmar(page)
   await page.goto('./#/progreso')
   const peso = page.getByRole('region', { name: 'Peso', exact: true })
-  await expect(peso.getByText('81,5 kg', { exact: true }).first()).toBeVisible()
-  await expect(peso.getByText('78 kg', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Cambiar el objetivo' }).click()
-  await page.getByLabel('Peso objetivo, en kilos').fill('77,5')
-  await page.getByRole('button', { name: 'Guardar objetivo' }).click()
-  await expect(peso.getByText('77,5 kg', { exact: true })).toBeVisible()
+  const actual = peso.getByLabel('Actual'), objetivo = peso.getByLabel('Objetivo')
+  await expect(actual).toHaveValue('81,5')
+  await expect(objetivo).toHaveValue('78')
+  // Se cambian ahí mismo: al salir del campo o con Intro.
+  await objetivo.fill('8')
+  await objetivo.press('Enter')
+  await expect(peso.getByRole('alert')).toContainText('entre 30 y 300')
+  await objetivo.fill('77,5')
+  await objetivo.press('Enter')
+  await expect(page.getByText('Objetivo guardado.')).toBeVisible()
+  await expect(peso.getByText(/en \d+ días?/), 'con un solo peso no hay nada que comparar').toHaveCount(0)
   // El cuestionario parte de lo último guardado y no duplica el registro.
   await page.goto('./#/cuestionario?paso=peso')
   await expect(page.getByLabel('Peso actual, en kilos')).toHaveValue('81,5')
@@ -239,13 +258,28 @@ test('el peso se pregunta una vez, se ve en Progreso, se corrige y se borra', as
   await cambiarPersona(page, 'jaime')
   await page.goto('./#/ajustes')
   await page.getByText('Borrar datos').click()
-  await page.getByRole('button', { name: 'Borrar peso y medidas' }).click()
+  await page.getByRole('button', { name: 'Borrar mi peso' }).click()
   await page.getByRole('button', { name: 'Borrar definitivamente' }).click()
   await expect(page.getByText('Datos borrados.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Borrar peso y medidas' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Borrar mi peso' })).toHaveCount(0)
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/81[.,]5|77[.,]5/)
   await page.goto('./#/progreso')
-  await expect(page.getByRole('button', { name: 'Poner un objetivo' })).toBeVisible()
+  await expect(actual).toHaveValue('')
+  await expect(objetivo).toHaveValue('')
+})
+
+test('al cambiar el peso dice cuántos días han pasado', async ({ page }) => {
+  await abrir(page, '2026-12-21')
+  await entrar(page, 'jaime')
+  await responder(page, { ...JAIME_FICTICIO, entreno: { ...JAIME_FICTICIO.entreno, peso: 99, pesoObjetivo: 90 } })
+  await confirmar(page)
+  const peso = page.getByRole('region', { name: 'Peso', exact: true })
+  const pesar = async (fecha: string, kg: string) => { await cambiarFecha(page, fecha); await page.goto('./#/progreso'); await peso.getByLabel('Actual').fill(kg); await peso.getByLabel('Objetivo').focus(); await expect(page.getByText('Peso guardado.')).toBeVisible() }
+  await pesar('2027-01-10', '95')
+  await expect(peso).toContainText('De 99 kg a 95 kg en 20 días')
+  await pesar('2027-02-04', '92')
+  await expect(peso).toContainText('De 99 kg a 92 kg en 45 días')
+  await expect(peso).toContainText('Último cambio: de 95 kg a 92 kg en 25 días')
 })
 
 test('la compra: todos los productos a la vista, se tocan los que hacen falta y en el súper solo salen esos', async ({ page }) => {
@@ -260,13 +294,16 @@ test('la compra: todos los productos a la vista, se tocan los que hacen falta y 
   await verCompra(page, 'En el súper')
   await expect(page.getByRole('heading', { name: 'La lista está vacía' })).toBeVisible()
   await page.getByRole('button', { name: 'Hacer la lista' }).click()
+  await desplegar(page)
   const kefir = page.getByRole('region', { name: 'Frigorífico' }).getByRole('checkbox', { name: /Kéfir/ })
   await expect(kefir).toHaveAttribute('aria-checked', 'false')
   await kefir.click()
   await expect(kefir).toHaveAttribute('aria-checked', 'true')
   await casilla(/Ketchup/).click()
-  await page.getByRole('button', { name: /^Uno más de Ketchup/ }).click()
-  await expect(page.getByRole('group', { name: /^Cantidad de Ketchup/ }).locator('output')).toHaveText('2')
+  await page.getByRole('button', { name: 'Opciones de Ketchup' }).click()
+  await page.getByRole('button', { name: 'Más: Unidades: Ketchup' }).click()
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await expect(casilla(/Ketchup/).locator('.num')).toHaveText('2 ud')
   // Volver a tocar lo quita, y sigue en su sitio para otro día.
   await casilla(/Natillas/).click()
   await casilla(/Natillas/).click()
@@ -282,8 +319,8 @@ test('la compra: todos los productos a la vista, se tocan los que hacen falta y 
   const hoja = page.getByRole('dialog')
   await expect(hoja.getByRole('link', { name: 'Ver precio en Mercadona' })).toHaveAttribute('href', 'https://tienda.mercadona.es/product/31310/huevos-gallinas-camperas-paquete')
   await hoja.getByRole('button', { name: /^Más: Además del menú/ }).click()
+  await expect(hoja).toContainText('1 envase de 6')
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
-  await expect(casilla(/Huevos camperos/)).toContainText('1 envase de 6')
   await page.getByLabel('Buscar').fill('zzz')
   await page.getByRole('button', { name: 'Ver todos' }).click()
   await expect(page.getByLabel('Buscar')).toHaveValue('')

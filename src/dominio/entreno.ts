@@ -10,7 +10,7 @@ import { uuidDe } from './ids.ts'
  * Motor de entrenamiento: determinista y sin efectos. Mismas respuestas, mismo
  * catálogo y misma fecha de inicio producen siempre la misma propuesta.
  */
-export const VERSION_MOTOR = 2
+export const VERSION_MOTOR = 3
 export const SEMANAS_BLOQUE = 4
 const SEG_REPETICION = 4
 const SEG_TRANSICION = 60
@@ -246,9 +246,9 @@ function dosis(e: Ejercicio, papel: Hueco['papel'], r: RespuestasEntreno, semana
     const [min, max] = ([[20, 30], [30, 45], [45, 60]] as const)[nivel - 1]!
     return { series, min, max, descansoS: 45 }
   }
-  const rango: [number, number] = !principal ? [8, 12]
-    : r.objetivo === 'fuerza' ? (nivel === 1 ? [8, 10] : [6, 8])
-    : r.objetivo === 'resistencia' ? [12, 15] : nivel === 1 ? [10, 12] : [8, 12]
+  const rango: [number, number] = !principal ? [12, 15]
+    : r.objetivo === 'fuerza' ? (nivel === 1 ? [10, 12] : [8, 10])
+    : r.objetivo === 'resistencia' ? [15, 20] : [12, 15]
   const descansoS = !principal ? 45 : r.objetivo === 'fuerza' ? (nivel === 1 ? 90 : 120) : r.objetivo === 'resistencia' ? 45 : nivel === 1 ? 75 : 60
   return { series, min: rango[0], max: rango[1], descansoS }
 }
@@ -335,16 +335,16 @@ function construirVersion(
   return { ...v, minutos: dura(), avisos }
 }
 
-/** Cuánto hay que esforzarse. El peso lo elige cada persona; esto dice cómo saber si es el adecuado. */
+/** Cuánto hay que esforzarse: así se sabe si el peso indicado es el adecuado. */
 const CONSEJOS: Record<'inicio' | 'fuerte', [string, string, string, string]> = {
   inicio: [
-    'Elige un peso con el que al acabar cada serie podrías hacer 2 o 3 repeticiones más. La técnica va primero.',
+    'Empieza con el peso indicado: al acabar cada serie deberían quedarte 2 o 3 repeticiones. La técnica va primero.',
     'Si llegas al máximo de repeticiones en todas las series, sube un poco el peso.',
     'Busca que las dos últimas repeticiones de cada serie cuesten de verdad, sin perder la técnica.',
     'Intenta mejorar el peso o las repeticiones de la primera semana.',
   ],
   fuerte: [
-    'Elige un peso exigente: al acabar cada serie solo deberían quedarte 2 repeticiones. Si te sobran más, sube.',
+    'Empieza con el peso indicado: al acabar cada serie solo deberían quedarte 2 repeticiones. Si te sobran más, sube.',
     'Si llegas al máximo de repeticiones en todas las series, sube el peso más pequeño que puedas.',
     'Semana fuerte: una serie más en lo principal. Quédate a 1 repetición de no poder, con buena técnica.',
     'Intenta mejorar el peso o las repeticiones de la primera semana.',

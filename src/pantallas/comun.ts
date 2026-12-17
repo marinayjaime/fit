@@ -6,7 +6,9 @@ import { cosasDe, enCarro, porEstado } from './compra-cosas.ts'
 import { TIPOS_COMIDA } from '../dominio/cuestionario.ts'
 import { acuerdoSugerido, divergencias, proponerMenu, revisarRestricciones, type Cambio, type PreferenciasCocina, type Propuesta, type Restricciones } from '../dominio/menu.ts'
 import { fusionar, type Contexto, type Fusion } from '../dominio/planificacion.ts'
-import { generarPlan, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
+import { pesoSugerido, type PesoSugerido } from '../dominio/cargas.ts'
+import { generarPlan, nivelDe, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
+import { ultimaComparable } from '../dominio/progreso.ts'
 import { ajustarSemana } from '../dominio/semana.ts'
 import { diasEntre, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import type { Ejercicio, FechaCivil, ItemSesion, ModoSemana, PlanGenerado, Respuestas, RespuestasNutricion } from '../dominio/tipos.ts'
@@ -92,6 +94,10 @@ export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {
   return `${i.series > 1 ? `${i.series} × ` : ''}${rango}${u}${e.porLado ? ' por lado' : ''}`
 }
 
+/** El peso para hoy: el de la última vez, uno más si se quedó corto o, la primera, uno para empezar. */
+export const pesoDeHoy = (d: Datos, i: ItemSesion, e: Ejercicio, entreno = ''): PesoSugerido | null =>
+  pesoSugerido(e, i, nivelDe(d.confirmadas!.entreno), d.medidas.filter((m) => m.tipo === 'peso').at(-1)?.valor, ultimaComparable(d.series, d.entrenos, e.id, entreno)?.series)
+
 export const entrenoDe = (d: Datos, sesionId: string): Entreno | undefined => d.entrenos.find((e) => e.sesionId === sesionId)
 export const semanaTexto = (lunes: FechaCivil): string => {
   const f = (x: FechaCivil, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-ES', { ...o, timeZone: 'UTC' }).format(new Date(`${x}T00:00:00Z`))
@@ -99,12 +105,3 @@ export const semanaTexto = (lunes: FechaCivil): string => {
   return lunes.slice(0, 7) === fin.slice(0, 7) ? `${Number(lunes.slice(8))}-${f(fin, { day: 'numeric', month: 'long' })}` : `${f(lunes, { day: 'numeric', month: 'short' })} – ${f(fin, { day: 'numeric', month: 'short' })}`
 }
 export const mayuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
-
-export function descargar(nombre: string, contenido: string, tipo: string): void {
-  const url = URL.createObjectURL(new Blob([contenido], { type: tipo }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = nombre
-  a.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 5000)
-}

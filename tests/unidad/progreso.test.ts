@@ -12,13 +12,11 @@ describe('progreso', () => {
     expect(P.ultimaComparable(series, [{ id: 'a', fecha: fechas['a']! }, { id: 'b', fecha: fechas['b']! }], 'prensa', 'b')?.fecha).toBe('2026-12-21')
     expect(P.ultimaComparable(series, [{ id: 'b', fecha: fechas['b']! }], 'goblet', 'b')).toBeNull()
   })
-  it('no muestra tendencia con pocos datos', () => {
-    const p = (valor: number) => ({ fecha: '2026-12-21', valor, etiqueta: '' })
-    expect(P.tendencia([p(1), p(2), p(3)])).toBeNull()
-    expect(P.tendencia([p(70), p(71), p(69), p(70), p(68)])?.map((x) => x.valor)).toEqual([70, 69.5])
-  })
-  it('el CSV escapa separadores y neutraliza fórmulas', () => {
-    expect(P.csv(['a', 'b'], [['x;y', 1.5], ['=SUM(A1)', null]])).toBe('﻿a;b\r\n"x;y";1,5\r\n\'=SUM(A1);\r\n')
+  it('cuenta los días entre un peso y otro', () => {
+    const p = (fecha: string, valor: number) => ({ fecha, valor })
+    expect(P.cambioPeso([p('2026-12-21', 99)])).toBeNull()
+    expect(P.cambioPeso([p('2026-12-21', 99), p('2027-02-04', 92)])).toEqual({ total: { de: 99, a: 92, dias: 45 }, tramo: null })
+    expect(P.cambioPeso([p('2026-12-21', 99), p('2027-01-10', 95), p('2027-02-04', 92)])).toEqual({ total: { de: 99, a: 92, dias: 45 }, tramo: { de: 95, a: 92, dias: 25 } })
   })
   it('el temporizador es correcto tras volver de segundo plano', () => {
     const t = P.tempIniciar(90, 1000)

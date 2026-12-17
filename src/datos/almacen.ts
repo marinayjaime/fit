@@ -22,7 +22,7 @@ export interface ContenidoEntreno { clase: ContenidoSesion['clase']; titulo: str
 export interface Medida { id: string; fecha: FechaCivil; tipo: 'peso' | 'cintura' | 'cadera' | 'pecho' | 'brazo' | 'muslo'; valor: number }
 export interface Revision { semana: FechaCivil; energia: number | null; dificultad: number | null; nota: string }
 export interface Plan { id: string; desde: FechaCivil; respuestas: Respuestas; activo: boolean; creado: string }
-export interface PreferenciasApp { pesoObjetivo?: number | null; ocultarMedidas?: boolean; sonido?: boolean; vibracion?: boolean; descansoAutomatico?: boolean }
+export interface PreferenciasApp { pesoObjetivo?: number | null; descansoAutomatico?: boolean }
 export interface ContenidoPropuesta { raciones?: Record<string, number>; semanas?: number; provisional?: boolean }
 
 export interface Datos {

@@ -1,27 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { COCINA } from '../contenido/cocina.ts'
-import { ejercicioPorId } from '../contenido/ejercicios.ts'
-import { NOMBRE_SECCION } from '../contenido/ingredientes.ts'
 import type { PreferenciasApp } from '../datos/almacen.ts'
 import { claveBorrador } from '../datos/cola.ts'
-import { ahora, ES_DEMO, guardarLocal, hoy } from '../datos/entorno.ts'
+import { ES_DEMO, guardarLocal } from '../datos/entorno.ts'
 import { useAcceso, useFit } from '../datos/sesion.tsx'
 import { EXPERIENCIAS, OBJETIVOS, separarPeso } from '../dominio/cuestionario.ts'
-import { exportarHogar, exportarIcs, exportarPersonal } from '../dominio/exportar.ts'
 import { formatear, listaDias } from '../dominio/fechas.ts'
-import { Boton, Confirmar, Icono, Segmento } from '../ui/base.tsx'
+import { Boton, Confirmar, Icono } from '../ui/base.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { descargar, mayuscula, primerEntreno } from './comun.ts'
-
-interface EventoInstalar extends Event { prompt: () => Promise<void> }
-let evento: EventoInstalar | null = null
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); evento = e as EventoInstalar })
+import { mayuscula, primerEntreno } from './comun.ts'
 
 const BORRADOS = {
-  medidas: ['Borrar peso y medidas', 'Se borran todos tus registros de peso y medidas, y tu peso objetivo.'],
+  medidas: ['Borrar mi peso', 'Se borran tus registros de peso y tu peso objetivo.'],
   entrenos: ['Borrar entrenos y visitas', 'Se borran tus visitas, entrenamientos, series y notas semanales. Tu plan y tus respuestas se quedan.'],
-  todo: ['Borrar todos mis datos', 'Se borran tus respuestas, plan, sesiones, visitas, series, medidas, notas y preferencias, y vuelves a empezar por el cuestionario.'],
+  todo: ['Borrar todos mis datos', 'Se borran tus respuestas, plan, sesiones, visitas, series, peso, notas y preferencias, y vuelves a empezar por el cuestionario.'],
 } as const
 
 export function Ajustes() {
@@ -39,8 +31,6 @@ export function Ajustes() {
     todo: true,
   }
   const pref = (x: PreferenciasApp, ok?: string) => void almacen.hacer((b) => b.guardar('ajustes', { preferencias: { ...datos.ajustes, ...x } }), ok)
-  const marca = hoy()
-  const bajar = (xs: { archivo: string; texto: string }[]) => xs.forEach((x, i) => window.setTimeout(() => descargar(`fit-${x.archivo}-${marca}.csv`, x.texto, 'text/csv;charset=utf-8'), i * 250))
   const fallidas = pendientes.filter((p) => p.error)
   const interruptor = (etiqueta: string, ayuda: string, valor: boolean, f: (v: boolean) => void) => <label className="opcion"><input type="checkbox" role="switch" checked={valor} onChange={(e) => f(e.target.checked)} /><span><strong>{etiqueta}</strong><span className="peq suave">{ayuda}</span></span></label>
   return (
@@ -56,14 +46,7 @@ export function Ajustes() {
             <p className="peq suave">Genera una propuesta nueva. Nada cambia hasta que la confirmes.{datos.planes.length > 0 && ` Primer entreno del plan: ${formatear(primerEntreno(datos, datos.planes.filter((p) => p.activo).at(-1)!.desde), 'largo')}.`}</p></div></details>
         )}
         <details className="ficha ajuste"><summary><Icono n="entreno"/>Durante el entreno</summary><div className="pila"><div className="opciones">
-          {interruptor('Descanso automático', 'Empieza al marcar una serie.', datos.ajustes.descansoAutomatico !== false, (v) => pref({ descansoAutomatico: v }))}
-          {interruptor('Vibrar al terminar el descanso', 'Si el móvil lo permite. iPhone no vibra desde la web.', datos.ajustes.vibracion !== false, (v) => pref({ vibracion: v }))}
-          {interruptor('Sonido al terminar el descanso', 'Un tono breve.', datos.ajustes.sonido === true, (v) => pref({ sonido: v }))}</div></div></details>
-        <details className="ficha ajuste"><summary><Icono n="der"/>Exportar</summary><div className="pila">
-          <Boton onClick={() => bajar(exportarPersonal(datos, ejercicioPorId))}>Mis datos (4 archivos CSV)</Boton>
-          <Boton onClick={() => bajar(exportarHogar(datos, COCINA, NOMBRE_SECCION))}>Menú y compra de casa (2 archivos CSV)</Boton>
-          <Boton onClick={() => descargar(`fit-sesiones-${marca}.ics`, exportarIcs(datos, marca, ahora()), 'text/calendar;charset=utf-8')} disabled={!datos.sesiones.some((s) => s.fecha >= marca)}>Próximas sesiones para el calendario (ICS)</Boton></div></details>
-        <Instalar />
+          {interruptor('Descanso automático', 'Empieza al marcar una serie.', datos.ajustes.descansoAutomatico !== false, (v) => pref({ descansoAutomatico: v }))}</div></div></details>
         <details className="ficha ajuste"><summary><Icono n="aviso"/>Borrar datos</summary><div className="pila"><div className="pila g6">{(Object.keys(BORRADOS) as (keyof typeof BORRADOS)[]).filter((k) => hay[k]).map((k) => <Boton key={k} peligro onClick={() => setBorra(k)}>{BORRADOS[k][0]}</Boton>)}</div><p className="peq suave">El menú y la compra de casa no se tocan.</p></div></details>
         <section className="pila"><Boton primario ancho onClick={() => { salir(); void ir('/', { replace: true }) }}>Cambiar de persona</Boton>{pendientes.length > 0 && <p className="peq suave">Lo que falta por enviar se queda en este móvil y se envía cuando {yo.nombre} vuelva a entrar.</p>}</section>
         {__FIT_DEMO__ && <Boton texto onClick={() => { salir(); for (const k of Object.keys(localStorage)) if (k.startsWith('fit-demo:')) localStorage.removeItem(k); location.hash = '#/'; location.reload() }}>Reiniciar la demo</Boton>}
@@ -82,23 +65,7 @@ export function Ajustes() {
         }, 'Datos borrados.')
         setOcupado(false); setBorra(null)
         if (ok && cual === 'todo') { guardarLocal(claveBorrador(yo.id), null); void ir('/cuestionario', { replace: true }) }
-      })()}><p>{borra && BORRADOS[borra][1]}</p><p>No se puede deshacer. Si quieres una copia, exporta antes tus datos.</p></Confirmar>
+      })()}><p>{borra && BORRADOS[borra][1]}</p><p>No se puede deshacer.</p></Confirmar>
     </>
-  )
-}
-
-function Instalar() {
-  const [puede, setPuede] = useState(!!evento)
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  const instalada = matchMedia('(display-mode: standalone)').matches
-  const [so, setSo] = useState<'ios' | 'android'>(ios ? 'ios' : 'android')
-  useEffect(() => { const f = () => setPuede(true); window.addEventListener('beforeinstallprompt', f); return () => window.removeEventListener('beforeinstallprompt', f) }, [])
-  if (instalada) return null
-  return (
-    <details className="ficha ajuste"><summary><Icono n="hoy"/>Tener FIT a mano</summary><div className="pila">
-      {puede ? <Boton onClick={() => void evento?.prompt().then(() => { evento = null; setPuede(false) })}>Instalar FIT</Boton> : (
-        <div><Segmento etiqueta="Tu móvil" valor={so} cambiar={setSo} opciones={[{ id: 'ios', nombre: 'iPhone' }, { id: 'android', nombre: 'Android' }]} />
-          <p style={{ marginTop: 10 }}>{so === 'ios' ? 'En Safari, pulsa Compartir y elige «Añadir a pantalla de inicio».' : 'En Chrome, abre el menú de tres puntos y elige «Instalar aplicación» o «Añadir a pantalla de inicio».'}</p></div>)}
-    </div></details>
   )
 }

@@ -76,19 +76,9 @@ Los vídeos de los ejercicios se graban con Blender: los pasos están en [script
 - Cada móvil guarda una copia para abrir al momento y sin conexión, y los cambios pendientes de enviar.
 - No hay analítica, anuncios ni fuentes remotas. La app habla con tu script de Google y carga las fotos de los productos desde `prod-mercadona.imgix.net`. Sin conexión, en su lugar sale un dibujo.
 
-### Exportar
-
-Perfil → Exportar:
-
-- **Mis datos:** cuatro CSV (`sesiones`, `asistencia`, `series`, `medidas`).
-- **Menú y compra de casa:** dos CSV (`hogar-menu`, `hogar-compra`).
-- **Próximas sesiones:** un archivo ICS para el calendario.
-
-Los CSV usan `;` y coma decimal, para abrirlos directamente en un Excel en español.
-
 ### Borrar
 
-Perfil → Borrar datos: solo las medidas, los entrenos y visitas, o todo. Con «Borrar todos mis datos» se vuelve a empezar por el cuestionario. El menú, la compra y lo de la otra persona no se tocan.
+Perfil → Borrar datos: solo el peso, los entrenos y visitas, o todo. Con «Borrar todos mis datos» se vuelve a empezar por el cuestionario. El menú, la compra y lo de la otra persona no se tocan.
 
 Para recuperar algo borrado por error: en la hoja, Archivo → Historial de versiones.
 

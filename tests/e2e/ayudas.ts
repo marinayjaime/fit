@@ -125,7 +125,7 @@ export async function elegirDelMenu(page: Page, cuantos: number): Promise<string
   await verCompra(page, 'Hacer la lista')
   const nombres: string[] = []
   for (let i = 0; i < cuantos; i++) {
-    const x = page.getByRole('checkbox', { name: /Menú/, checked: false }).first()
+    const x = page.locator('[data-menu]').getByRole('checkbox', { checked: false }).first()
     nombres.push(await x.locator('.nom').innerText())
     await x.click()
     await expect(page.getByRole('checkbox', { name: nombres[i]!, checked: true })).toBeVisible()
@@ -136,6 +136,21 @@ export async function elegirDelMenu(page: Page, cuantos: number): Promise<string
 export async function verCompra(page: Page, cual: 'Hacer la lista' | 'En el súper'): Promise<void> {
   await page.locator('.barra-compra label').filter({ hasText: cual }).click()
   await expect(page.locator('.barra-compra').getByRole('radio', { name: cual })).toBeChecked()
+  if (cual === 'Hacer la lista') await desplegar(page)
+}
+/** Las secciones de la lista empiezan plegadas: las abre todas. */
+export async function desplegar(page: Page): Promise<void> {
+  const cerradas = page.locator('.pasillo details:not([open]) > summary')
+  await expect(page.getByLabel('Buscar')).toBeVisible()
+  while (await cerradas.count()) await cerradas.first().click()
+}
+/** Un entreno por tu cuenta un día sin sesión: se apunta desde el calendario, porque la semana solo enseña los días de entreno. */
+export async function apuntarLibre(page: Page, dia: string): Promise<void> {
+  await poner(page.getByRole('radio', { name: 'Mes', exact: true }))
+  await page.getByRole('button', { name: new RegExp(`^${dia}:`) }).click()
+  await page.getByRole('button', { name: 'Apuntar un entreno' }).click()
+  await page.getByRole('button', { name: 'Guardar visita' }).click()
+  await poner(page.getByRole('radio', { name: 'Mi semana' }))
 }
 /** Cambia las restricciones de una persona volviendo a pasar por el cuestionario, y confirma. */
 export async function cambiarRestricciones(page: Page, r: Respuestas, alergia: RegExp): Promise<void> {

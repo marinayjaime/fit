@@ -68,9 +68,11 @@ export async function ensayar({ navegador, app, servidor, avisar, preparar }: Op
     const uno = await movil(fecha)
     await entrar(uno, 'Marina')
     await uno.getByRole('link', { name: 'Entreno', exact: true }).click()
-    await uno.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${formatear(fecha, 'largo')}:`, 'i') }).click()
+    await uno.locator('.segmento label').filter({ hasText: 'Mes' }).click()
+    await uno.getByRole('button', { name: new RegExp(`^${formatear(fecha, 'largo')}:`, 'i') }).click()
     await uno.getByRole('button', { name: 'Apuntar un entreno' }).click()
     await uno.getByRole('button', { name: 'Guardar visita' }).click()
+    await uno.locator('.segmento label').filter({ hasText: 'Mi semana' }).click()
     await uno.getByText('1 visita al gimnasio').first().waitFor()
     const limite = Date.now() + 60_000
     let visitas: Fila[] = []

@@ -26,7 +26,6 @@ test('de la portada al entreno, la asistencia y la compra', async ({ page }, inf
   await foto('09-hoy')
   await page.getByRole('link', { name: 'Empezar entrenamiento' }).click()
   await foto('10-sesion-previa')
-  await page.getByText(/^Lista completa ·/).click()
   await expect(page.getByRole('heading', { name: 'Calentamiento' })).toBeVisible()
   await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
   await page.getByRole('button', { name: /^Marcar hecha la serie 1/ }).first().click()

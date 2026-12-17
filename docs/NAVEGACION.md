@@ -17,7 +17,7 @@
 | --- | --- |
 | «Marcar asistencia», pequeño y solo en Hoy o dentro del día | «Marcar como hecha»: botón grande en Hoy, en la ficha y en el día, y un círculo en cada sesión de «Mi semana». Si una se queda sin marcar, el calendario de Hoy la señala |
 | Hoy reunía sesión, comidas, compra, avisos y la semana | Dos cosas: «Tu próxima sesión» y un calendario del mes. Al tocar un día salen su entreno y sus comidas |
-| La inicial y «Ajustes», arriba a la derecha | «Perfil», en la barra de abajo. Sin «Privacidad»; mostrar u ocultar el peso está en Progreso |
+| La inicial y «Ajustes», arriba a la derecha | «Perfil», en la barra de abajo. Sin «Privacidad» ni «Exportar» |
 | El cuestionario mezclaba controles distintos y juntos | Una pregunta por pantalla, los mismos controles en todas, barra de avance y «Siguiente» siempre abajo. Sin la barra de secciones mientras se contesta |
 
 ## Las seis secciones
@@ -25,11 +25,11 @@
 | Sección | Responde a | Lleva a |
 | --- | --- | --- |
 | Hoy | ¿Cuál es mi próxima sesión y qué toca cada día? | La sesión, cada día del calendario y cada receta |
-| Entreno | ¿Qué entreno esta semana? | La ficha de cada día y cambiar el plan |
+| Entreno | ¿Qué entreno esta semana? | La ficha de cada día de entreno, el mismo calendario que en Hoy y cambiar el plan |
 | Menú | ¿Qué comemos? | La receta, cambiar un plato y la compra |
-| Compra | ¿Qué hace falta? | «Hacer la lista» enseña todos los productos, ninguno marcado, y se tocan los necesarios (lo que pide el menú lleva la etiqueta «Menú»); «En el súper» solo los elegidos |
+| Compra | ¿Qué hace falta? | «Hacer la lista» tiene las secciones plegadas; al abrir una se ven sus productos en grande, con un +. Cuánto pide el menú está en «•••». «En el súper», solo los elegidos |
 | Progreso | ¿Cómo voy? | Los entrenos hechos y el peso |
-| Perfil | ¿Y lo mío? | Cambiar respuestas, opciones del entreno, exportar, borrar y cambiar de persona |
+| Perfil | ¿Y lo mío? | Cambiar respuestas, opciones del entreno, borrar y cambiar de persona |
 
 ## Reglas para cambios futuros
 

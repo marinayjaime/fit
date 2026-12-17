@@ -23,7 +23,6 @@ export function PantallaMenu() {
   const semana = lunesDe(q.get('semana') ?? inicial)
   const ir = (s: string) => setQ({ semana: s }, { replace: true })
   const [duplicar, setDuplicar] = useState(false)
-  const [todas, setTodas] = useState(false)
   const m = datos.menu
   const fin = sumarDias(semana, 6)
   const elegido = q.get('dia') ?? f
@@ -32,7 +31,7 @@ export function PantallaMenu() {
   const cambiando = TIPOS_COMIDA.find((t) => t === q.get('comida'))
   const abrir = (tipo: TipoComida | null) => setQ({ semana, dia: d, ...(tipo ? { comida: tipo } : {}) }, { replace: true })
   const deSemana = m.comidas.filter((c) => c.fecha >= semana && c.fecha <= fin && m.asignaciones.some((a) => a.comida === c.id))
-  const visibles = TIPOS_COMIDA.filter((t) => todas || deSemana.some((c) => c.tipo === t))
+  const visibles = TIPOS_COMIDA.filter((t) => deSemana.some((c) => c.tipo === t))
   const conf = M.conflictos(m, COCINA).filter((c) => deSemana.some((x) => x.id === c.comida))
   const pendientes = deSemana.filter(c => c.fecha !== d && m.asignaciones.some(a => a.comida === c.id && a.estado === 'por-verificar'))
   const mias = new Set(m.asignaciones.filter((a) => a.para === yo.id).map((a) => a.id))
@@ -59,7 +58,6 @@ export function PantallaMenu() {
             {visibles.map((t) => <FilaComida key={t} fecha={d} tipo={t} abrir={() => abrir(t)} />)}
           </section>
         </>}
-        {deSemana.length > 0 && visibles.length < 3 && <Boton onClick={() => setTodas(true)}>Añadir {TIPOS_COMIDA.filter((t) => !visibles.includes(t)).map((t) => `${NOMBRE_TIPO[t].toLowerCase()}s`).join(' y ')}</Boton>}
         {solos.map((p) => <div key={p.id} className="nota ambar fila entre"><span>{COCINA.recetas[p.receta]!.nombre}: no lo come nadie, pero está en la compra.</span><Boton chico onClick={() => void almacen.aplicarMenu(M.quitarLote(m, p.id), 'Plato quitado del menú y de la compra.')}>Quitar plato</Boton></div>)}
         {deSemana.length > 0 && <FilaEnlace a={`/compra?semana=${semana}`} icono="compra" titulo="Ver lista de la compra" sub={compraDe(datos, semana).texto} />}
         <FilaEnlace a="/recetas" icono="estrella" titulo="Todas las recetas" sub="Busca y guarda favoritas" />

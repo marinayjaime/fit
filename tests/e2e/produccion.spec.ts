@@ -1,13 +1,8 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { elegirDelMenu, verCompra, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, abrirMenu, responder, type Perfil } from './ayudas.ts'
+import { apuntarLibre, elegirDelMenu, verCompra, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, abrirMenu, responder, type Perfil } from './ayudas.ts'
 import { movil, Red } from './red.ts'
 
 const entrar = async (p: Page, quien: Perfil) => { await p.goto('./'); await p.getByRole('button', { name: NOMBRE[quien], exact: true }).click() }
-const visitaLibre = async (page: Page, dia: string) => {
-  await page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${dia}:`, 'i') }).click()
-  await page.getByRole('button', { name: 'Apuntar un entreno' }).click()
-  await page.getByRole('button', { name: 'Guardar visita' }).click()
-}
 const ANTES = '2026-12-16T10:00:00Z', DIA = '2026-12-22T11:00:00Z'
 
 test('al abrir no hay demo ni se llama a nadie hasta elegir persona', async ({ page }) => {
@@ -109,8 +104,8 @@ test.describe('con el plan de Marina hecho', () => {
     await entrar(b, 'marina')
     for (const p of [a, b]) { await p.goto('./#/entreno'); await p.reload(); await expect(p.getByRole('heading', { level: 1 })).toHaveText('Entreno') }
     red.estado = 'cortada'; await context.setOffline(true)
-    await visitaLibre(a, 'lunes, 21 de diciembre')
-    await visitaLibre(b, 'martes, 22 de diciembre')
+    await apuntarLibre(a, 'lunes, 21 de diciembre')
+    await apuntarLibre(b, 'martes, 22 de diciembre')
     for (const p of [a, b]) await expect(p.getByText('2 visitas al gimnasio').first(), 'cada pestaña ve lo de la otra').toBeVisible()
     for (const p of [a, b]) { await p.reload(); await expect(p.getByText('Pendiente de sincronizar: 2 cambios')).toBeVisible() }
     expect(red.marcas()).toBe(0)
@@ -141,7 +136,7 @@ test.describe('con el plan de Marina hecho', () => {
     await p.evaluate(() => { location.hash = '#/entreno' })
     // Google tarda unos segundos en cada cambio: es lo normal.
     red.esperaMs = 4000
-    for (const dia of ['lunes, 21 de diciembre', 'martes, 22 de diciembre']) { await visitaLibre(p, dia); await p.waitForTimeout(1500) }
+    for (const dia of ['lunes, 21 de diciembre', 'martes, 22 de diciembre']) { await apuntarLibre(p, dia); await p.waitForTimeout(1500) }
     await expect.poll(() => red.marcas(), { timeout: 20_000 }).toBe(2)
     await p.waitForTimeout(4500)
     expect(await vistos()).toEqual([])
@@ -165,7 +160,7 @@ test.describe('con el plan de Marina hecho', () => {
     await entrar(b, 'marina')
     await expect(b).toHaveURL(/#\/hoy$/, { timeout: 4000 })
     await b.goto('./#/entreno')
-    await visitaLibre(b, 'lunes, 21 de diciembre')
+    await apuntarLibre(b, 'lunes, 21 de diciembre')
     await expect(b.getByText(/Pendiente de sincronizar/)).toBeVisible()
   })
 
@@ -173,7 +168,7 @@ test.describe('con el plan de Marina hecho', () => {
     const p = await preparar(context)
     await p.goto('./#/entreno')
     red.estado = 'error-de-google'
-    await visitaLibre(p, 'lunes, 21 de diciembre')
+    await apuntarLibre(p, 'lunes, 21 de diciembre')
     await expect(p.getByText('Pendiente de sincronizar: 1 cambio')).toBeVisible()
     expect(red.fallos).toBeGreaterThan(0)
     red.estado = 'bien'

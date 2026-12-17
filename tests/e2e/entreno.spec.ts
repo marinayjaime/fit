@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { abrir, cambiarFecha, poner, preparar, semanaEnEntreno } from './ayudas.ts'
+import { abrir, apuntarLibre, cambiarFecha, poner, preparar, semanaEnEntreno } from './ayudas.ts'
 
 const dia = (page: import('@playwright/test').Page, d: string) => page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${d}:`, 'i') })
 
@@ -24,9 +24,9 @@ test.describe('Criterio 5: asistencia', () => {
     await page.getByRole('button', { name: /Domingo, 27 de diciembre.*Libre/ }).click()
     await expect(dia(page, 'domingo, 27 de diciembre')).toHaveAccessibleName(/planificada/)
     // Visita libre hoy: suma asistencia, no completa sesiones.
-    await dia(page, 'martes, 22 de diciembre').click()
-    await page.getByRole('button', { name: 'Apuntar un entreno' }).click()
-    await page.getByRole('button', { name: 'Guardar visita' }).click()
+    await expect(page.getByText('Descanso')).toHaveCount(0)
+    await expect(dia(page, 'martes, 22 de diciembre'), 'un día sin entreno no se pinta').toHaveCount(0)
+    await apuntarLibre(page, 'martes, 22 de diciembre')
     await expect(page.getByText('2 visitas al gimnasio').first()).toBeVisible()
     await expect(page.getByText('1 de 3 sesiones').first()).toBeVisible()
     // Al vincularla, completa esa sesión.
@@ -104,8 +104,10 @@ test.describe('Criterio 6: entrenamiento', () => {
     await semanaEnEntreno(page, '1 de 3 sesiones')
     await page.getByRole('link', { name: 'Ver lo registrado' }).click()
     await poner(page.getByRole('radio', { name: /^Con prisa/ }))
+    await expect(page.locator('main .peso-item').first(), 'la lista dice con cuánto peso').toHaveText(/^\d+(,5)? kg en la |^[12] mancuernas? de \d+ kg$/)
     await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
     await expect(page.getByText(/Versión con prisa/)).toBeVisible()
+    await expect(page.locator('.peso-hoy:visible')).toContainText('Para empezar')
 
     const primero = page.getByRole('article').first()
     const antes = await primero.getAttribute('aria-label')
@@ -191,6 +193,8 @@ test.describe('Criterio 6: entrenamiento', () => {
     await abrir(page, '2026-12-16')
     await preparar(page, 'marina')
     await page.goto('./#/ejercicio/sentadilla-goblet')
+    await expect(page.locator('main .etiqueta'), 'sin etiquetas bajo las fotos').toHaveCount(0)
+    await expect(page.getByText(/lo decides tú|consulta con un profesional/)).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Reproducir vídeo' })).toBeVisible()
     await page.waitForTimeout(800)
     expect(await page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBe(0)
@@ -235,6 +239,7 @@ test('Hoy: la próxima sesión y un calendario con el entreno y las comidas de c
   await expect(dia('lunes, 21 de diciembre')).toHaveAttribute('aria-pressed', 'true')
   const eventos = page.locator('.eventos').getByRole('listitem')
   await expect(eventos).toHaveCount(4)
+  await expect(page.locator('.agenda img'), 'sin dibujos de platos').toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Apuntar un entreno' }), 'un día que no ha llegado no se apunta').toHaveCount(0)
   await dia('viernes, 25 de diciembre').click()
   await expect(eventos.first()).toContainText('Navidad')

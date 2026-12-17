@@ -6,15 +6,16 @@ import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { EXPERIENCIAS } from '../dominio/cuestionario.ts'
 import { NOMBRE_CLASE } from '../dominio/entreno.ts'
-import { diasDeSemana, diaSemana, esFechaCivil, formatear, LETRA_DIA, lunesDe, mesVecino, semanasDelMes, sumarDias } from '../dominio/fechas.ts'
+import { diasDeSemana, diaSemana, esFechaCivil, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { uuidNuevo } from '../dominio/ids.ts'
 import { estadoSesion, resumenSemana, textoVisitas } from '../dominio/planificacion.ts'
 import type { Experiencia, FechaCivil, Patron } from '../dominio/tipos.ts'
 import { Boton, Campo, Contador, Hoja, Icono, NavSemana, Segmento, Vacio } from '../ui/base.tsx'
 import { MiniFigura, rutaFoto } from '../ui/figura.tsx'
 import { enLugar } from '../ui/hecha.tsx'
-import { Letra, letraDe } from '../ui/letra.tsx'
+import { Letra } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
+import { Agenda } from './Agenda.tsx'
 import { mayuscula, primerEntreno, previsualizarPlan, previsualizarSemana, semanaTexto } from './comun.ts'
 import { EtiquetaEstado, HojaDia } from './HojaDia.tsx'
 
@@ -33,7 +34,7 @@ export function PantallaEntreno() {
         <div className="segmento" role="group" aria-label="Sección de Entreno">
           {VISTAS.map(([id, nombre]) => <label key={id}><input type="radio" name="vista" checked={vista === id} onChange={() => setQ({ vista: id }, { replace: true })} /><span>{nombre}</span></label>)}
         </div>
-        {vista === 'semana' ? <MiSemana /> : vista === 'mes' ? <Mes /> : <Catalogo />}
+        {vista === 'semana' ? <MiSemana /> : vista === 'mes' ? <Agenda /> : <Catalogo />}
       </main>
     </>
   )
@@ -68,8 +69,9 @@ function MiSemana() {
       <NavSemana texto={semanaTexto(semana)} sub={[planificada ? res.texto : 'Sin planificar', res.gimnasio + res.casa > 0 && textoVisitas(res)].filter(Boolean).join(' · ')} antes={() => ir(sumarDias(semana, -7))} despues={() => ir(sumarDias(semana, 7))} />
       {res.modo === 'complicada' && <p className="nota ambar">Versión de semana complicada.</p>}
       {datos.sesiones.some((s) => s.semana === semana && !datos.visitas.some((v) => v.sesionId === s.id)) && <p className="guia-hecha"><span className="aro" aria-hidden="true"><Icono n="ok" t={13} /></span>{f < datos.hogar.inicio ? `Desde el ${formatear(primerEntreno(datos), 'dia-mes')}, toca el círculo cuando hagas la sesión.` : 'Toca el círculo cuando hagas la sesión.'}</p>}
+      {/* Solo los días con entreno: los demás no se pintan. Para apuntar uno suelto está el calendario. */}
       <ul className="semana-dias" aria-label="Días de la semana">
-        {diasDeSemana(semana).map((d) => {
+        {diasDeSemana(semana).filter((d) => datos.sesiones.some((s) => s.fecha === d) || datos.visitas.some((v) => v.fecha === d)).map((d) => {
           const s = datos.sesiones.find((x) => x.fecha === d)
           const v = s && datos.visitas.find((x) => x.sesionId === s.id)
           const sueltas = datos.visitas.filter((x) => x.fecha === d && x.sesionId !== (s?.id ?? ''))
@@ -78,7 +80,7 @@ function MiSemana() {
           return <li key={d}><button type="button" className={`${s ? 'con-sesion' : ''}${d === f ? ' es-hoy' : ''}`} aria-current={d === f ? 'date' : undefined} aria-label={`${formatear(d, 'largo')}: ${textoDia(datos, d)}`} onClick={() => setDia(d)}>
             <span className="cuando"><b>{mayuscula(formatear(d, 'medio').slice(0, 3))}</b>{Number(d.slice(8))}</span>
             {s && <MiniFigura id={s.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet'} />}
-            <span className="crece">{s ? <><strong>{s.contenido.titulo}</strong><span className="peq suave">{s.contenido.habitual.minutos} min{v && ` · ${v.fecha !== d ? `Hecha el ${formatear(v.fecha, 'medio')} ` : ''}${v.fecha !== d ? enLugar(v.lugar) : mayuscula(enLugar(v.lugar))}`}</span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}</> : !sueltas.length && <span className="suave">{planificada ? 'Descanso' : '–'}</span>}
+            <span className="crece">{s && <><strong>{s.contenido.titulo}</strong><span className="peq suave">{s.contenido.habitual.minutos} min{v && ` · ${v.fecha !== d ? `Hecha el ${formatear(v.fecha, 'medio')} ` : ''}${v.fecha !== d ? enLugar(v.lugar) : mayuscula(enLugar(v.lugar))}`}</span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}</>}
               {sueltas.map((x) => <span key={x.id} className="peq visita-suelta"><Icono n="ok" t={16} />{x.extra ? 'Otra visita' : 'Visita'} {x.lugar === 'casa' ? 'en casa' : 'al gimnasio'}</span>)}</span>
             {!s ? <Icono n="der" t={18} /> : marcable ? <span className="hueco-aro" /> : <span className={`aro${v ? ' lleno' : ' luego'}`} aria-hidden="true"><Icono n="ok" t={17} /></span>}
           </button>
@@ -88,41 +90,6 @@ function MiSemana() {
       {planificada && sumarDias(semana, 6) >= f && <Boton onClick={() => setAjuste(true)}>{res.modo === 'complicada' ? 'Cambiar esta semana' : 'Es una semana complicada'}</Boton>}
       {seAcaba ? <SiguienteBloque /> : <details className="ficha"><summary>Cambiar mi plan</summary><div className="pila"><Link className="boton" to="/cuestionario?paso=dias">Cambiar días o tiempos</Link><SiguienteBloque dentro /></div></details>}
       {ajuste && <AjusteSemana key={semana} semana={semana} cerrar={() => setAjuste(false)} />}
-      <HojaDia fecha={dia} cerrar={() => setDia(null)} />
-    </>
-  )
-}
-
-function Mes() {
-  const { datos } = useFit()
-  const f = hoy()
-  const [mes, setMes] = useState(inicioVisible(datos.hogar.inicio).slice(0, 7))
-  const [dia, setDia] = useState<FechaCivil | null>(null)
-  const enCurso = enCursoDe(datos)
-  return (
-    <>
-      <section className="pila" aria-label="Calendario mensual">
-        <div className="semana-nav">
-          <button type="button" aria-label="Mes anterior" onClick={() => setMes(mesVecino(mes, -1))}><Icono n="izq" /></button>
-          <h2 aria-live="polite">{mayuscula(formatear(`${mes}-01`, 'mes'))}</h2>
-          <button type="button" aria-label="Mes siguiente" onClick={() => setMes(mesVecino(mes, 1))}><Icono n="der" /></button>
-        </div>
-        <table className="calendario">
-          <thead><tr>{LETRA_DIA.map((l, i) => <th key={l} scope="col"><span aria-hidden="true">{l}</span><span className="solo-lector">{['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][i]}</span></th>)}</tr></thead>
-          <tbody>
-            {semanasDelMes(mes).map((l) => (
-              <tr key={l}>{diasDeSemana(l).map((d) => {
-                const s = datos.sesiones.find((x) => x.fecha === d)
-                const est = s && estadoSesion(s, f, datos.visitas, enCurso)
-                return <td key={d}><button type="button" aria-label={`${formatear(d, 'largo')}: ${textoDia(datos, d)}`} aria-current={d === f ? 'date' : undefined} className={`dia${d.slice(0, 7) !== mes ? ' otro-mes' : ''}${d === f ? ' hoy' : ''}`} onClick={() => setDia(d)}>
-                  <span>{Number(d.slice(8))}</span>{s ? <span className={`marca ${est}`}>{est === 'realizada' ? <Icono n="ok" t={14} /> : letraDe(s.contenido.clase)}</span> : datos.visitas.some((x) => x.fecha === d) ? <span className="marca realizada"><Icono n="ok" t={14} /></span> : <span style={{ height: 24 }} />}</button></td>
-              })}</tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="leyenda peq"><span><i />Planificada</span><span><i className="r" />Hecha</span><span><i className="s" />Omitida o sin registrar</span></div>
-        {mes !== f.slice(0, 7) && <Boton chico style={{ justifySelf: 'start' }} onClick={() => setMes(f.slice(0, 7))}>Ir a hoy</Boton>}
-      </section>
       <HojaDia fecha={dia} cerrar={() => setDia(null)} />
     </>
   )

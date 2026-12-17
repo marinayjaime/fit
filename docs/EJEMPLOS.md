@@ -44,12 +44,12 @@ Son respuestas inventadas para las pruebas, no las de ninguna persona real. Todo
 
 | Día | Ficha | Habitual | Con prisa |
 | --- | --- | --- | --- |
-| martes, 22 de diciembre | A. Piernas y empuje | 33 min. Prensa de piernas sentada 3 × 10-12; Press de pecho en máquina 3 × 10-12; Remo sentado en polea baja 3 × 10-12; Puente de glúteos en el suelo 3 × 10-12; Plancha con rodillas apoyadas 2 × 20-30 | 18 min. Prensa de piernas sentada 2 × 10-12; Press de pecho en máquina 2 × 10-12; Remo sentado en polea baja 2 × 10-12; Puente de glúteos en el suelo 2 × 10-12 |
-| sábado, 26 de diciembre | B. Cadera y espalda | 34 min. Curl femoral sentado en máquina 3 × 10-12; Jalón al pecho en polea alta 3 × 10-12; Press de hombros en máquina 3 × 10-12; Sentadilla a silla o banco 3 × 10-12; Brazo y pierna contrarios a cuatro apoyos 2 × 8-12 | 18 min. Curl femoral sentado en máquina 2 × 10-12; Jalón al pecho en polea alta 2 × 10-12; Press de hombros en máquina 2 × 10-12; Sentadilla a silla o banco 2 × 10-12 |
+| martes, 22 de diciembre | A. Piernas y empuje | 35 min. Prensa de piernas sentada 3 × 12-15; Press de pecho en máquina 3 × 12-15; Remo sentado en polea baja 3 × 12-15; Puente de glúteos en el suelo 3 × 12-15; Plancha con rodillas apoyadas 2 × 20-30 | 20 min. Prensa de piernas sentada 2 × 12-15; Press de pecho en máquina 2 × 12-15; Remo sentado en polea baja 2 × 12-15; Puente de glúteos en el suelo 2 × 12-15 |
+| sábado, 26 de diciembre | B. Cadera y espalda | 35 min. Curl femoral sentado en máquina 3 × 12-15; Jalón al pecho en polea alta 3 × 12-15; Press de hombros en máquina 3 × 12-15; Sentadilla a silla o banco 2 × 12-15; Brazo y pierna contrarios a cuatro apoyos 2 × 12-15 | 20 min. Curl femoral sentado en máquina 2 × 12-15; Jalón al pecho en polea alta 2 × 12-15; Press de hombros en máquina 2 × 12-15; Sentadilla a silla o banco 2 × 12-15 |
 
 Por qué: 2 entrenamientos de hasta 35 min: martes y sábado. Empiezas con máquinas y movimientos fáciles de aprender. Los movimientos se repiten de una semana a otra para que entrenar sea fácil de mantener. Con prisa, cada ficha tiene una versión de hasta 20 min con los mismos movimientos principales.
 
-Si marca esta semana como complicada: martes, 22 de diciembre (19 min).
+Si marca esta semana como complicada: martes, 22 de diciembre (20 min).
 
 ### Calendario de Jaime (ficticio)
 
@@ -57,13 +57,13 @@ Si marca esta semana como complicada: martes, 22 de diciembre (19 min).
 
 | Día | Ficha | Habitual | Con prisa |
 | --- | --- | --- | --- |
-| lunes, 21 de diciembre | A. Piernas y empuje | 50 min. Prensa de piernas sentada 4 × 6-8; Press de pecho con mancuernas en banco 4 × 6-8; Remo a una mano con mancuerna 4 × 6-8; Empuje de cadera con espalda en banco 4 × 6-8; Plancha frontal 3 × 45-60 | 24 min. Prensa de piernas sentada 2 × 6-8; Press de pecho con mancuernas en banco 2 × 6-8; Remo a una mano con mancuerna 2 × 6-8; Empuje de cadera con espalda en banco 2 × 6-8; Plancha frontal 2 × 45-60 |
-| miércoles, 23 de diciembre | B. Cadera y espalda | 50 min. Peso muerto rumano con mancuernas 4 × 6-8; Jalón al pecho en polea alta 4 × 6-8; Press de hombros sentado con mancuernas 4 × 6-8; Zancada hacia atrás 3 × 6-8; Press Pallof en polea 3 × 8-12 | 25 min. Peso muerto rumano con mancuernas 2 × 6-8; Jalón al pecho en polea alta 2 × 6-8; Press de hombros sentado con mancuernas 2 × 6-8; Zancada hacia atrás 2 × 6-8; Press Pallof en polea 2 × 8-12 |
-| sábado, 26 de diciembre | C. Cuerpo completo | 50 min. Subida al cajón 4 × 6-8; Remo sentado en polea baja 4 × 6-8; Flexión con manos elevadas 4 × 6-8; Curl femoral sentado en máquina 3 × 6-8; Plancha lateral con rodillas apoyadas 3 × 45-60 | 20 min. Subida al cajón 2 × 6-8; Remo sentado en polea baja 2 × 6-8; Flexión con manos elevadas 2 × 6-8; Curl femoral sentado en máquina 2 × 6-8 |
+| lunes, 21 de diciembre | A. Piernas y empuje | 50 min. Prensa de piernas sentada 4 × 8-10; Press de pecho con mancuernas en banco 4 × 8-10; Remo a una mano con mancuerna 4 × 8-10; Empuje de cadera con espalda en banco 3 × 8-10; Plancha frontal 3 × 45-60 | 25 min. Prensa de piernas sentada 2 × 8-10; Press de pecho con mancuernas en banco 2 × 8-10; Remo a una mano con mancuerna 2 × 8-10; Empuje de cadera con espalda en banco 2 × 8-10; Plancha frontal 2 × 45-60 |
+| miércoles, 23 de diciembre | B. Cadera y espalda | 50 min. Peso muerto rumano con mancuernas 4 × 8-10; Jalón al pecho en polea alta 4 × 8-10; Press de hombros sentado con mancuernas 3 × 8-10; Zancada hacia atrás 3 × 8-10; Press Pallof en polea 3 × 12-15 | 21 min. Peso muerto rumano con mancuernas 2 × 8-10; Jalón al pecho en polea alta 2 × 8-10; Press de hombros sentado con mancuernas 2 × 8-10; Zancada hacia atrás 2 × 8-10 |
+| sábado, 26 de diciembre | C. Cuerpo completo | 50 min. Subida al cajón 4 × 8-10; Remo sentado en polea baja 4 × 8-10; Flexión con manos elevadas 3 × 8-10; Curl femoral sentado en máquina 3 × 8-10; Plancha lateral con rodillas apoyadas 3 × 45-60 | 21 min. Subida al cajón 2 × 8-10; Remo sentado en polea baja 2 × 8-10; Flexión con manos elevadas 2 × 8-10; Curl femoral sentado en máquina 2 × 8-10 |
 
 Por qué: 3 entrenamientos de hasta 50 min: lunes, miércoles y sábado. Usas más peso libre, 4 o 5 series en lo principal y cargas exigentes. Más series en los movimientos principales y descansos más largos. Con prisa, cada ficha tiene una versión de hasta 25 min con los mismos movimientos principales. Hemos quitado lo que prefieres evitar y puesto alternativas del mismo tipo cuando las hay.
 
-Si marca esta semana como complicada: miércoles, 23 de diciembre (25 min) y sábado, 26 de diciembre (25 min).
+Si marca esta semana como complicada: miércoles, 23 de diciembre (25 min) y sábado, 26 de diciembre (24 min).
 
 ## 3. Menú de la semana del 21 de diciembre
 

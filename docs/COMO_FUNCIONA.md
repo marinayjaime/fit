@@ -8,10 +8,10 @@ La propuesta se calcula con reglas fijas, sin IA: las mismas respuestas, con el 
 
 | Objetivo | Efecto |
 | --- | --- |
-| Perder peso de forma sostenible | 8-12 repeticiones y 60 s de descanso. Al empezar: 10-12 y 75 s. Si entrenas a veces o más, reserva 10 min de cardio en sesiones de 45 min o más; si no, lo añade cuando sobran al menos 6 |
-| Coger hábito | 8-12 repeticiones. Quien empieza no tiene accesorios, para que la ficha sea corta |
-| Ganar fuerza | 6-8 repeticiones y 120 s de descanso, con una serie más (máximo 5). Al empezar: 8-10 y 90 s |
-| Mejorar la resistencia | 12-15 repeticiones y 45 s de descanso. Reserva 10 min de cardio en sesiones de 35 min o más |
+| Perder peso de forma sostenible | 12-15 repeticiones y 60 s de descanso. Al empezar, 75 s. Si entrenas a veces o más, reserva 10 min de cardio en sesiones de 45 min o más; si no, lo añade cuando sobran al menos 6 |
+| Coger hábito | 12-15 repeticiones. Quien empieza no tiene accesorios, para que la ficha sea corta |
+| Ganar fuerza | 8-10 repeticiones y 120 s de descanso, con una serie más (máximo 5). Al empezar: 10-12 y 90 s |
+| Mejorar la resistencia | 15-20 repeticiones y 45 s de descanso. Reserva 10 min de cardio en sesiones de 35 min o más |
 
 El segundo objetivo, opcional, solo influye en si se ofrece cardio y en el orden de los días suaves.
 
@@ -54,7 +54,13 @@ El tiempo es un máximo. Una ficha puede durar menos si ya incluye todo lo neces
 
 Accesorios y tronco llevan dos series al empezar y tres en los otros niveles, que además suman uno o dos ejercicios si queda tiempo.
 
-La app no calcula ni sube cargas: dice cuánto tiene que costar. Quien empieza acaba cada serie pudiendo hacer 2 o 3 repeticiones más; el resto, 1 o 2. Las elige la persona, con la referencia de su última sesión del mismo ejercicio.
+**Peso de cada ejercicio.** Todo lo que lleva mancuernas, máquina o polea dice con cuánto hacerlo (`src/dominio/cargas.ts`):
+
+- La primera vez es una parte del peso corporal, según el ejercicio y la experiencia, redondeada hacia abajo. Sin peso apuntado se cuenta con 60 kg. Son valores orientativos de este proyecto, sin validar por un profesional.
+- Después, lo que se levantó la última vez.
+- Si en todas las series se llegó al máximo de repeticiones, se propone el siguiente peso: 1 o 2 kg en mancuernas, 2,5 en polea y 5 en máquina.
+
+Siempre se puede escribir otro. La referencia es cuánto cuesta: quien empieza acaba cada serie pudiendo hacer 2 o 3 repeticiones más; el resto, 1 o 2.
 
 ### 5. Movimientos a evitar
 
@@ -139,9 +145,7 @@ Una sesión que no se hizo no se acumula para la semana siguiente. Confirmar dos
 
 **Evolución de un ejercicio.** Un punto por día con la mejor serie: mayor carga y, a igual carga, más repeticiones. Si el ejercicio no lleva carga, cuenta las repeticiones o los segundos. Solo compara el mismo ejercicio, no sus variantes.
 
-**Peso actual y objetivo.** Se preguntan en el cuestionario y se pueden dejar en blanco. Al confirmar el plan, el peso pasa a tus medidas con la fecha de hoy y el objetivo a tus preferencias; no se quedan en las respuestas. Se ven y se cambian en Progreso, y «Borrar peso y medidas» quita los dos. No cambian el entreno ni las raciones, y la app no calcula plazos.
-
-**Tendencia del peso o las medidas.** Media móvil de las últimas 4 mediciones. Aparece a partir de la cuarta, porque con menos una variación normal parecería una tendencia. Los días sin dato quedan como hueco, nunca como cero.
+**Peso actual y objetivo.** Se preguntan en el cuestionario y se pueden dejar en blanco. Se cambian en Progreso, escribiendo encima. Al cambiar el actual se ve de cuánto a cuánto se ha pasado y en cuántos días, desde el primero apuntado y desde el anterior. Hay un peso por día: otro el mismo día corrige el que había. «Borrar mi peso» quita los dos. Solo influye en el peso con el que empezar cada ejercicio; no cambia las raciones, y la app no calcula plazos.
 
 **Sesiones y visitas.** Son tres cuentas separadas:
 

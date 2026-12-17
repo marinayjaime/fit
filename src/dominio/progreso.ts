@@ -1,3 +1,4 @@
+import { diasEntre } from './fechas.ts'
 import type { FechaCivil, ModoCarga } from './tipos.ts'
 
 export interface SerieGuardada {
@@ -30,29 +31,13 @@ export function ultimaComparable(series: readonly SerieGuardada[], entrenos: rea
   return e ? { fecha: e.fecha, series: series.filter((s) => s.entreno === e.id && s.ejercicio === ejercicio && s.hecha).sort((a, b) => a.numero - b.numero) } : null
 }
 
-export const MINIMO_TENDENCIA = 4
-/**
- * Media móvil de las últimas 4 mediciones. Solo a partir de 4: con menos, una
- * variación normal de un día para otro parecería una tendencia.
- */
-export function tendencia(puntos: readonly Punto[]): Punto[] | null {
-  if (puntos.length < MINIMO_TENDENCIA) return null
-  return puntos.slice(MINIMO_TENDENCIA - 1).map((p, i) => {
-    const valor = puntos.slice(i, i + MINIMO_TENDENCIA).reduce((s, x) => s + x.valor, 0) / MINIMO_TENDENCIA
-    return { fecha: p.fecha, valor: Math.round(valor * 10) / 10, etiqueta: '' }
-  })
-}
-
-/** CSV con separador «;» y BOM para que Excel en español lo abra bien. Neutraliza fórmulas. */
-export function csv(cabeceras: string[], filas: readonly (readonly (string | number | null | undefined | boolean)[])[]): string {
-  const celda = (v: string | number | null | undefined | boolean): string => {
-    if (v === null || v === undefined) return ''
-    if (typeof v === 'number') return String(v).replace('.', ',')
-    if (typeof v === 'boolean') return v ? 'sí' : 'no'
-    const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v
-    return /[;"\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s
-  }
-  return `\uFEFF${[cabeceras, ...filas].map((f) => f.map(celda).join(';')).join('\r\n')}\r\n`
+/** De un peso a otro, y en cuántos días. `total`: desde el primero apuntado; `tramo`: el último cambio, si hubo otros antes. */
+export interface CambioPeso { de: number; a: number; dias: number }
+export function cambioPeso(pesos: readonly { fecha: FechaCivil; valor: number }[]): { total: CambioPeso; tramo: CambioPeso | null } | null {
+  const entre = (x: { fecha: FechaCivil; valor: number }, y: { fecha: FechaCivil; valor: number }): CambioPeso => ({ de: x.valor, a: y.valor, dias: diasEntre(x.fecha, y.fecha) })
+  const primero = pesos[0], ultimo = pesos.at(-1), previo = pesos.at(-2)
+  if (!primero || !ultimo || !previo) return null
+  return { total: entre(primero, ultimo), tramo: pesos.length > 2 ? entre(previo, ultimo) : null }
 }
 
 /** Temporizador por marca temporal: correcto aunque el móvil haya estado bloqueado. */

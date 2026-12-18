@@ -16,8 +16,8 @@ export const EXPERIENCIAS: { id: Experiencia; nombre: string; efecto: string; ni
 
 export const MODALIDADES: { id: Modalidad; nombre: string; efecto: string }[] = [
   { id: 'diario', nombre: 'Cocinar a diario', efecto: 'Recetas independientes y rápidas.' },
-  { id: 'lotes', nombre: 'Preparar varias raciones', efecto: 'Pocos días de cocina y platos que aguantan en la nevera.' },
-  { id: 'mixto', nombre: 'Combinar ambas', efecto: 'Algún lote entre semana y el resto al momento.' },
+  { id: 'lotes', nombre: 'Preparar varias raciones', efecto: 'Menos días de cocina: algún plato sale dos veces.' },
+  { id: 'mixto', nombre: 'Combinar ambas', efecto: 'Un plato distinto cada día, alguno más elaborado.' },
 ]
 
 export const TIPOS_COMIDA: TipoComida[] = ['desayuno', 'comida', 'cena']

@@ -380,13 +380,15 @@ function elegirReceta(x: {
 }): { receta: Receta; cambios: Cambio[]; lenta: boolean } | null {
   const { recetas, ingredientes } = x.cocina
   const tope = costeMaximo(x.preferencias.presupuesto)
-  const todas = Object.values(recetas).filter((r) => r.tipos.includes(x.tipo) && (!r.etiquetas.includes('festiva') || r.id === x.preferida))
+  const todas = Object.values(recetas).filter((r) => !r.retirada && r.tipos.includes(x.tipo) && (!r.etiquetas.includes('festiva') || r.id === x.preferida))
   const limpia = (r: Receta, extra: string[]) => !revisarReceta(r, [], x.restr, ingredientes, extra).conflictos.length
   const rapida = (r: Receta) => r.minutosActivos <= x.preferencias.minutos
   // Mantener la familia del plato base (pescado, carne…) conserva el equilibrio de la semana.
   const deBase = familiaDe(recetas[x.preferida])
   const nota = (r: Receta, cambios: Cambio[]): number[] => [
     x.seguidas.has(r.id) ? 1 : 0,
+    // Ningún plato dos veces en la semana: solo se repite lo que se cocina de más a propósito, por lotes.
+    x.deSemana.includes(r.id) || (x.usos.get(r.id) ?? 0) > 0 ? 1 : 0,
     Math.max(0, r.coste - tope),
     familiaDe(r) !== 'otra' && x.familiasDia.has(familiaDe(r)) ? 1 : 0,
     familiaDe(r) === 'carne' && x.carnes + (x.paraLote ? 2 : 1) > MAX_CARNE ? 1 : 0,

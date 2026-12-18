@@ -33,17 +33,18 @@ export const COMIDAS: Receta[] = [
     aprovechamiento: `Guárdala en la nevera y consúmela en 2 días. ${RECALENTAR}`,
   }),
   receta({
-    id: 'merluza-horno-patata', nombre: 'Merluza al horno con patata y pimiento', tipos: ['comida'],
+    id: 'merluza-horno-patata', nombre: 'Lubina al horno con patata y ensalada de tomate', tipos: ['comida', 'cena'],
     minutosActivos: 12, minutosTotales: 45, coste: 2, diasConserva: 1,
-    ingredientes: [l('merluza-congelada', 280, 'descongelada en la nevera'), l('patata', 350, 'en rodajas finas'), l('pimiento-rojo', 200), l('cebolla', 120), l('ajo', 2), l('limon', 0.5), l('aceite-oliva', 20)],
+    ingredientes: [l('lubina', 300), l('patata', 350, 'en rodajas finas'), l('cebolla', 120, 'en tiras finas'), l('tomate', 250), l('hojas-ensalada', 80), l('ajo', 2), l('limon', 0.5), l('aceite-oliva', 20)],
     pasos: [
-      'Descongela la merluza en la nevera desde la noche anterior. Calienta el horno a 200 °C.',
-      'Extiende la patata, la cebolla y el pimiento en una fuente con la mitad del aceite. Hornea 28 minutos.',
-      'Coloca encima la merluza con el ajo picado, el limón y el resto del aceite.',
+      'Calienta el horno a 200 °C.',
+      'Extiende la patata y la cebolla en una fuente con la mitad del aceite. Hornea 28 minutos.',
+      'Coloca encima la lubina con la piel hacia abajo, el ajo picado, el limón y un poco de aceite.',
       'Hornea de 10 a 12 minutos, hasta que el pescado esté opaco y se separe en lascas.',
+      'Aliña el tomate y la lechuga con el resto del aceite y sirve la ensalada al lado.',
     ],
-    sustituciones: [s('merluza-congelada', 'bacalao-congelado', 1), s('merluza-congelada', 'pechuga-pollo', 0.85, 'Corta el pollo fino y hornéalo hasta que no quede rosado, unos 18 minutos.')],
-  }),
+    sustituciones: [s('lubina', 'bacalao-congelado', 0.95, 'Descongélalo en la nevera desde la noche anterior.'), s('lubina', 'pechuga-pollo', 0.8, 'Corta el pollo fino y hornéalo hasta que no quede rosado, unos 18 minutos.')],
+  }, true),
   receta({
     id: 'pollo-limon-brocoli', nombre: 'Pollo al limón con brócoli y arroz', tipos: ['comida'],
     minutosActivos: 15, minutosTotales: 25, coste: 2, diasConserva: 2,
@@ -58,14 +59,14 @@ export const COMIDAS: Receta[] = [
     aprovechamiento: `Enfría el arroz cuanto antes y consúmelo en 2 días. ${RECALENTAR}`,
   }),
   receta({
-    id: 'salmon-quinoa', nombre: 'Salmón con quinoa, espinacas y tomates cherry', tipos: ['comida'],
+    id: 'salmon-quinoa', nombre: 'Salmón a la plancha con arroz, calabacín y tomates cherry', tipos: ['comida'],
     minutosActivos: 15, minutosTotales: 25, coste: 3, diasConserva: 1,
-    ingredientes: [l('salmon', 260), l('quinoa', 130), l('espinacas', 150), l('tomate-cherry', 200), l('limon', 0.5), l('aceite-oliva', 15)],
+    ingredientes: [l('salmon', 260), l('arroz-largo', 130), l('calabacin', 200, 'en dados'), l('tomate-cherry', 200), l('limon', 0.5), l('aceite-oliva', 15)],
     pasos: [
-      'Enjuaga la quinoa y cuécela 15 minutos en el doble de agua.',
+      'Cuece el arroz unos 15 minutos y escúrrelo.',
       'Cocina el salmón en la sartén con un poco de aceite, unos 4 minutos por lado, hasta que esté opaco en el centro.',
-      'Saltea los tomates y las espinacas 2 minutos.',
-      'Mezcla la quinoa con la verdura, aliña con limón y sirve con el salmón.',
+      'Saltea el calabacín 4 minutos y añade los tomates partidos 2 minutos más.',
+      'Mezcla el arroz con la verdura, aliña con limón y sirve con el salmón.',
     ],
     sustituciones: [s('salmon', 'pechuga-pollo', 0.9, 'Cocina el pollo hasta que no quede rosado.')],
   }),
@@ -79,7 +80,7 @@ export const COMIDAS: Receta[] = [
       'Añade el tomate y cocina 10 minutos.',
       'Pon el bacalao sobre la salsa, tapa y cuece unos 7 minutos, hasta que se separe en lascas. Sirve con la patata.',
     ],
-    sustituciones: [s('bacalao-congelado', 'merluza-congelada', 1), s('bacalao-congelado', 'pechuga-pollo', 0.85, 'En tiras, hasta que no quede rosado.')],
+    sustituciones: [s('bacalao-congelado', 'lubina', 1.05), s('bacalao-congelado', 'pechuga-pollo', 0.85, 'En tiras, hasta que no quede rosado.')],
   }),
   receta({
     id: 'arroz-gambas-calabacin', nombre: 'Arroz con gambas, calabacín y pimiento', tipos: ['comida'],
@@ -92,14 +93,15 @@ export const COMIDAS: Receta[] = [
       'Deja reposar 3 minutos antes de servir.',
     ],
     sustituciones: [s('gambas-congeladas', 'merluza-congelada', 1.1), s('gambas-congeladas', 'pechuga-pollo', 0.95, 'Dora el pollo al principio, hasta que no quede rosado.')],
+    retirada: true,
   }),
   receta({
-    id: 'pavo-boniato-calabacin', nombre: 'Pavo con boniato, calabacín y tomate', tipos: ['comida', 'cena'],
+    id: 'pavo-boniato-calabacin', nombre: 'Pavo con patata, calabacín y tomate', tipos: ['comida', 'cena'],
     minutosActivos: 15, minutosTotales: 30, coste: 2, diasConserva: 2,
-    ingredientes: [l('pavo-picado', 230), l('boniato', 350, 'en dados pequeños'), l('calabacin', 250), l('cebolla', 80), l('tomate-triturado', 150), l('comino', 2), l('aceite-oliva', 20)],
+    ingredientes: [l('pavo-picado', 230), l('patata', 350, 'en dados pequeños'), l('calabacin', 250), l('cebolla', 80), l('tomate-triturado', 150), l('comino', 2), l('aceite-oliva', 20)],
     pasos: [
       'Dora la carne con la mitad del aceite 6 minutos, desmenuzándola, hasta que no quede rosada. Resérvala.',
-      'Rehoga la cebolla y el boniato con el resto del aceite 8 minutos, tapados.',
+      'Rehoga la cebolla y la patata con el resto del aceite 8 minutos, tapados.',
       'Añade el calabacín, el comino, el tomate y un poco de agua. Cuece 10 minutos.',
       'Devuelve el pavo a la sartén y calienta 2 minutos más.',
     ],
@@ -118,6 +120,7 @@ export const COMIDAS: Receta[] = [
     ],
     sustituciones: [],
     aprovechamiento: 'Aguanta 2 días en la nevera y también se puede comer fría.',
+    retirada: true,
   }),
   receta({
     id: 'cerdo-pimientos-patata', nombre: 'Lomo de cerdo con pimientos y patata', tipos: ['comida'],
@@ -171,7 +174,7 @@ export const COMIDAS: Receta[] = [
       'Agrega el tomate y cuece a fuego suave 12 minutos. Sirve con el arroz.',
       ENFRIAR,
     ],
-    sustituciones: [s('arroz-integral', 'quinoa', 0.95, 'Cuece la quinoa enjuagada 15 minutos.')],
+    sustituciones: [],
     aprovechamiento: `Enfría el arroz cuanto antes y consúmelo en 2 días. ${RECALENTAR}`,
   }),
   receta({
@@ -201,7 +204,7 @@ export const COMIDAS: Receta[] = [
     aprovechamiento: `Guarda la salsa y la pasta en la nevera hasta 2 días. ${RECALENTAR}`,
   }),
   receta({
-    id: 'cuscus-verduras-almendras', nombre: 'Cuscús con verduras, pasas y almendras', tipos: ['comida'],
+    id: 'cuscus-verduras-almendras', nombre: 'Cuscús con verduras, pasas y almendras', tipos: ['comida', 'cena'],
     minutosActivos: 15, minutosTotales: 20, coste: 1, diasConserva: 2,
     ingredientes: [l('cuscus-integral', 140), l('calabacin', 250, 'en dados'), l('zanahoria', 200, 'en dados'), l('pimiento-rojo', 120, 'en dados'), l('pasas', 30), l('almendras', 50), l('comino', 2), l('aceite-oliva', 20)],
     pasos: [
@@ -210,7 +213,7 @@ export const COMIDAS: Receta[] = [
       'Hidrata el cuscús con la misma cantidad de agua hirviendo, tapado, 5 minutos. Suéltalo con un tenedor.',
       'Mezcla todo y termina con las almendras troceadas.',
     ],
-    sustituciones: [s('cuscus-integral', 'quinoa', 1, 'Cuece la quinoa enjuagada 15 minutos.'), s('almendras', 'aceitunas', 1)],
+    sustituciones: [s('cuscus-integral', 'arroz-largo', 1, 'Cuece el arroz unos 15 minutos y escúrrelo.'), s('almendras', 'aceitunas', 1)],
     aprovechamiento: 'Aguanta 2 días en la nevera y también se puede comer frío.',
   }),
   receta({
@@ -226,6 +229,7 @@ export const COMIDAS: Receta[] = [
     ingredientes: [l('quinoa', 130), l('tomate-cherry', 200), l('pepino', 150), l('hojas-ensalada', 80), l('aguacate', 1), l('nueces', 40), l('limon', 1), l('aceite-oliva', 15)],
     pasos: ['Enjuaga la quinoa, cuécela 15 minutos en el doble de agua y déjala templar.', 'Corta los tomates y el pepino. Corta el aguacate al final.', 'Mezcla todo, aliña con el aceite y el limón y añade las nueces.'],
     sustituciones: [s('nueces', 'pasas', 0.75)],
+    retirada: true,
   }),
   receta({
     id: 'arroz-setas-almendras', nombre: 'Arroz meloso de champiñones y almendras', tipos: ['comida', 'cena'],
@@ -240,5 +244,19 @@ export const COMIDAS: Receta[] = [
     ],
     sustituciones: [s('almendras', 'pasas', 0.75)],
     aprovechamiento: `Enfría el arroz cuanto antes y consúmelo en 2 días. ${RECALENTAR}`,
+    retirada: true,
   }, true),
+  receta({
+    id: 'pasta-tomate-verduras', nombre: 'Espaguetis integrales con tomate y verduras', tipos: ['comida', 'cena'],
+    minutosActivos: 15, minutosTotales: 20, coste: 1, diasConserva: 2,
+    ingredientes: [l('pasta-integral', 150), l('tomate-triturado', 300), l('calabacin', 200, 'en dados'), l('pimiento-rojo', 120, 'en dados'), l('cebolla', 80), l('ajo', 2), l('oregano', 2), l('aceite-oliva', 20)],
+    pasos: [
+      'Rehoga la cebolla, el ajo y el pimiento con el aceite 6 minutos.',
+      'Añade el calabacín y cocina 4 minutos más.',
+      'Agrega el tomate y el orégano y cuece 10 minutos a fuego suave.',
+      'Mientras, cuece la pasta el tiempo del paquete. Escúrrela y mézclala con la salsa.',
+    ],
+    sustituciones: [PASTA_SG],
+    aprovechamiento: `Guárdala en la nevera y consúmela en 2 días. ${RECALENTAR}`,
+  }),
 ]

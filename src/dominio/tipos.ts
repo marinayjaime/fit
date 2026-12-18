@@ -125,6 +125,8 @@ export interface Ingrediente {
   porVerificar: Alergeno[]
   /** Aclara si el peso es en crudo, en seco, escurrido… */
   notaPeso?: string
+  /** Ya no se usa en recetas ni se busca en la compra; se conserva para lo guardado. */
+  retirado?: true
   /** Envase orientativo y genérico, p. ej. «bote de 400 g escurridos». No son precios ni stock. */
   envase?: string
   /** Básico de despensa que suele haber en casa (aceite, especias…). */
@@ -167,6 +169,8 @@ export interface Receta {
   /** Se puede preparar en lote y aguanta este número de días en nevera (0 = consumir al momento). */
   diasConserva: number
   aprovechamiento?: string
+  /** Ya no se propone ni se elige, pero los menús guardados la siguen abriendo. */
+  retirada?: true
 }
 
 export type EtiquetaReceta = 'vegetariana' | 'vegana' | 'pescado' | 'carne' | 'rapida' | 'festiva'

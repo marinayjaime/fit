@@ -261,7 +261,7 @@ function Restricciones({ r, n }: { r: Respuestas; n: Cambio<Respuestas['nutricio
   const poner = (c: Partial<typeof x>) => n({ restricciones: { ...x, ...c } })
   const [busca, setBusca] = useState('')
   const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  const hallados = busca.trim().length > 1 ? INGREDIENTES.filter((i) => norm(i.nombre).includes(norm(busca.trim())) && !x.evitar.includes(i.id)).slice(0, 8) : []
+  const hallados = busca.trim().length > 1 ? INGREDIENTES.filter((i) => !i.retirado && norm(i.nombre).includes(norm(busca.trim())) && !x.evitar.includes(i.id)).slice(0, 8) : []
   return (
     <div className="pila g20">
       <Opciones etiqueta="Restricciones" oculta valor={sinElegir(r, 'restricciones') ? null : x.estado} opciones={[

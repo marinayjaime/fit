@@ -63,7 +63,7 @@ test('Criterio 11: sin desbordes ni fallos de accesibilidad', async ({ page }, i
     if (ruta === 'recetas') {
       await expect(page.locator('.baldosa')).toHaveCount(8)
       await page.getByRole('button', { name: /^Ver las .* recetas/ }).click()
-      await expect(page.locator('.baldosa')).toHaveCount(Object.keys(recetaPorId).length)
+      await expect(page.locator('.baldosa')).toHaveCount(Object.values(recetaPorId).filter((r) => !r.retirada).length)
     }
     await expect(page.getByText(propio).filter({ visible: true }).first(), ruta).toBeVisible()
     expect(new URL(page.url()).hash, 'sin redirección').toBe(`#/${ruta}`)

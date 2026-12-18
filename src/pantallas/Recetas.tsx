@@ -1,4 +1,4 @@
-import { Plato } from '../ui/plato.tsx'
+import { CreditoFoto, Plato, tieneFoto } from '../ui/plato.tsx'
 import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { COCINA } from '../contenido/cocina.ts'
@@ -24,7 +24,7 @@ export function Recetas() {
   const [ampliado, setAmpliado] = useState(false)
   const [texto, setTexto] = useState('')
   const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  const xs = Object.values(COCINA.recetas).filter((r) => (!tipo || r.tipos.includes(tipo)) && (!fav || datos.favoritas.includes(r.id)) && norm(`${r.nombre} ${r.ingredientes.map((l) => COCINA.ingredientes[l.ingrediente]!.nombre).join(' ')}`).includes(norm(texto))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const xs = Object.values(COCINA.recetas).filter((r) => !r.retirada && (!tipo || r.tipos.includes(tipo)) && (!fav || datos.favoritas.includes(r.id)) && norm(`${r.nombre} ${r.ingredientes.map((l) => COCINA.ingredientes[l.ingrediente]!.nombre).join(' ')}`).includes(norm(texto))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
   return (
     <>
       <Cabecera titulo="Recetas" color="menu" volver="/menu" />
@@ -80,7 +80,7 @@ function RecetaConPasos({ id }: { id: string }) {
     <>
       <Cabecera titulo={r.nombre} color="menu" volver sub={`${horas(r.minutosActivos)} de trabajo${r.minutosTotales !== r.minutosActivos ? `, ${horas(r.minutosTotales)} en total` : ''}. ${COSTE[r.coste - 1]}.`} />
       <main className="contenido">
-        <div className="receta-cab"><Plato id={id} /><div className="chips">{(cambios.length || mixto ? [] : r.etiquetas).map((e) => <span key={e} className="etiqueta verde">{ETIQUETA[e]}</span>)}{r.tipos.map((t) => <span key={t} className="etiqueta">{NOMBRE_TIPO[t]}</span>)}</div></div>
+        <div className={tieneFoto(id) ? 'receta-cab con-foto' : 'receta-cab'}><Plato id={id} /><CreditoFoto id={id} /><div className="chips">{(cambios.length || mixto ? [] : r.etiquetas).map((e) => <span key={e} className="etiqueta verde">{ETIQUETA[e]}</span>)}{r.tipos.map((t) => <span key={t} className="etiqueta">{NOMBRE_TIPO[t]}</span>)}</div></div>
         {comida && <div className="ficha fila entre"><span><strong>{NOMBRE_TIPO[comida.tipo]}, {formatear(comida.fecha, 'medio')}</strong><br /><span className="peq suave">{datos.miembros.filter((p) => datos.menu.asignaciones.some((x) => x.preparacion === prep.id && x.comida === comida.id && x.para === p.id)).map((p) => p.nombre).join(' y ')}</span></span><Link className="boton chico" to={`/menu?semana=${lunesDe(comida.fecha)}&dia=${comida.fecha}&comida=${comida.tipo}`}>Cambiar plato</Link></div>}
         {rev.conflictos.length > 0 && <p className="nota roja">Lleva algo que evitas: {nombres(rev.conflictos)}.</p>}
         {rev.verificar.length > 0 && <p className="nota ambar">Por verificar para ti: {nombres(rev.verificar)}. Mira etiquetas y trazas.</p>}

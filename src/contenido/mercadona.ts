@@ -110,7 +110,6 @@ const FICHAS: Record<string, [string, string, string]> = {
   '69580': ['brocoli-pieza', 'Brócoli', '2ef72b37fe1021e9ff4ea8f46f9204f8.jpg'],
   '69584': ['pepino-pieza', 'Pepino', 'a1e854648225054f10d2bac80ca7ca98.jpg'],
   '69586': ['zanahorias-paquete', 'Zanahorias', 'b862d3c846b5dd18edc52e0913e9ecc3.jpg'],
-  '69757': ['ensalada-mezcla-brotes-tiernos-compuesta-brotes-batavia-roja-verde-lollo-rojo-rucula-espinaca-baby-paquete', 'Ensalada', 'cedcb3efedf4e23150f69621a434f073.jpeg'],
   '69912': ['tomate-pera-pieza', 'Tomates pera', '29e2448e80d5a23e8fc907138e551748.jpg'],
   '69937': ['tomate-ensalada-pieza', 'Tomates de ensalada', 'ccb2b42ba2bb6a7b692dac6101074709.jpg'],
   '69984': ['espinaca-baby-paquete', 'Espinacas', 'a91f13d218a7badd0b10b7b0e3088f20.jpg'],
@@ -119,6 +118,7 @@ const FICHAS: Record<string, [string, string, string]> = {
   '86328': ['tortillas-maiz-hacendado-paquete', 'Tortillas de maíz', '5846b002f93e90fe75ef639f619bf409.jpg'],
   '86368': ['copos-avena-hacendado-paquete', 'Copos de avena sin gluten', 'd4337bb397a1e7f50b9a5f9e7bc175a9.jpeg'],
   '86395': ['lomo-cerdo-fino-bandeja', 'Lomo de cerdo', 'a3ba20f5b4816bc681f38f82aae566cd.jpg'],
+  '87313': ['filete-lubina-bandeja', 'Lubina', '368f56db42723921152f308e2c2bdf30.jpg'],
   '87204': ['filete-salmon-bandeja', 'Salmón', 'b072fbeed617fa30e152c33cd8eb8fbb.jpeg'],
 }
 /** Para que «1» no se entienda como una sola pieza suelta. */
@@ -147,7 +147,7 @@ export const PRODUCTO: Record<string, Producto> = Object.fromEntries(Object.entr
   coliflor: '69220',
   calabaza: '3527',
   espinacas: '69984',
-  'hojas-ensalada': '69757',
+  'hojas-ensalada': '68130',
   pepino: '69584',
   champinones: '26951',
   lombarda: '69251',
@@ -200,6 +200,10 @@ export const PRODUCTO: Record<string, Producto> = Object.fromEntries(Object.entr
   'lomo-cerdo': '86395',
   salmon: '87204',
   'merluza-congelada': '62228',
+  lubina: '87313',
+  'hamburguesa-vacuno': '35884',
+  'pan-hamburguesa': '52602',
+  'tortillas-integrales': '80942',
   'bacalao-congelado': '62050',
   'gambas-congeladas': '24181',
   'frutos-rojos': '61089',
@@ -219,7 +223,7 @@ export const FRECUENTES: { seccion: Seccion; productos: Producto[] }[] = ([
  * lo que falte se añade aquí con su ficha. El segundo dato son otras palabras con las que se busca.
  */
 const BASICOS: [Seccion, [numero: string, palabras?: string][]][] = [
-  ['fruta-verdura', [['3076'], ['3313', 'uvas'], ['68130', 'ensalada']]],
+  ['fruta-verdura', [['3076'], ['3313', 'uvas']]],
   ['frigorifico', [['20716'], ['16395', 'jamón york'], ['23621'], ['51050']]],
   ['carne-pescado', [['2868', 'ternera']]],
   ['legumbres-despensa', [['11172'], ['11136'], ['8804'], ['13651'], ['11168'], ['21776'], ['21715', 'coca'], ['66463'], ['6250', 'macarrones pasta'], ['6245', 'espaguetis pasta'], ['29100'], ['19897'], ['19731'], ['15436'], ['13406'], ['23410'], ['16712'], ['12495'], ['14102']]],

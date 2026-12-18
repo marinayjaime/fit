@@ -180,7 +180,7 @@ function ElegirReceta({ tipo, fuera, cerrar, elegir }: { tipo: TipoComida; fuera
     const c = M.resolverConSustituciones(r, restr, COCINA.ingredientes)
     return !c ? 'mal' : c.length ? 'sustitucion' : 'bien'
   }
-  const xs = Object.values(COCINA.recetas).filter((r) => r.tipos.includes(tipo) && (!fav || datos.favoritas.includes(r.id)) && norm(r.nombre).includes(norm(texto))).map((r) => { const j = juicio(r); return { r, j, malo: j === 'mal' } }).sort((a, b) => Number(a.malo) - Number(b.malo) || Number(datos.favoritas.includes(b.r.id)) - Number(datos.favoritas.includes(a.r.id)) || a.r.nombre.localeCompare(b.r.nombre, 'es'))
+  const xs = Object.values(COCINA.recetas).filter((r) => !r.retirada && r.tipos.includes(tipo) && (!fav || datos.favoritas.includes(r.id)) && norm(r.nombre).includes(norm(texto))).map((r) => { const j = juicio(r); return { r, j, malo: j === 'mal' } }).sort((a, b) => Number(a.malo) - Number(b.malo) || Number(datos.favoritas.includes(b.r.id)) - Number(datos.favoritas.includes(a.r.id)) || a.r.nombre.localeCompare(b.r.nombre, 'es'))
   return (
     <Hoja titulo="Elegir receta" abierta cerrar={cerrar}>
       {otra && <Segmento etiqueta="¿Para quién?" valor={para} cambiar={setPara} opciones={[...(fuera.length < 2 ? [{ id: 'ambos' as const, nombre: 'Los dos' }] : []), { id: 'yo', nombre: 'Solo para mí' }]} />}

@@ -53,7 +53,7 @@ export function cosasDe(lineas: readonly LineaCompra[]): Cosa[] {
 }
 
 const FRECUENTE: Cosa[] = FRECUENTES.flatMap((f) => f.productos.map((p) => ({ id: p.enlace, nombre: p.nombre, producto: p, seccion: f.seccion, buscar: norm(`${p.nombre} ${completo(p)}`), lineas: [] })))
-const DE_RECETAS: Cosa[] = INGREDIENTES.flatMap((i) => { const p = PRODUCTO[i.id]; const nombre = p?.nombre ?? mayuscula(i.nombre); return [{ id: p?.enlace ?? i.id, nombre, producto: p, ingrediente: i.id, seccion: i.seccion, buscar: norm(`${nombre} ${completo(p)} ${i.nombre}`), lineas: [] }] })
+const DE_RECETAS: Cosa[] = INGREDIENTES.filter((i) => !i.retirado).flatMap((i) => { const p = PRODUCTO[i.id]; const nombre = p?.nombre ?? mayuscula(i.nombre); return [{ id: p?.enlace ?? i.id, nombre, producto: p, ingrediente: i.id, seccion: i.seccion, buscar: norm(`${nombre} ${completo(p)} ${i.nombre}`), lineas: [] }] })
 const BASICO: Cosa[] = OTROS.flatMap((f) => f.productos.map((p) => ({ id: p.enlace, nombre: p.nombre, producto: p, seccion: f.seccion, buscar: norm(`${p.nombre} ${completo(p)} ${p.palabras}`), lineas: [] })))
 
 /** Para que «pavo picado» encuentre «carne picada de pavo», y un singular su plural. */

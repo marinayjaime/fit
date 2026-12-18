@@ -162,8 +162,9 @@ describe('propuesta de menú', () => {
     const diario = proponer(MA, { ...base, modalidad: 'diario' }).menu
     const mixto = proponer(MA, base).menu
     expect(diario.preparaciones).toHaveLength(21)
-    expect(lotes.preparaciones.length).toBeLessThan(mixto.preparaciones.length)
-    expect(mixto.preparaciones.length).toBeLessThan(21)
+    expect(lotes.preparaciones.length).toBeLessThan(21)
+    expect(mixto.preparaciones, 'sin lotes, un plato distinto en cada comida').toHaveLength(21)
+    for (const m of [diario, mixto]) expect(new Set(m.preparaciones.map((p) => p.receta)).size, 'ningún plato se repite en la semana').toBe(21)
     for (const m of [lotes, diario, mixto]) expect(M.conflictos(m, COCINA)).toEqual([])
   })
 
@@ -184,7 +185,8 @@ describe('propuesta de menú', () => {
 
   it('evita los ingredientes que la otra persona ha querido compartir', () => {
     const { menu } = proponer(MA, base, M.MENU_VACIO, { otros: [{ id: JA, evitar: ['contramuslo-pollo', 'calabacin', 'atun-lata'] }] })
-    const ids = activas(menu).flatMap((r) => r.ingredientes.map((l) => l.ingrediente))
+    // Lo que de verdad se cocina: si un plato lleva uno de esos ingredientes, sale ya cambiado por otro.
+    const ids = menu.preparaciones.flatMap((p) => M.lineasDePreparacion(menu, p.id, COCINA).map((l) => l.ingrediente))
     expect(ids.filter((i) => ['contramuslo-pollo', 'calabacin', 'atun-lata'].includes(i))).toEqual([])
   })
 

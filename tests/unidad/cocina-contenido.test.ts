@@ -6,6 +6,7 @@ import { MENUS_BASE } from '../../src/contenido/menus.ts'
 import { RECETAS, recetaPorId } from '../../src/contenido/recetas.ts'
 import { TENTEMPIES } from '../../src/contenido/tentempies.ts'
 import { resolverConSustituciones } from '../../src/dominio/menu.ts'
+import { estanteria } from '../../src/pantallas/compra-cosas.ts'
 import type { Alergeno, GrupoAlimento, Receta, TipoComida } from '../../src/dominio/tipos.ts'
 
 const TIPOS: TipoComida[] = ['desayuno', 'comida', 'cena']
@@ -138,23 +139,10 @@ describe('menús base', () => {
     }
   })
 
-  it('enlazan sobras a una preparación anterior que todavía se conserva', () => {
+  it('ningún plato se repite dentro de la semana, tampoco los desayunos, y no hay sobras', () => {
     for (const m of MENUS_BASE) {
-      let enlaces = 0
-      m.dias.forEach((d, i) => {
-        for (const t of TIPOS) {
-          const origen = d[t].sobrasDe
-          if (!origen) continue
-          enlaces++
-          const o = m.dias[origen.dia]![origen.tipo]
-          expect(o.receta, m.id).toBe(d[t].receta)
-          expect(o.sobrasDe, m.id).toBeUndefined()
-          expect(i, `${m.id}: nunca al día siguiente`).toBeGreaterThan(origen.dia + 1)
-          expect(i - origen.dia, `${m.id}: ${o.receta}`).toBeLessThanOrEqual(rec(o.receta).diasConserva)
-        }
-      })
-      expect(enlaces, m.id).toBeGreaterThanOrEqual(2)
-      expect(enlaces, m.id).toBeLessThanOrEqual(3)
+      expect(repetidos(m.dias.flatMap((d) => TIPOS.map((t) => d[t].receta))), m.id).toEqual([])
+      for (const d of m.dias) for (const t of TIPOS) expect(d[t].sobrasDe, m.id).toBeUndefined()
     }
   })
 
@@ -173,17 +161,27 @@ describe('menús base', () => {
     expect(todas.filter((r) => porRacion(r, ['fruto-seco']) >= 20).length, 'frutos secos').toBeGreaterThanOrEqual(3)
   })
 
-  it('no repiten plato más de dos veces por semana y marcan las fiestas', () => {
-    for (const m of MENUS_BASE) {
-      const usos = new Map<string, number>()
-      for (const d of m.dias) for (const t of ['comida', 'cena'] as const) usos.set(d[t].receta, (usos.get(d[t].receta) ?? 0) + 1)
-      for (const [id, n] of usos) expect(n, `${m.id}: ${id}`).toBeLessThanOrEqual(2)
-    }
+  it('marcan las fiestas', () => {
     for (const m of MENUS_BASE.slice(0, 2)) {
       expect(rec(m.dias[3]!.cena.receta).etiquetas).toContain('festiva')
       expect(rec(m.dias[4]!.comida.receta).etiquetas).toContain('festiva')
     }
   })
+})
+
+it('lo que no comemos no está en ningún menú, receta en uso ni tentempié, ni se ofrece en la compra', () => {
+  const fuera = INGREDIENTES.filter((i) => i.retirado).map((i) => i.id)
+  expect(fuera.sort()).toEqual(['boniato', 'champinones', 'espinacas', 'gambas-congeladas', 'kiwi', 'merluza-congelada', 'pepino', 'quinoa'])
+  const enUso = RECETAS.filter((r) => !r.retirada)
+  expect(enUso.flatMap((r) => [...r.ingredientes.map((l) => l.ingrediente), ...r.sustituciones.map((s) => s.a)]).filter((i) => fuera.includes(i))).toEqual([])
+  expect(TENTEMPIES.flatMap((t) => t.ingredientes.map((l) => l.ingrediente)).filter((i) => fuera.includes(i))).toEqual([])
+  for (const m of MENUS_BASE) for (const d of m.dias) for (const t of TIPOS) expect(rec(d[t].receta).retirada, `${m.id}: ${d[t].receta}`).toBeUndefined()
+  const patron = /boniato|quinoa|espinaca|pepino|gamba|kiwi|champi|merluza|\bsetas?\b|verduras? asadas?|asad[ao]s? con verdura/i
+  const textos = [...TENTEMPIES.map((t) => t.nombre), ...MENUS_BASE.flatMap((m) => [m.nombre, m.descripcion]),
+    ...enUso.flatMap((r) => [r.nombre, ...r.pasos, r.aprovechamiento ?? '', ...r.ingredientes.map((l) => l.nota ?? ''), ...r.sustituciones.flatMap((s) => [s.nota ?? '', ...(s.pasos ?? []).map(([, pone]) => pone)])])]
+  expect(textos.filter((t) => patron.test(t))).toEqual([])
+  for (const x of ['boniato', 'quinoa', 'espinacas', 'pepino', 'gambas', 'kiwi', 'champiñones', 'merluza']) expect(estanteria([], x), x).toEqual([])
+  expect(estanteria([], 'lubina')[0]!.producto?.enlace).toBe('https://tienda.mercadona.es/product/87313/filete-lubina-bandeja')
 })
 
 it('no hay legumbres ni judías verdes en ningún ingrediente, receta, menú ni tentempié', () => {

@@ -79,11 +79,11 @@ Criterios aplicados a Jaime: Recetas de hasta 20 min de trabajo activo. Primero 
 | --- | --- | --- | --- |
 | lunes, 21 de diciembre | Jaime: Gachas de avena con manzana y nueces | Marina: Guiso de pollo con patata y zanahoria<br>Jaime: Guiso de pollo con patata y zanahoria | Marina: Ensalada de arroz integral con atún y manzana<br>Jaime: Ensalada de arroz integral con atún y manzana |
 | martes, 22 de diciembre | Jaime: Tostada con tomate y aceite, y naranja | Marina: fuera<br>Jaime: Pasta integral con atún, tomate y calabacín | Marina: Crema de calabacín con huevo cocido · Por verificar<br>Jaime: Crema de calabacín con huevo cocido |
-| miércoles, 23 de diciembre | Jaime: Kéfir con kiwi, avena y nueces | Marina: Guiso de pollo con patata y zanahoria (cocinado el 21 dic)<br>Jaime: Guiso de pollo con patata y zanahoria (cocinado el 21 dic) | Marina: Crema de calabaza con queso · Por verificar<br>Jaime: Crema de calabaza con queso |
-| jueves, 24 de diciembre | Jaime: Tostada de queso con pera y canela | Marina: Pisto de verduras con arroz integral<br>Jaime: Pisto de verduras con arroz integral | Marina: Crema de calabacín con huevo cocido (cocinado el 22 dic) · Por verificar<br>Jaime: Crema de calabacín con huevo cocido (cocinado el 22 dic) |
+| miércoles, 23 de diciembre | Jaime: Kéfir con plátano, avena y nueces | Marina: Guiso de pollo con patata y zanahoria (cocinado el 21 dic)<br>Jaime: Guiso de pollo con patata y zanahoria (cocinado el 21 dic) | Marina: Crema de calabaza con queso · Por verificar<br>Jaime: Crema de calabaza con queso |
+| jueves, 24 de diciembre | Jaime: Tostada de queso con pera y canela | Marina: Pasta integral con berenjena, tomate y queso<br>Jaime: Pasta integral con berenjena, tomate y queso | Marina: Crema de calabacín con huevo cocido (cocinado el 22 dic) · Por verificar<br>Jaime: Crema de calabacín con huevo cocido (cocinado el 22 dic) |
 | viernes, 25 de diciembre | Jaime: Tortitas de avena y plátano con frutos rojos | Marina: Arroz con pollo y verduras<br>Jaime: Arroz con pollo y verduras | Marina: Crema de calabaza con queso (cocinado el 23 dic) · Por verificar<br>Jaime: fuera |
-| sábado, 26 de diciembre | Jaime: Tostada de crema de cacahuete y plátano | Marina: Pisto de verduras con arroz integral (cocinado el 24 dic)<br>Jaime: Pisto de verduras con arroz integral (cocinado el 24 dic) | Marina: Tostada de sardinas con tomate y ensalada · Por verificar<br>Jaime: Tostada de sardinas con tomate y ensalada |
-| domingo, 27 de diciembre | Jaime: Tostada de huevo y espinacas, y mandarinas | Marina: Ensalada de patata, pepino y atún<br>Jaime: Ensalada de patata, pepino y atún | Marina: Revuelto de champiñones con tostada y tomate · Por verificar<br>Jaime: Revuelto de champiñones con tostada y tomate |
+| sábado, 26 de diciembre | Jaime: Tostada de crema de cacahuete y plátano | Marina: Pasta integral con berenjena, tomate y queso (cocinado el 24 dic)<br>Jaime: Pasta integral con berenjena, tomate y queso (cocinado el 24 dic) | Marina: Crema de verduras con picatostes · Por verificar<br>Jaime: Crema de verduras con picatostes |
+| domingo, 27 de diciembre | Jaime: Tostada de huevo y tomate, y mandarinas | Marina: Ensalada de patata, tomate y atún<br>Jaime: Ensalada de patata, tomate y atún | Marina: Tortilla de patata con ensalada de tomate<br>Jaime: Tortilla de patata con ensalada de tomate |
 
 «Por verificar» aparece donde hay que mirar las etiquetas y trazas del producto concreto por la alergia de Marina. Jaime ve ese aviso en el plato, pero no el motivo ni la nota privada.
 
@@ -93,44 +93,39 @@ Una sola lista para 33 raciones cocinadas. Las sobras no se compran dos veces y 
 
 **Fruta y verdura**
 
-- ajo (dientes): 13 ud
-- berenjenas: 400 g
-- calabacines: 1,65 kg
+- ajo (dientes): 11 ud
+- berenjenas: 600 g
+- calabacines: 1,45 kg
 - calabaza: 675 g
-- cebollas: 360 g
-- champiñones: 300 g
-- espinacas frescas: 50 g
-- kiwis: 150 g
+- cebollas: 480 g
+- lechuga: 80 g
 - limones: 1 ud
 - mandarinas: 150 g
 - manzanas: 300 g
-- mezcla de hojas para ensalada: 100 g
 - naranjas: 200 g
-- patatas: 1,3 kg
-- pepinos: 250 g
+- patatas: 1,85 kg
 - peras: 160 g
-- pimientos rojos: 450 g
-- plátanos: 250 g
-- puerros: 480 g
-- tomates: 950 g
-- zanahorias: 680 g
+- pimientos rojos: 150 g
+- plátanos: 380 g
+- puerros: 600 g
+- tomates: 925 g
+- zanahorias: 880 g
 
 **Despensa**
 
-- aceite de oliva virgen extra: 245 ml
+- aceite de oliva virgen extra: 270 ml
 - aceitunas sin hueso: 60 g
-- arroz integral: 410 g
+- arroz integral: 130 g
 - arroz largo: 150 g
 - atún en conserva al natural: 500 g
 - avena integral en copos: 140 g
 - canela molida: 2 g
 - crema de cacahuete 100 %: 20 g
 - nueces peladas sin sal: 40 g
-- orégano seco: 1 g
-- pan integral: 720 g
-- pasta integral: 75 g
+- orégano seco: 5 g
+- pan integral: 600 g
+- pasta integral: 375 g
 - pimentón dulce: 6 g
-- sardinas en aceite de oliva en conserva: 200 g
 - tomate triturado en conserva: 1,03 kg
 - vinagre de vino: 10 ml
 
@@ -140,6 +135,7 @@ Una sola lista para 33 raciones cocinadas. Las sobras no se compran dos veces y 
 - kéfir: 125 g
 - leche: 250 ml
 - queso light en lonchas: 200 g
+- queso tipo feta: 160 g
 
 **Carnicería y pescado**
 

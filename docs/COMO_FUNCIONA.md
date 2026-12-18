@@ -123,15 +123,15 @@ Estos umbrales son una decisión del proyecto, no un dato de mercado. Se cambian
 | --- | --- |
 | Cocinar a diario | Cada comida es una preparación. Prefiere recetas de hasta 20 min |
 | Preparar varias raciones | Los platos que se conservan se cocinan dobles y se comen otra vez a los dos días, uno al día como mucho |
-| Combinar ambas | Sigue el menú base, con algunos platos que se aprovechan |
+| Combinar ambas | Sigue el menú base: un plato distinto en cada comida, sin limitarse a los rápidos |
 
 ### Cómo se elige cada plato
 
-Entre las recetas compatibles y que caben en el tiempo, se ordena por: no repetir un plato del día anterior o del siguiente; coste dentro del presupuesto; no repetir carne o pescado el mismo día; no pasar de tres raciones de carne a la semana; no repetir un plato de los dos días anteriores; si se cocina por lotes, no abrir otro lote del mismo plato esa semana y que se conserve; no usarlo más de dos veces en la semana; mantener el tipo de plato del menú base. A igualdad total decide el identificador, para que el resultado sea estable.
+Entre las recetas compatibles y que caben en el tiempo, se ordena por: no repetir un plato del día anterior o del siguiente; no repetir ningún plato dentro de la semana (solo se repite lo que se cocina doble a propósito, por lotes); coste dentro del presupuesto; no repetir carne o pescado el mismo día; no pasar de tres raciones de carne a la semana; no repetir un plato de los dos días anteriores; si se cocina por lotes, no abrir otro lote del mismo plato esa semana y que se conserve; no usarlo más de dos veces en la semana; mantener el tipo de plato del menú base. A igualdad total decide el identificador, para que el resultado sea estable.
 
 ### Cuando una ración lleva otro ingrediente
 
-La receta y la compra suman lo de cada ración por separado: salmón para una, merluza para la otra. Los pasos y los alérgenos se ven por ración. Los pasos de cada sustitución están en `src/contenido/pasos-variantes.ts`.
+La receta y la compra suman lo de cada ración por separado: salmón para una, lubina para la otra. Los pasos y los alérgenos se ven por ración. Los pasos de cada sustitución están en `src/contenido/pasos-variantes.ts`.
 
 ### Cuando las dos personas no coinciden
 

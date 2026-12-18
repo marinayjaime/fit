@@ -17,8 +17,8 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
   'yogur-kiwi-avena': { 'kefir>yogur-soja': [['el kéfir', 'el yogur de soja']], 'nueces>pasas': [['las nueces troceadas', 'las pasas']] },
   'tostada-huevo-espinacas': {
     'huevos>queso-light': [
-      ['Saltea las espinacas con la mitad del aceite 2 minutos y resérvalas.', 'Saltea las espinacas con el aceite 2 minutos.'],
-      ['Cuaja los huevos en la misma sartén con el resto del aceite, hasta que la clara y la yema estén hechas.', ''],
+      ['Tuesta el pan y aliña el tomate con la mitad del aceite.', 'Tuesta el pan y aliña el tomate con el aceite.'],
+      ['Cuaja los huevos en una sartén con el resto del aceite, hasta que la clara y la yema estén hechas.', ''],
       ['y el huevo', 'y las lonchas de queso'],
     ],
   },
@@ -33,9 +33,9 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
   'cuenco-fruta-almendras': { 'yogur-soja>kefir': [['el yogur', 'el kéfir']], 'almendras>pasas': [['Trocea las almendras y ponlas por encima.', 'Reparte las pasas por encima.']] },
   'tostada-queso-pepino': { 'queso-light>aguacate': [['las lonchas de queso', 'el aguacate en láminas']] },
   'merluza-horno-patata': {
-    'merluza-congelada>bacalao-congelado': [['Descongela la merluza', 'Descongela el bacalao'], ['la merluza con el ajo', 'el bacalao con el ajo']],
-    'merluza-congelada>pechuga-pollo': [
-      ['Descongela la merluza en la nevera desde la noche anterior.', 'Corta el pollo en filetes finos.'], ['la merluza con el ajo', 'el pollo con el ajo'],
+    'lubina>bacalao-congelado': [['la lubina con la piel hacia abajo,', 'el bacalao, descongelado,']],
+    'lubina>pechuga-pollo': [
+      ['Calienta el horno a 200 °C.', 'Calienta el horno a 200 °C y corta el pollo en filetes finos.'], ['la lubina con la piel hacia abajo,', 'el pollo,'],
       ['Hornea de 10 a 12 minutos, hasta que el pescado esté opaco y se separe en lascas.', 'Hornea unos 18 minutos, hasta que el pollo no quede rosado por dentro.'],
     ],
   },
@@ -46,7 +46,7 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
     ],
   },
   'bacalao-tomate': {
-    'bacalao-congelado>merluza-congelada': [['Descongela el bacalao', 'Descongela la merluza'], ['Pon el bacalao', 'Pon la merluza']],
+    'bacalao-congelado>lubina': [['Descongela el bacalao en la nevera desde la noche anterior. Cuece', 'Cuece'], ['Pon el bacalao', 'Pon la lubina en trozos'], ['unos 7 minutos', 'unos 6 minutos']],
     'bacalao-congelado>pechuga-pollo': [
       ['Descongela el bacalao en la nevera desde la noche anterior.', 'Corta el pollo en tiras.'],
       ['Pon el bacalao sobre la salsa, tapa y cuece unos 7 minutos, hasta que se separe en lascas.', 'Pon el pollo en la salsa, tapa y cuece unos 10 minutos, removiendo a mitad, hasta que no quede rosado por dentro.'],
@@ -78,13 +78,12 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
       ['Devuelve el pollo', 'Devuelve la carne'], ['el pollo no tenga partes rosadas', 'la carne esté hecha por dentro'],
     ],
   },
-  'pisto-arroz': { 'arroz-integral>quinoa': [['Cuece el arroz integral unos 35 minutos, o el tiempo del paquete.', 'Enjuaga la quinoa y cuécela 15 minutos en el doble de agua.'], ['con el arroz', 'con la quinoa']] },
   'pasta-berenjena-queso': { 'queso-feta>nueces': [['el queso desmenuzado', 'las nueces troceadas']] },
   'pasta-bolonesa-pavo': {
     'pavo-picado>atun-lata': [['Añade la carne y desmenúzala 6 minutos, hasta que no quede rosada.', ''], ['cuece 12 minutos a fuego suave.', 'cuece 12 minutos a fuego suave. Añade el atún escurrido al final.']],
   },
   'cuscus-verduras-almendras': {
-    'cuscus-integral>quinoa': [['Hidrata el cuscús con la misma cantidad de agua hirviendo, tapado, 5 minutos. Suéltalo con un tenedor.', 'Enjuaga la quinoa y cuécela 15 minutos en el doble de agua. Suéltala con un tenedor.']],
+    'cuscus-integral>arroz-largo': [['Hidrata el cuscús con la misma cantidad de agua hirviendo, tapado, 5 minutos. Suéltalo con un tenedor.', 'Cuece el arroz unos 15 minutos y escúrrelo.']],
     'almendras>aceitunas': [['las almendras troceadas', 'las aceitunas']],
   },
   'ensalada-arroz-atun': {
@@ -95,12 +94,13 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
   'arroz-setas-almendras': { 'almendras>pasas': [['Dora las almendras y los ajos', 'Dora los ajos'], ['removiendo de vez en cuando.', 'removiendo de vez en cuando. Añade las pasas al final.']] },
   'crema-calabacin-huevo': { 'huevos>queso-light': [['Mientras, cuece los huevos 10 minutos y enfríalos en agua.', ''], ['el huevo troceado', 'el queso en tiras']] },
   'merluza-brocoli-patata': {
-    'merluza-congelada>bacalao-congelado': [['Descongela la merluza en la nevera desde la noche anterior y sécala.', 'Descongela el bacalao en la nevera desde la noche anterior y sécalo.'], ['Haz la merluza a la plancha unos 3 minutos por lado, hasta que esté opaca', 'Haz el bacalao a la plancha unos 3 minutos por lado, hasta que esté opaco']],
-    'merluza-congelada>pechuga-pollo': [
-      ['Descongela la merluza en la nevera desde la noche anterior y sécala.', 'Corta el pollo en filetes finos.'],
-      ['Haz la merluza a la plancha unos 3 minutos por lado, hasta que esté opaca y se separe en lascas.', 'Haz el pollo a la plancha de 3 a 4 minutos por lado, hasta que no quede rosado por dentro.'],
+    'lubina>bacalao-congelado': [['Seca bien la lubina con papel de cocina.', 'Descongela el bacalao en la nevera desde la noche anterior y sécalo.'], ['Haz la lubina a la plancha, primero por la piel, unos 4 minutos y 2 más por el otro lado,', 'Haz el bacalao a la plancha unos 3 minutos por lado,']],
+    'lubina>pechuga-pollo': [
+      ['Seca bien la lubina con papel de cocina.', 'Corta el pollo en filetes finos.'],
+      ['Haz la lubina a la plancha, primero por la piel, unos 4 minutos y 2 más por el otro lado, hasta que esté opaca y se separe en lascas.', 'Haz el pollo a la plancha de 3 a 4 minutos por lado, hasta que no quede rosado por dentro.'],
     ],
   },
+
   'tostada-sardinas-ensalada': { 'sardinas-lata>queso-light': [['las sardinas', 'las lonchas de queso']] },
   'ensalada-pollo-aguacate': {
     'pechuga-pollo>atun-lata': [['Haz el pollo a la plancha de 3 a 4 minutos por lado, hasta que no quede rosado por dentro.', ''], ['Trocea el pollo con una tabla limpia, mézclalo', 'Escurre el atún, mézclalo']],
@@ -109,17 +109,17 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
     'gambas-congeladas>pechuga-pollo': [['Añade el ajo y las gambas secas y cocina de 3 a 4 minutos, hasta que estén opacas.', 'Añade el ajo y el pollo en tiras finas y cocina de 6 a 8 minutos, hasta que no quede rosado por dentro.']],
   },
   'salmon-brocoli-boniato': {
-    'salmon>merluza-congelada': [['el salmón con el resto', 'la merluza, descongelada, con el resto'], ['el salmón esté opaco en el centro', 'la merluza esté opaca y se separe en lascas']],
+    'salmon>lubina': [['el salmón con el resto', 'la lubina con el resto'], ['el salmón esté opaco en el centro', 'la lubina esté opaca y se separe en lascas']],
     'salmon>contramuslo-pollo': [
-      ['hornea el boniato con la mitad del aceite 15 minutos', 'hornea el pollo y el boniato con la mitad del aceite 20 minutos'], ['y el salmón con el resto', 'con el resto'],
+      ['hornea la patata con la mitad del aceite 15 minutos', 'hornea el pollo y la patata con la mitad del aceite 20 minutos'], ['y el salmón con el resto', 'con el resto'],
       ['Hornea unos 14 minutos, hasta que el salmón esté opaco en el centro.', 'Hornea unos 15 minutos más, hasta que el pollo no tenga partes rosadas junto al centro.'],
     ],
   },
   'ensalada-patata-atun': { 'atun-lata>huevos': [['Cuece la patata en dados unos 15 minutos.', 'Cuece la patata en dados unos 15 minutos. En otro cazo, cuece los huevos 10 minutos y enfríalos en agua.'], ['el atún', 'el huevo troceado']] },
   'salmon-naranja-verduras': {
-    'salmon>merluza-congelada': [['Coloca el salmón encima', 'Coloca encima la merluza, descongelada,'], ['el salmón esté opaco en el centro', 'la merluza esté opaca y se separe en lascas']],
+    'salmon>lubina': [['Coloca el salmón encima', 'Coloca la lubina encima'], ['el salmón esté opaco en el centro', 'la lubina esté opaca y se separe en lascas']],
     'salmon>contramuslo-pollo': [
-      ['Hornea la patata,', 'Hornea el pollo, la patata,'], ['Coloca el salmón encima con rodajas de naranja', 'Coloca encima las rodajas de naranja'],
+      ['Hornea la patata con', 'Hornea el pollo y la patata con'], ['Coloca el salmón encima con rodajas de naranja', 'Coloca encima las rodajas de naranja'],
       ['el salmón esté opaco en el centro', 'el pollo no tenga partes rosadas junto al centro'],
     ],
   },
@@ -138,8 +138,11 @@ export const PASOS_VARIANTE: Record<string, Record<string, Retoque[]>> = {
     'pavo-picado>queso-feta': [['Dora la cebolla, el ajo y la carne con el resto del aceite 8 minutos, hasta que no quede rosada.', 'Dora la cebolla y el ajo con el resto del aceite 8 minutos.'], ['mézclala con la salsa.', 'mézclala con la salsa y el queso desmenuzado.']],
   },
   'tacos-pollo-aguacate': {
-    'pechuga-pollo>gambas-congeladas': [['Dora el pollo con el aceite y el comino de 6 a 8 minutos, hasta que no quede rosado por dentro.', 'Saltea las gambas, descongeladas y secas, con el aceite y el comino de 3 a 4 minutos, hasta que estén opacas.'], ['con el pollo', 'con las gambas']],
+    'pechuga-pollo>atun-lata': [['Dora el pollo con el aceite y el comino de 6 a 8 minutos, hasta que no quede rosado por dentro.', 'Escurre el atún y mézclalo con el aceite y el comino.'], ['con el pollo', 'con el atún']],
   },
+
   'salteado-pollo-champinones': { 'salsa-soja>limon': [['la salsa de soja', 'el zumo de limón con un poco de sal']] },
   'coliflor-asada-yogur': { 'kefir>yogur-soja': [['el kéfir', 'el yogur de soja']], 'nueces>pasas': PASAS },
+  'hamburguesa-ensalada': { 'queso-light>aguacate': [['Pon una loncha de queso encima en el último minuto. Tuesta', 'Tuesta'], ['la cebolla y la hamburguesa.', 'la cebolla, la hamburguesa y el aguacate en láminas.']] },
+  'wraps-atun': { 'tortillas-integrales>tortillas-maiz': [['unos 20 segundos por lado', 'unos 30 segundos por lado']], 'queso-light>aguacate': [['la mezcla de atún y el queso', 'la mezcla de atún y el aguacate']] },
 }

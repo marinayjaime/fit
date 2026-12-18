@@ -41,11 +41,15 @@ receta({
 
 ## Menús base
 
-`menus.ts` tiene cuatro semanas de siete días, de lunes a domingo. `sobras('receta', dia, tipo)` indica que ese plato se cocinó un día anterior de la misma semana (0 = lunes). Las semanas se repiten en ciclo a partir del 21-12-2026. Las pruebas comprueban las frecuencias orientativas de AESAN para pescado, carne, huevo, verdura y fruta.
+`menus.ts` tiene cuatro semanas de siete días, de lunes a domingo. Ningún plato se repite dentro de la semana, tampoco los desayunos. Para dejar de usar una receta o un ingrediente sin borrarlo, márcalo con `retirada: true` o `retirado: true`: deja de proponerse, de elegirse y de salir en la compra. Las semanas se repiten en ciclo a partir del 21-12-2026. Las pruebas comprueban las frecuencias orientativas de AESAN para pescado, carne, huevo, verdura y fruta.
 
 Para cambiar un producto de la compra o añadir uno frecuente, edita `src/contenido/mercadona.ts` con el número, el nombre y la foto de su ficha. En la compra solo hay comida y bebida de ese archivo y los ingredientes del recetario: no se puede apuntar un texto libre. Lo que falte al buscar se añade a `BASICOS`. Sus datos nutricionales van en `src/contenido/nutricion.ts`, con el mismo número y su fuente; si no hay una fiable, no se pone ninguno y la ficha lo dice.
 
 Cambiar un menú base no modifica las semanas ya publicadas.
+
+## Fotos de los platos
+
+Cada receta puede llevar una foto real en `public/platos/<id>.webp` (640 × 480 px, 4:3). Solo valen fotos con licencia CC0, de dominio público, CC BY o CC BY-SA, sin personas ni marcas, y que no muestren alimentos que en casa no se comen. Su autor, licencia y página van en `src/contenido/fotos.ts` y en la tabla de [FUENTES.md](FUENTES.md); una prueba comprueba que coinciden. Sin foto, la receta usa el dibujo de su familia (`src/ui/plato.tsx`).
 
 ## Ejercicios
 

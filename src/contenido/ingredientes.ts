@@ -33,7 +33,10 @@ export const NOMBRE_SECCION: Record<Seccion, string> = {
   otros: 'Otros',
 }
 
-type Extra = Partial<Pick<Ingrediente, 'contiene' | 'porVerificar' | 'notaPeso' | 'envase' | 'basico'>>
+type Extra = Partial<Pick<Ingrediente, 'contiene' | 'porVerificar' | 'notaPeso' | 'envase' | 'basico' | 'retirado'>>
+
+/** No los comemos (18-12-2026): fuera de recetas y compra. La merluza pasa a ser lubina. */
+const FUERA = { retirado: true } as const
 
 const ing = (
   id: string,
@@ -69,13 +72,13 @@ export const INGREDIENTES: Ingrediente[] = [
   ing('brocoli', 'brócoli', FV, 'hortaliza', 'g', { notaPeso: crudo }),
   ing('coliflor', 'coliflor', FV, 'hortaliza', 'g', { notaPeso: crudo }),
   ing('calabaza', 'calabaza', FV, 'hortaliza', 'g', { notaPeso: 'Peso pelada y sin semillas.' }),
-  ing('espinacas', 'espinacas frescas', FV, 'hortaliza', 'g', { envase: 'bolsa de 300 g' }),
-  ing('hojas-ensalada', 'mezcla de hojas para ensalada', FV, 'hortaliza', 'g', { envase: 'bolsa de 150-200 g' }),
-  ing('pepino', 'pepinos', FV, 'hortaliza', 'g', { notaPeso: crudo }),
-  ing('champinones', 'champiñones', FV, 'hortaliza', 'g', { envase: 'bandeja de 250-300 g' }),
+  ing('espinacas', 'espinacas frescas', FV, 'hortaliza', 'g', { envase: 'bolsa de 300 g', ...FUERA }),
+  ing('hojas-ensalada', 'lechuga', FV, 'hortaliza', 'g', { notaPeso: crudo, envase: 'pieza de unos 400 g' }),
+  ing('pepino', 'pepinos', FV, 'hortaliza', 'g', { notaPeso: crudo, ...FUERA }),
+  ing('champinones', 'champiñones', FV, 'hortaliza', 'g', { envase: 'bandeja de 250-300 g', ...FUERA }),
   ing('lombarda', 'col lombarda', FV, 'hortaliza', 'g', { notaPeso: crudo }),
   ing('patata', 'patatas', FV, 'tuberculo', 'g', { notaPeso: crudo }),
-  ing('boniato', 'boniatos', FV, 'tuberculo', 'g', { notaPeso: crudo }),
+  ing('boniato', 'boniatos', FV, 'tuberculo', 'g', { notaPeso: crudo, ...FUERA }),
   // Fruta
   ing('aguacate', 'aguacates', FV, 'grasa', 'ud', { notaPeso: 'Pieza mediana.' }),
   ing('limon', 'limones', FV, 'fruta', 'ud', { notaPeso: 'Pieza mediana.' }),
@@ -84,7 +87,7 @@ export const INGREDIENTES: Ingrediente[] = [
   ing('manzana', 'manzanas', FV, 'fruta', 'g', { notaPeso: crudo }),
   ing('pera', 'peras', FV, 'fruta', 'g', { notaPeso: crudo }),
   ing('platano', 'plátanos', FV, 'fruta', 'g', { notaPeso: 'Peso con piel.' }),
-  ing('kiwi', 'kiwis', FV, 'fruta', 'g', { notaPeso: crudo }),
+  ing('kiwi', 'kiwis', FV, 'fruta', 'g', { notaPeso: crudo, ...FUERA }),
   // Legumbres
   // Cereales. La avena cuenta como cereal con gluten (anexo II del Reglamento UE 1169/2011) salvo que el envase diga «sin gluten».
   ing('avena', 'avena integral en copos', DES, 'cereal', 'g', { contiene: ['gluten'], notaPeso: seco, envase: 'paquete de 500 g' }),
@@ -96,7 +99,9 @@ export const INGREDIENTES: Ingrediente[] = [
   ing('pasta-integral', 'pasta integral', DES, 'cereal', 'g', { contiene: ['gluten'], porVerificar: ['huevo', 'soja', 'mostaza'], notaPeso: seco, envase: 'paquete de 500 g' }),
   ing('pasta-sin-gluten', 'pasta sin gluten', DES, 'cereal', 'g', { porVerificar: ['gluten', 'huevo', 'soja', 'altramuces'], notaPeso: seco, envase: 'paquete de 400-500 g' }),
   ing('cuscus-integral', 'cuscús integral', DES, 'cereal', 'g', { contiene: ['gluten'], notaPeso: seco, envase: 'paquete de 500 g' }),
-  ing('quinoa', 'quinoa', DES, 'cereal', 'g', { porVerificar: ['gluten'], notaPeso: seco, envase: 'paquete de 250-500 g' }),
+  ing('quinoa', 'quinoa', DES, 'cereal', 'g', { porVerificar: ['gluten'], notaPeso: seco, envase: 'paquete de 250-500 g', ...FUERA }),
+  ing('tortillas-integrales', 'tortillas de trigo integral', DES, 'cereal', 'ud', { contiene: ['gluten'], porVerificar: ['soja', 'sesamo', 'lacteos'], notaPeso: 'Tortilla de unos 40 g.', envase: 'paquete de 6-8 unidades' }),
+  ing('pan-hamburguesa', 'pan de hamburguesa', DES, 'cereal', 'ud', { contiene: ['gluten'], porVerificar: ['huevo', 'lacteos', 'sesamo', 'soja'], notaPeso: 'Pan de unos 60 g.', envase: 'paquete de 4' }),
   ing('tortillas-maiz', 'tortillas de maíz', DES, 'cereal', 'ud', { porVerificar: ['gluten', 'sulfitos'], notaPeso: 'Tortilla de unos 25 g.', envase: 'paquete de 8-12 unidades' }),
   // Frutos secos y semillas
   ing('nueces', 'nueces peladas sin sal', DES, 'fruto-seco', 'g', { contiene: ['frutos-cascara'], porVerificar: ['cacahuete', 'sesamo'], envase: 'bolsa de 150-200 g' }),
@@ -134,10 +139,12 @@ export const INGREDIENTES: Ingrediente[] = [
   ing('pavo-picado', 'carne picada de pavo', CP, 'carne-blanca', 'g', { porVerificar: ['sulfitos', 'gluten', 'soja', 'lacteos'], notaPeso: 'Peso en crudo.' }),
   ing('lomo-cerdo', 'lomo de cerdo en filetes', CP, 'carne-roja', 'g', { notaPeso: 'Peso en crudo, sin adobar.' }),
   ing('salmon', 'lomos de salmón', CP, 'pescado', 'g', { contiene: ['pescado'], notaPeso: 'Peso en crudo.' }),
+  ing('lubina', 'filetes de lubina', CP, 'pescado', 'g', { contiene: ['pescado'], porVerificar: ['crustaceos', 'moluscos'], notaPeso: 'Peso en crudo.' }),
+  ing('hamburguesa-vacuno', 'hamburguesas de lomo de vacuno', CP, 'carne-roja', 'g', { porVerificar: ['sulfitos', 'gluten', 'soja'], notaPeso: 'Cada hamburguesa pesa unos 120 g.', envase: 'paquete de 2' }),
   // Congelados
-  ing('merluza-congelada', 'filetes de merluza congelados', CON, 'pescado', 'g', { contiene: ['pescado'], porVerificar: ['crustaceos', 'moluscos', 'sulfitos'], notaPeso: 'Peso descongelado y escurrido.' }),
+  ing('merluza-congelada', 'filetes de merluza congelados', CON, 'pescado', 'g', { contiene: ['pescado'], porVerificar: ['crustaceos', 'moluscos', 'sulfitos'], notaPeso: 'Peso descongelado y escurrido.', ...FUERA }),
   ing('bacalao-congelado', 'lomos de bacalao congelados (no salado)', CON, 'pescado', 'g', { contiene: ['pescado'], porVerificar: ['crustaceos', 'moluscos', 'sulfitos'], notaPeso: 'Peso descongelado y escurrido.' }),
-  ing('gambas-congeladas', 'gambas peladas congeladas', CON, 'pescado', 'g', { contiene: ['crustaceos'], porVerificar: ['sulfitos', 'pescado', 'moluscos'], notaPeso: 'Peso descongelado y escurrido.' }),
+  ing('gambas-congeladas', 'gambas peladas congeladas', CON, 'pescado', 'g', { contiene: ['crustaceos'], porVerificar: ['sulfitos', 'pescado', 'moluscos'], notaPeso: 'Peso descongelado y escurrido.', ...FUERA }),
   ing('frutos-rojos', 'frutos rojos congelados', CON, 'fruta', 'g', { envase: 'bolsa de 300-400 g' }),
 ]
 

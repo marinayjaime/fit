@@ -10,5 +10,5 @@ export const TENTEMPIES: Tentempie[] = [
   { id: 'tostada-tomate', nombre: 'Media tostada con tomate', ingredientes: [l('pan-integral', 40), l('tomate', 80), l('aceite-oliva', 5)] },
   { id: 'platano', nombre: 'Un plátano', ingredientes: [l('platano', 130)], nota: 'Cómodo para llevar al gimnasio.' },
   { id: 'queso-cherry', nombre: 'Queso con tomates cherry', ingredientes: [l('queso-light', 50), l('tomate-cherry', 100)] },
-  { id: 'fruta-soja', nombre: 'Yogur de soja con kiwi', ingredientes: [l('yogur-soja', 125), l('kiwi', 130)] },
+  { id: 'fruta-soja', nombre: 'Yogur de soja con mandarina', ingredientes: [l('yogur-soja', 125), l('mandarina', 130)] },
 ]

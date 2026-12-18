@@ -25,7 +25,7 @@ function cena(receta: string, suyas: M.Cambio[] = [], raciones = 2, r: [number, 
   const a = (para: string, n: number, sustituciones: M.Cambio[]): M.Asignacion => ({ id: `a-${para}`, comida: 'c1', para, come: 'casa', preparacion: 'p1', raciones: n, sustituciones, estado: 'confirmada', rev: 1 })
   return { comidas: [{ id: 'c1', fecha: LUN, tipo: 'cena', manual: false, nota: '', rev: 1 }], preparaciones: [{ id: 'p1', fecha: LUN, tipo: 'cena', receta, raciones, rev: 1 }], asignaciones: [a(MA, r[0], suyas), a(JA, r[1], [])] }
 }
-const merluza = [{ de: 'salmon', a: 'merluza-congelada' }]
+const merluza = [{ de: 'salmon', a: 'lubina' }]
 
 describe('F1 · un plato puesto a mano se vuelve a revisar al cambiar las restricciones', () => {
   const inicial = proponer(MA, libre).menu
@@ -72,14 +72,14 @@ describe('F1 · un plato puesto a mano se vuelve a revisar al cambiar las restri
 
 describe('F2 · los ingredientes de una receta son los de cada ración', () => {
   const de = (xs: M.LineaPreparada[]) => Object.fromEntries(xs.map((l) => [l.ingrediente, l.cantidad]))
-  it('un salmón para dos con merluza para uno: los dos pescados, como en la compra', () => {
+  it('un salmón para dos con lubina para uno: los dos pescados, como en la compra', () => {
     const m = cena('salmon-brocoli-boniato', merluza)
     const xs = M.lineasDePreparacion(m, 'p1', COCINA)
-    expect(de(xs)).toMatchObject({ salmon: 130, 'merluza-congelada': 136.5 })
+    expect(de(xs)).toMatchObject({ salmon: 130, 'lubina': 136.5 })
     expect(xs.find((l) => l.ingrediente === 'salmon')!.para).toEqual([JA])
-    expect(xs.find((l) => l.ingrediente === 'merluza-congelada')!.para).toEqual([MA])
+    expect(xs.find((l) => l.ingrediente === 'lubina')!.para).toEqual([MA])
     expect(xs.find((l) => l.ingrediente === 'brocoli')!.para).toBeNull()
-    expect(de(M.lineasDePreparacion(m, 'p1', COCINA, 4)), 'recalcular mantiene la proporción').toMatchObject({ salmon: 260, 'merluza-congelada': 273 })
+    expect(de(M.lineasDePreparacion(m, 'p1', COCINA, 4)), 'recalcular mantiene la proporción').toMatchObject({ salmon: 260, 'lubina': 273 })
   })
   it('coincide con la compra también con sobras, raciones distintas y un lote corto', () => {
     for (const m of [cena('salmon-brocoli-boniato', merluza, 3), cena('salmon-brocoli-boniato', merluza, 2, [1.5, 1]), cena('pasta-atun-calabacin', [], 4)]) {
@@ -94,7 +94,7 @@ describe('F2 · los ingredientes de una receta son los de cada ración', () => {
     m.comidas.push({ id: 'c2', fecha: '2026-12-22', tipo: 'cena', manual: false, nota: '', rev: 1 })
     m.asignaciones.push({ ...m.asignaciones[0]!, id: 'a3', comida: 'c2' })
     expect(M.variantesDe(m, 'p1')).toEqual([{ para: [MA], raciones: 2, cambios: merluza }, { para: [JA], raciones: 1, cambios: [] }])
-    expect(de(M.lineasDePreparacion(m, 'p1', COCINA))).toMatchObject({ salmon: 130, 'merluza-congelada': 273 })
+    expect(de(M.lineasDePreparacion(m, 'p1', COCINA))).toMatchObject({ salmon: 130, 'lubina': 273 })
   })
 })
 
@@ -103,10 +103,10 @@ describe('F3 · los pasos acompañan a la sustitución', () => {
   /** La palabra con la que los pasos nombran cada ingrediente que se puede sustituir. */
   const PALABRA: Record<string, RegExp> = {
     leche: /\bleche\b/, kefir: /\bkefir\b/, 'yogur-soja': /\byogur\b/, 'bebida-soja': /\bsoja\b/, nueces: /\bnueces\b/, almendras: /\balmendras\b/, huevos: /\bhuevos?\b/, 'queso-light': /\bqueso\b/, 'queso-feta': /\bqueso\b/, 'crema-cacahuete': /\bcacahuete\b/,
-    'merluza-congelada': /\bmerluza\b/, 'bacalao-congelado': /\bbacalao\b/, salmon: /\bsalmon\b/, 'gambas-congeladas': /\bgambas\b/, 'atun-lata': /\batun\b/, 'sardinas-lata': /\bsardinas\b/,
+    lubina: /\blubina\b/, 'gambas-congeladas': /\bgambas\b/, 'merluza-congelada': /\bmerluza\b/, 'bacalao-congelado': /\bbacalao\b/, salmon: /\bsalmon\b/, 'atun-lata': /\batun\b/, 'sardinas-lata': /\bsardinas\b/,
     'lomo-cerdo': /\blomo\b/, 'contramuslo-pollo': /\bpollo\b/, 'pechuga-pollo': /\bpollo\b/, 'pavo-picado': /\bcarne\b/, 'arroz-integral': /\barroz\b/, 'cuscus-integral': /\bcuscus\b/, 'vinagre-vino': /\bvinagre\b/, 'salsa-soja': /\bsoja\b/,
     // El ingrediente nuevo se llama y se usa igual: el paso sigue valiendo.
-    avena: /$^/, 'pan-integral': /$^/, 'pasta-integral': /$^/,
+    avena: /$^/, 'pan-integral': /$^/, 'pasta-integral': /$^/, 'pan-hamburguesa': /$^/, 'tortillas-integrales': /$^/,
   }
   const casos = Object.values(R).flatMap((r) => r.sustituciones.map((s) => ({ r, s })))
   it('ninguna receta sigue nombrando el ingrediente que se ha quitado', () => {
@@ -202,7 +202,7 @@ describe('F9, F10 y F12 · la lista de la compra', () => {
     expect(sal.filter((n) => n.includes('ensalada'))).toEqual([])
     expect(estanteria([], 'nsalad').length, 'a mitad de palabra, solo si no hay nada mejor').toBeGreaterThan(0)
     expect(estanteria([], 'leche')[0]!.nombre.toLowerCase()).toMatch(/^leche\b/)
-    for (const x of ['boniato', 'cuscús', 'pavo picado']) expect(estanteria([], x).map((c) => c.ingrediente), x).toContainEqual(expect.any(String))
+    for (const x of ['cuscús', 'pavo picado']) expect(estanteria([], x).map((c) => c.ingrediente), x).toContainEqual(expect.any(String))
     for (const x of ['café', 'sal fina', 'espaguetis', 'lechuga', 'agua']) expect(estanteria([], x)[0]?.producto?.enlace, x).toMatch(/^https:\/\/tienda\.mercadona\.es\/product\//)
     // El agua de casa es Bezoya y no hay otra.
     expect(estanteria([], 'agua').map((x) => x.producto?.nombre).filter((x) => x?.startsWith('Agua '))).toEqual(['Agua Bezoya'])
@@ -217,9 +217,9 @@ describe('F9, F10 y F12 · la lista de la compra', () => {
     const guardado = listaCompra([], [art({ id: 'd', origen: 'manual', ingrediente: null, nombre: 'Detergente', cantidadTexto: '1 ud', estado: 'pendiente', cubierta: null, seccion: 'otros' })], LUN)
     expect(estanteria(guardado, 'detergente').map((c) => c.nombre)).toEqual(['Detergente'])
     expect(lineasPorComprar(estanteria(guardado).find((c) => c.nombre === 'Detergente')!)).toHaveLength(1)
-    const boniato = estanteria([], 'boniato')[0]!
-    const puesto = listaCompra([], [art({ id: 'm', origen: 'manual', ingrediente: null, nombre: boniato.nombre, cantidadTexto: '1 ud', estado: 'pendiente', cubierta: null })], LUN)
-    const otra = estanteria(puesto, 'boniato')
+    const suelto = estanteria([], 'cuscús')[0]!
+    const puesto = listaCompra([], [art({ id: 'm', origen: 'manual', ingrediente: null, nombre: suelto.nombre, cantidadTexto: '1 ud', estado: 'pendiente', cubierta: null })], LUN)
+    const otra = estanteria(puesto, 'cuscús')
     expect(otra, 'elegido y sin elegir son la misma tarjeta').toHaveLength(1)
     expect(otra[0]!.lineas).toHaveLength(1)
   })

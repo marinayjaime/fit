@@ -42,7 +42,7 @@ export function Ajustes() {
           <details className="ficha ajuste"><summary><Icono n="progreso"/>Mi plan</summary><div className="pila">
             <dl className="pila g6"><div><dt className="solo-lector">Objetivo</dt><dd>{OBJETIVOS.find((o) => o.id === r.entreno.objetivo)!.nombre}</dd></div><div><dt className="solo-lector">Horario</dt><dd>{mayuscula(listaDias(r.entreno.dias))}. {r.entreno.minutos} min, o {r.entreno.minutosPrisa} con prisa.</dd></div><div><dt className="solo-lector">Experiencia</dt><dd>{EXPERIENCIAS.find((e) => e.id === r.entreno.experiencia)!.nombre}.</dd></div></dl>
             <Link className="boton primario" to="/cuestionario?paso=objetivo">Revisar mis respuestas</Link>
-            <div className="fila envuelve"><Link className="boton chico" to="/cuestionario?paso=dias">Cambiar días</Link><Link className="boton chico" to="/cuestionario?paso=tiempo">Cambiar tiempos</Link>{r.nutricion.restricciones.estado !== 'ninguna' && <Link className="boton chico" to="/cuestionario?paso=restricciones">Alergias y alimentos</Link>}</div></div></details>
+            <div className="fila envuelve"><Link className="boton chico" to="/cuestionario?paso=dias">Cambiar días</Link><Link className="boton chico" to="/cuestionario?paso=tiempo">Cambiar tiempos</Link></div></div></details>
         )}
         <details className="ficha ajuste"><summary><Icono n="entreno"/>Durante el entreno</summary><div className="pila"><div className="opciones">
           {interruptor('Descanso automático', 'Empieza al marcar una serie.', datos.ajustes.descansoAutomatico !== false, (v) => pref({ descansoAutomatico: v }))}</div></div></details>

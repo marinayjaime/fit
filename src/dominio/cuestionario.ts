@@ -35,14 +35,15 @@ export function respuestasIniciales(): Respuestas {
     nutricion: {
       comidas: { desayuno: true, comida: true, cena: true },
       fuera: { desayuno: [], comida: [], cena: [] },
-      restricciones: { estado: 'pendiente', alergenos: [], evitar: [], texto: '' },
+      restricciones: { estado: 'ninguna', alergenos: [], evitar: [], texto: '' },
       minutosCocina: 30, presupuesto: { estado: 'por-decidir' }, modalidad: 'mixto',
     },
   }
 }
 
-export type Paso = 'objetivo' | 'peso' | 'dias' | 'tiempo' | 'experiencia' | 'evitar' | 'complicada' | 'comidas' | 'restricciones' | 'cocina' | 'modalidad'
-export const PASOS: Paso[] = ['objetivo', 'peso', 'dias', 'tiempo', 'experiencia', 'evitar', 'complicada', 'comidas', 'restricciones', 'cocina', 'modalidad']
+/** No se pregunta por alergias, movimientos a evitar ni presupuesto: esas respuestas se quedan en su valor neutro. */
+export type Paso = 'objetivo' | 'peso' | 'dias' | 'tiempo' | 'experiencia' | 'complicada' | 'comidas' | 'cocina' | 'modalidad'
+export const PASOS: Paso[] = ['objetivo', 'peso', 'dias', 'tiempo', 'experiencia', 'complicada', 'comidas', 'cocina', 'modalidad']
 
 /** Kilos escritos con coma o punto. En blanco es `null`; lo que no es un número, -1 para que no pase la validación. */
 export function leerKilos(texto: string): number | null {
@@ -76,7 +77,7 @@ export function validarPaso(paso: Paso, r: Respuestas): string[] {
     case 'dias':
       if (!entero(t.diasPorSemana, 1, 7)) e.push('Elige entre 1 y 7 días por semana.')
       if (new Set(t.dias).size !== t.dias.length || t.dias.some((d) => !entero(d, 0, 6))) e.push('Revisa los días elegidos.')
-      else if (t.dias.length !== t.diasPorSemana) e.push('El número de días y los días marcados no coinciden. Usa la propuesta o cambia uno de los dos.')
+      else if (t.dias.length !== t.diasPorSemana && entero(t.diasPorSemana, 1, 7)) e.push(`Selecciona ${t.diasPorSemana === 1 ? 'el día' : `los ${t.diasPorSemana} días`} de entreno.`)
       break
     case 'tiempo':
       if (!entero(t.minutos, 15, 120)) e.push('La sesión normal debe durar entre 15 y 120 minutos.')
@@ -86,27 +87,14 @@ export function validarPaso(paso: Paso, r: Respuestas): string[] {
     case 'experiencia':
       if (!EXPERIENCIAS.some((x) => x.id === t.experiencia)) e.push('Elige la opción que mejor te describe.')
       break
-    case 'evitar':
-      if (t.evitar.texto.length > 300) e.push('La aclaración admite 300 caracteres como máximo.')
-      if (t.evitar.texto.trim() && !t.evitar.textoRevisado) e.push('Revisa los ejercicios sugeridos a partir de tu texto y marca que lo has hecho.')
-      break
     case 'complicada':
       if (!entero(t.sesionesComplicada, 0, t.diasPorSemana)) e.push(`Elige entre 0 y ${t.diasPorSemana} sesiones.`)
       break
     case 'comidas':
       if (!TIPOS_COMIDA.some((c) => n.comidas[c])) e.push('Elige al menos una comida para planificar.')
       break
-    case 'restricciones':
-      if (n.restricciones.estado === 'indicadas' && !n.restricciones.alergenos.length && !n.restricciones.evitar.length)
-        e.push('Marca al menos un alérgeno o ingrediente, o elige otra opción.')
-      if (n.restricciones.texto.length > 300) e.push('La nota admite 300 caracteres como máximo.')
-      break
     case 'cocina':
       if (!entero(n.minutosCocina, 10, 180)) e.push('El tiempo de cocina debe estar entre 10 y 180 minutos.')
-      if (n.presupuesto.estado === 'rango') {
-        const { min, max } = n.presupuesto
-        if (!entero(min, 0, 2000) || !entero(max, 1, 2000) || min > max) e.push('Revisa el rango de presupuesto: el mínimo no puede superar al máximo.')
-      }
       break
     case 'modalidad':
       if (!MODALIDADES.some((m) => m.id === n.modalidad)) e.push('Elige cómo prefieres cocinar.')
@@ -118,7 +106,7 @@ export function validarPaso(paso: Paso, r: Respuestas): string[] {
 export function validarRespuestas(r: Respuestas): { paso: Paso; errores: string[] }[] {
   const fallos = PASOS.map((paso) => ({ paso, errores: validarPaso(paso, r) })).filter((x) => x.errores.length)
   if (!fallos.some((f) => f.paso === 'dias') && r.entreno.dias.length !== r.entreno.diasPorSemana)
-    fallos.unshift({ paso: 'dias', errores: ['El número de días y los días marcados no coinciden. Acepta la propuesta o cámbiala.'] })
+    fallos.unshift({ paso: 'dias', errores: ['Selecciona los días de entreno.'] })
   return fallos
 }
 

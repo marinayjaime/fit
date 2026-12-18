@@ -13,7 +13,7 @@ test('con Google lento, cada botón responde al momento y todo acaba guardado en
   const p: Page = await movil(context, red, ANTES)
   await p.goto('./')
   await p.getByRole('button', { name: 'Marina', exact: true }).click()
-  await expect(p.getByText('Pregunta 1 de 11')).toBeVisible()
+  await expect(p.getByText('Pregunta 1 de 9')).toBeVisible()
   red.esperaMs = 1500
   await responder(p, MARINA_FICTICIA)
   red.esperaMs = 5000

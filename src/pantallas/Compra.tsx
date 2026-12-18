@@ -171,7 +171,7 @@ function Ficha({ cosa, parte, directo, uds, cambiarUds, mantenida, cerrar, poner
       <Nutrientes clave={cosa.producto?.numero ?? cosa.ingrediente ?? ''} />
       {contar && <div className="fila"><span style={{ marginRight: 'auto' }}>{etiqueta}{cosa.producto?.envase && <><br /><span className="peq suave">Envase {cosa.producto.envase}</span></>}</span><Contador etiqueta={`${etiqueta}: ${cosa.nombre}`} valor={alMomento ? unidades(cosa) : uds} min={aparte ? 1 : 0} max={20} cambiar={alMomento ? poner : cambiarUds} /></div>}
       {recetas.length > 0 && <div className="pila g6"><h3>Es para</h3><ul>{recetas.map((n) => { const r = Object.values(COCINA.recetas).find((x) => x.nombre === n); return <li key={n}>{r ? <Link className="enlace-fila" to={`/receta/${r.id}`}>{n}<Icono n="der" t={18} /></Link> : n}</li> })}</ul></div>}
-      {cosa.producto ? <div className="pila g6"><a className="boton ancho" href={cosa.producto.enlace} target="_blank" rel="noopener noreferrer">Ver precio en Mercadona</a><p className="peq suave">Alérgenos y trazas: mira siempre la etiqueta.</p></div> : <p className="peq suave">Sin ficha de Mercadona.</p>}
+      {cosa.producto ? <a className="boton ancho" href={cosa.producto.enlace} target="_blank" rel="noopener noreferrer">Ver precio en Mercadona</a> : <p className="peq suave">Sin ficha de Mercadona.</p>}
       {(dentro || !directo) && <div className="pie-ficha">{dentro ? <Boton ancho onClick={quitar}>Quitar del carrito</Boton> : <Boton primario ancho onClick={anadir}>Añadir</Boton>}</div>}
     </Hoja>
   )

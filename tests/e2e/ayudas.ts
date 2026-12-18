@@ -1,5 +1,4 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import { ejercicioPorId } from '../../src/contenido/ejercicios.ts'
 import { NOMBRE_DIA } from '../../src/dominio/fechas.ts'
 import type { Respuestas } from '../../src/dominio/tipos.ts'
 import { JAIME_FICTICIO, MARINA_FICTICIA } from '../unidad/ejemplos.ts'
@@ -55,7 +54,7 @@ const MOD = { lotes: /varias raciones|lotes/i, diario: /diario/i, mixto: /mixt|c
 
 export async function responder(page: Page, r: Respuestas): Promise<void> {
   const e = r.entreno, n = r.nutricion
-  const paso = (k: number) => expect(page.getByText(`Pregunta ${k} de 11`)).toBeVisible()
+  const paso = (k: number) => expect(page.getByText(`Pregunta ${k} de 9`)).toBeVisible()
   await paso(1)
   await poner(page.getByRole('radio', { name: OBJ[e.objetivo]! }))
   if (e.objetivo2) await page.getByLabel(/Segundo objetivo/).selectOption(e.objetivo2)
@@ -72,30 +71,16 @@ export async function responder(page: Page, r: Respuestas): Promise<void> {
   await siguiente(page); await paso(5)
   await poner(page.getByRole('radio', { name: NIVEL[e.experiencia]! }))
   await siguiente(page); await paso(6)
-  if (e.evitar.ejercicios.length) {
-    await abrirDetalle(page.locator('details').filter({ hasText: 'Ejercicios concretos' }))
-    for (const id of e.evitar.ejercicios) await poner(page.getByRole('checkbox', { name: ejercicioPorId[id]!.nombre, exact: true }).first())
-  }
-  await siguiente(page); await paso(7)
   await poner(page.getByRole('radio', { name: e.sesionesComplicada ? `${e.sesionesComplicada} ${e.sesionesComplicada === 1 ? 'sesión' : 'sesiones'}` : 'Ninguna, descanso', exact: true }))
-  await siguiente(page); await paso(8)
+  await siguiente(page); await paso(7)
   for (const [t, nombre] of [['desayuno', 'Desayuno'], ['comida', 'Comida'], ['cena', 'Cena']] as const) {
     await poner(page.getByRole('checkbox', { name: nombre, exact: true }), n.comidas[t])
     if (n.comidas[t] && n.fuera[t].length) await abrirDetalle(page.locator('.comida-elegir').filter({ hasText: nombre }).locator('details'))
     if (n.comidas[t] && n.fuera[t].length) await marcarDias(page, n.fuera[t], `${nombre} fuera: `)
   }
-  await siguiente(page); await paso(9)
-  await poner(page.getByRole('radio', { name: n.restricciones.estado === 'ninguna' ? 'Ninguna' : /quiero indicarlas/ }))
-  if (n.restricciones.alergenos.includes('frutos-cascara')) await poner(page.getByRole('checkbox', { name: /frutos de cáscara/i }))
-  if (n.restricciones.texto) await page.getByLabel(/Nota para ti/).fill(n.restricciones.texto)
-  await siguiente(page); await paso(10)
+  await siguiente(page); await paso(8)
   await contador(page, 'Tiempo máximo por receta', String(n.minutosCocina))
-  if (n.presupuesto.estado === 'rango') {
-    await poner(page.getByRole('radio', { name: /Tengo un rango/ }))
-    await page.getByLabel('Desde (€)').fill(String(n.presupuesto.min))
-    await page.getByLabel('Hasta (€)').fill(String(n.presupuesto.max))
-  } else await poner(page.getByRole('radio', { name: 'Por decidir' }))
-  await siguiente(page); await paso(11)
+  await siguiente(page); await paso(9)
   await poner(page.getByRole('radio', { name: MOD[n.modalidad]! }).first())
   await page.getByRole('button', { name: 'Ver mi propuesta' }).click()
   await expect(page.getByRole('heading', { name: 'Tu propuesta', level: 1 })).toBeVisible()
@@ -153,16 +138,6 @@ export async function apuntarLibre(page: Page, dia: string): Promise<void> {
   await poner(page.getByRole('radio', { name: 'Mi semana' }))
 }
 /** Cambia las restricciones de una persona volviendo a pasar por el cuestionario, y confirma. */
-export async function cambiarRestricciones(page: Page, r: Respuestas, alergia: RegExp): Promise<void> {
-  await page.goto('./#/cuestionario?paso=objetivo')
-  await responder(page, r)
-  await page.goto('./#/cuestionario?paso=restricciones')
-  await poner(page.getByRole('radio', { name: /quiero indicarlas/ }))
-  await poner(page.getByRole('checkbox', { name: alergia }))
-  for (const k of [10, 11]) { await siguiente(page); await expect(page.getByText(`Pregunta ${k} de 11`)).toBeVisible() }
-  await page.getByRole('button', { name: 'Ver mi propuesta' }).click()
-  await expect(page.getByRole('heading', { name: 'Tu propuesta', level: 1 })).toBeVisible()
-}
 /** Pone un plato concreto en la cena del lunes 21. */
 export async function cenaDelLunes(page: Page, texto: string, nombre: RegExp, para: 'Los dos' | 'Solo para mí' | null): Promise<void> {
   await page.goto('./#/menu?semana=2026-12-21&dia=2026-12-21&comida=cena')

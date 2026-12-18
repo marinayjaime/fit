@@ -19,11 +19,9 @@ const PANTALLAS: [ruta: string, titulo: string | RegExp, propio: string | RegExp
   ['menu?semana=2026-12-21&dia=2026-12-22&comida=cena', 'Menú', 'Elegir otra receta'],
   ['progreso', 'Progreso', /2 series/],
   ['ajustes', 'Jaime', 'Borrar datos'],
-  ['cuestionario?paso=peso', '¿Cuánto pesas y a cuánto quieres llegar?', 'Pregunta 2 de 11'],
-  ['cuestionario?paso=evitar', '¿Hay algún movimiento que quieras evitar?', 'Pregunta 6 de 11'],
-  ['cuestionario?paso=comidas', '¿Qué comidas planificamos?', 'Pregunta 8 de 11'],
-  ['cuestionario?paso=restricciones', '¿Hay algo que no puedas comer?', 'Pregunta 9 de 11'],
-  ['cuestionario?paso=cocina', '¿Cuánto tiempo y dinero queréis dedicar a cocinar?', 'Pregunta 10 de 11'],
+  ['cuestionario?paso=peso', '¿Cuánto pesas y a cuánto quieres llegar?', 'Pregunta 2 de 9'],
+  ['cuestionario?paso=comidas', '¿Qué comidas planificamos?', 'Pregunta 7 de 9'],
+  ['cuestionario?paso=cocina', '¿Cuánto tiempo queréis dedicar a cocinar?', 'Pregunta 8 de 9'],
   ['vista-previa', 'Tu propuesta', 'Confirmar mi plan'],
   ['menu/propuesta?semana=2027-01-25', 'Menú propuesto', 'Usar este menú'],
 ]
@@ -76,6 +74,6 @@ test('Criterio 11: sin desbordes ni fallos de accesibilidad', async ({ page }, i
   await revisar('borrar-datos')
   await page.getByRole('button', { name: 'Cancelar' }).click()
   await cambiarPersona(page, 'marina')
-  await expect(page.getByText('Pregunta 1 de 11')).toBeVisible()
+  await expect(page.getByText('Pregunta 1 de 9')).toBeVisible()
   await revisar('cuestionario-marina')
 })

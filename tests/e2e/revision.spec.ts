@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { abrir, cambiarFecha, cambiarPersona, cambiarRestricciones, cenaDelLunes, confirmar, entrar, JAIME_FICTICIO, letraAncha, poner, preparar, responder, sinDesborde, verCompra, semanaEnEntreno } from './ayudas.ts'
+import { abrir, cambiarFecha, cambiarPersona, cenaDelLunes, confirmar, entrar, JAIME_FICTICIO, letraAncha, poner, preparar, responder, sinDesborde, verCompra, semanaEnEntreno } from './ayudas.ts'
 
 /** Los fallos de la revisión del 17 de diciembre de 2026, con el número con el que se describieron. */
 const dia = (page: Page, d: string) => page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${d}:`, 'i') })
@@ -13,35 +13,6 @@ async function accesible(page: Page): Promise<void> {
   expect(r.violations.map((v) => `${v.id} → ${v.nodes.slice(0, 3).map((x) => x.target.join(' ')).join(' | ')}`)).toEqual([])
 }
 const SIN_FUERA = { ...JAIME_FICTICIO, nutricion: { ...JAIME_FICTICIO.nutricion, fuera: { desayuno: [], comida: [], cena: [] } } }
-
-test('F1 · al evitar el pescado, el salmón puesto a mano se señala antes de confirmar, en Hoy y en el otro perfil', async ({ page }) => {
-  await abrir(page, '2026-12-21')
-  await preparar(page, 'jaime')
-  await cenaDelLunes(page, 'salmón al horno con brócoli', /Salmón al horno con brócoli/, 'Solo para mí')
-  await page.goto('./#/hoy')
-  const cena = page.locator('.eventos').getByRole('link', { name: /Salmón al horno con brócoli/ })
-  await expect(cena).not.toContainText('Por revisar')
-  await cambiarRestricciones(page, JAIME_FICTICIO, /^Pescado/i)
-  await expect(page.getByText('Revisa la cena del lunes, 21 de diciembre. Lleva lomos de salmón.')).toBeVisible()
-  await expect(page.getByText('Hay platos por revisar')).toHaveCount(0)
-  await accesible(page)
-  await expect(page.getByText(/Sin los ingredientes que evitas/)).toHaveCount(0)
-  await confirmar(page)
-  await expect(cena).toContainText('Por revisar: lleva lomos de salmón')
-  await accesible(page)
-  await cambiarPersona(page, 'marina')
-  await responder(page, JAIME_FICTICIO)
-  await confirmar(page)
-  await page.goto('./#/menu?semana=2026-12-21&dia=2026-12-21')
-  const compartida = page.getByRole('article', { name: 'Cena' })
-  await expect(compartida.getByText('Por revisar')).toBeVisible()
-  await expect(compartida).not.toContainText(/evita|lleva/i)
-  // Con una alergia indicada, el perfil sí lleva a cambiarla.
-  await cambiarPersona(page, 'jaime')
-  await page.goto('./#/ajustes')
-  await page.getByText('Mi plan', { exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Alergias y alimentos' })).toBeVisible()
-})
 
 test('F2 y F3 · cada ración, con sus ingredientes y sus pasos', async ({ page }) => {
   await abrir(page, '2026-12-21')
@@ -59,6 +30,10 @@ test('F2 y F3 · cada ración, con sus ingredientes y sus pasos', async ({ page 
   await expect(cena.getByRole('link'), 'dos tarjetas: no comen lo mismo').toHaveCount(2)
   await cena.getByRole('link', { name: /Jaime/ }).click()
   const ingredientes = page.getByRole('region', { name: 'Ingredientes' })
+  // Recogidos al entrar: la receta empieza por la preparación.
+  await expect(ingredientes.getByRole('row').first()).toBeHidden()
+  await ingredientes.getByText('Ingredientes', { exact: true }).click()
+  await expect(page.getByText(/Alérgenos|Las favoritas son de casa/)).toHaveCount(0)
   await expect(ingredientes.getByRole('row', { name: /Salmón.*Para Marina.*130 g/i })).toBeVisible()
   await expect(ingredientes.getByRole('row', { name: /Lubina.*Para Jaime.*140 g/i })).toBeVisible()
   const pasos = page.getByRole('region', { name: 'Preparación' })
@@ -124,7 +99,7 @@ test('F8 · el primer día es el elegido en todas partes, y adelantar una sesió
   await confirmar(page)
   await page.goto('./#/hoy')
   await expect(page.locator('.portada-dia')).toContainText('Martes, 22 de diciembre')
-  // En el perfil, solo las respuestas: sin explicaciones, y las alergias solo si hay alguna.
+  // En el perfil, solo las respuestas: sin explicaciones ni alergias, que ya no se preguntan.
   await page.goto('./#/ajustes')
   await page.getByText('Mi plan', { exact: true }).click()
   await expect(page.getByRole('link', { name: 'Cambiar tiempos' })).toBeVisible()

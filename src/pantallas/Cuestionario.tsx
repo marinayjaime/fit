@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { EJERCICIOS, NOMBRE_PATRON } from '../contenido/ejercicios.ts'
-import { INGREDIENTES, NOMBRE_ALERGENO } from '../contenido/ingredientes.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { claveBorrador } from '../datos/cola.ts'
 import { guardarLocal, leer } from '../datos/entorno.ts'
 import {
-  EXPERIENCIAS, leerKilos, MODALIDADES, NOMBRE_TIPO, OBJETIVOS, PASOS, PATRONES_EVITABLES, proponerDias, sugerirPatrones, TIPOS_COMIDA, validarPaso, type Paso,
+  EXPERIENCIAS, leerKilos, MODALIDADES, NOMBRE_TIPO, OBJETIVOS, PASOS, TIPOS_COMIDA, validarPaso, type Paso,
 } from '../dominio/cuestionario.ts'
 import { LETRA_DIA, listaDias, NOMBRE_DIA } from '../dominio/fechas.ts'
-import type { Alergeno, DiaSemana, Objetivo, Patron, Respuestas, TipoComida } from '../dominio/tipos.ts'
-import { Boton, Campo, Chips, Icono, Medidor, Numeros, Opciones } from '../ui/base.tsx'
+import type { DiaSemana, Objetivo, Respuestas, TipoComida } from '../dominio/tipos.ts'
+import { Boton, Campo, Icono, Medidor, Numeros, Opciones } from '../ui/base.tsx'
 import { formularioVacio, sinElegir, sinValoresAntiguos, type FormularioFit } from '../ui/borrador.ts'
-import { rutaFoto } from '../ui/figura.tsx'
 import { mayuscula } from './comun.ts'
 
 type Dibujo = 'bascula' | 'calendario' | 'reloj' | 'luna' | { volumen: string }
@@ -22,11 +19,9 @@ const PREGUNTAS: Record<Paso, { titulo: string; ayuda?: string; bloque: 'Entreno
   dias: { titulo: '¿Cuántos días a la semana quieres entrenar?', bloque: 'Entreno', dibujo: 'calendario' },
   tiempo: { titulo: '¿Cuánto tiempo tienes?', bloque: 'Entreno', dibujo: 'reloj' },
   experiencia: { titulo: '¿Cuánto has entrenado hasta ahora?', bloque: 'Entreno', dibujo: { volumen: 'fuerza' } },
-  evitar: { titulo: '¿Hay algún movimiento que quieras evitar?', ayuda: 'Si no, sigue sin marcar nada.', bloque: 'Entreno' },
   complicada: { titulo: '¿Y en una semana complicada?', ayuda: 'Las sesiones que sí podrías hacer.', bloque: 'Entreno', dibujo: 'luna' },
   comidas: { titulo: '¿Qué comidas planificamos?', bloque: 'Menú', dibujo: { volumen: 'ensalada' } },
-  restricciones: { titulo: '¿Hay algo que no puedas comer?', ayuda: 'Alergias, intolerancias o alimentos que evitas.', bloque: 'Menú', dibujo: { volumen: 'tostada' } },
-  cocina: { titulo: '¿Cuánto tiempo y dinero queréis dedicar a cocinar?', bloque: 'Menú', dibujo: { volumen: 'guiso' } },
+  cocina: { titulo: '¿Cuánto tiempo queréis dedicar a cocinar?', bloque: 'Menú', dibujo: { volumen: 'guiso' } },
   modalidad: { titulo: '¿Cómo preferís cocinar?', bloque: 'Menú', dibujo: { volumen: 'pasta' } },
 }
 
@@ -77,7 +72,7 @@ function Formulario() {
     guardarLocal(claveLocal, x)
   }
   const e = (x: Partial<Respuestas['entreno']>) => cambiar({ ...r, entreno: { ...r.entreno, ...x } }, 'objetivo' in x || 'experiencia' in x)
-  const n = (x: Partial<Respuestas['nutricion']>) => cambiar({ ...r, nutricion: { ...r.nutricion, ...x } }, 'presupuesto' in x || 'restricciones' in x || 'modalidad' in x)
+  const n = (x: Partial<Respuestas['nutricion']>) => cambiar({ ...r, nutricion: { ...r.nutricion, ...x } }, 'modalidad' in x)
 
   /** Guarda en la hoja; si no hay red, el borrador sigue en este móvil. */
   const guardar = async (destino: Paso) => {
@@ -90,8 +85,7 @@ function Formulario() {
   const mover = async (a: number) => {
     if (a > i) {
       const fallos = validarPaso(paso, r)
-      // Sin contestar, o con un «más tarde» de antes: hay que decir si hay algo o no.
-      if (sinElegir(r, paso) || (paso === 'restricciones' && r.nutricion.restricciones.estado === 'pendiente')) fallos.push(paso === 'objetivo' ? 'Elige un objetivo principal.' : 'Elige una opción para continuar.')
+      if (sinElegir(r, paso)) fallos.push(paso === 'objetivo' ? 'Elige un objetivo principal.' : 'Elige una opción para continuar.')
       if (fallos.length) { setErrores(fallos); return }
     }
     if (a < 0) return
@@ -161,7 +155,6 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
       </div>
     )
     case 'experiencia': return <Opciones etiqueta="Experiencia" oculta valor={sinElegir(r, paso) ? null : t.experiencia} opciones={EXPERIENCIAS} cambiar={(v) => e({ experiencia: v })} />
-    case 'evitar': return <Evitar r={r} e={e} />
     case 'complicada': return <Numeros etiqueta="Sesiones en una semana complicada" valor={t.sesionesComplicada} cambiar={(v) => e({ sesionesComplicada: v })}
       opciones={Array.from({ length: t.diasPorSemana + 1 }, (_, k) => k ? { n: k, voz: `${k} ${k === 1 ? 'sesión' : 'sesiones'}` } : { n: 0, voz: 'Ninguna, descanso', texto: 'Ninguna' })} />
     case 'comidas': return (
@@ -174,20 +167,7 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
         ))}
       </div>
     )
-    case 'restricciones': return <Restricciones r={r} n={n} />
-    case 'cocina': return (
-      <div className="pila g28">
-        <Medidor etiqueta="Tiempo máximo por receta" unidad="min" valor={u.minutosCocina} inicio={30} paso={5} min={10} max={90} cambiar={(v) => n({ minutosCocina: v })} />
-        <div className="pila">
-          <Opciones etiqueta="Presupuesto semanal del hogar" valor={sinElegir(r, paso) ? null : u.presupuesto.estado} opciones={[{ id: 'por-decidir', nombre: 'Por decidir' }, { id: 'rango', nombre: 'Tengo un rango en mente' }]} cambiar={(v) => n({ presupuesto: v === 'rango' ? { estado: 'rango', min: -1, max: -1 } : { estado: 'por-decidir' } })} />
-          {u.presupuesto.estado === 'rango' && (
-            <div className="fila">
-              {(['min', 'max'] as const).map((k) => <div key={k} className="crece"><Campo etiqueta={k === 'min' ? 'Desde (€)' : 'Hasta (€)'}>{(p) => <input {...p} type="number" inputMode="numeric" min={0} max={2000} value={u.presupuesto.estado === 'rango' && u.presupuesto[k] >= 0 ? u.presupuesto[k] : ''} onChange={(ev) => n({ presupuesto: { ...(u.presupuesto as { estado: 'rango'; min: number; max: number }), [k]: ev.target.value === '' ? -1 : Math.round(Number(ev.target.value)) } })} />}</Campo></div>)}
-            </div>
-          )}
-        </div>
-      </div>
-    )
+    case 'cocina': return <Medidor etiqueta="Tiempo máximo por receta" unidad="min" valor={u.minutosCocina} inicio={30} paso={5} min={10} max={90} cambiar={(v) => n({ minutosCocina: v })} />
     case 'modalidad': return (
       <Opciones etiqueta="Forma de cocinar" oculta valor={sinElegir(r, paso) ? null : u.modalidad} opciones={MODALIDADES} cambiar={(v) => n({ modalidad: v })} />
     )
@@ -212,73 +192,19 @@ function Pesos({ r, e }: { r: Respuestas; e: Cambio<Respuestas['entreno']> }) {
 
 function Dias({ r, e }: { r: Respuestas; e: Cambio<Respuestas['entreno']> }) {
   const t = r.entreno
-  const [concretos, setConcretos] = useState(t.dias.length > 0)
-  // El número y los días van siempre a la par: al elegir uno se ajusta el otro.
-  const poner = (dias: DiaSemana[]) => e({ dias, diasPorSemana: dias.length, sesionesComplicada: Math.min(dias.length, t.sesionesComplicada) })
+  const complicada = (n: number) => Math.min(n, t.sesionesComplicada)
+  // Nadie propone los días: se elige cuántos y después cuáles.
+  const cuantos = (n: number) => e({ diasPorSemana: n, dias: t.dias.length <= n ? t.dias : [], sesionesComplicada: complicada(n) })
+  // Mientras se van marcando, el número se queda. Con todos ya elegidos, cambiar uno por otro lo mueve con ellos.
+  const cuales = (dias: DiaSemana[]) => {
+    const completo = t.dias.length === t.diasPorSemana
+    const n = dias.length > t.diasPorSemana || (completo && dias.length > 0) ? dias.length : t.diasPorSemana
+    e({ dias, diasPorSemana: n, sesionesComplicada: complicada(n) })
+  }
   return (
     <div className="pila g20">
-      <Numeros etiqueta="Días por semana" valor={t.diasPorSemana} opciones={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ n, voz: `${n} ${n === 1 ? 'día' : 'días'} por semana` }))} cambiar={(n) => { setConcretos(true); poner(proponerDias(n, t.dias).dias) }} />
-      {concretos && <details className="suave-caja"><summary>{t.dias.length ? mayuscula(listaDias(t.dias)) : 'Elegir los días'}</summary><SelectorDias etiqueta="Cambiar los días" dias={t.dias} cambiar={poner} /></details>}
-    </div>
-  )
-}
-
-const FOTO_PATRON: Partial<Record<Patron, string>> = { rodilla: 'sentadilla-goblet', bisagra: 'peso-muerto-mancuernas', 'empuje-horizontal': 'press-mancuernas-banco', 'empuje-vertical': 'press-hombro-mancuernas', 'traccion-horizontal': 'remo-mancuerna', 'traccion-vertical': 'jalon-pecho', tronco: 'plancha-frontal' }
-
-/** Casillas con la foto del movimiento: se reconocen sin leer. */
-function Fotos<T extends string>({ etiqueta, valores, opciones, cambiar }: { etiqueta: string; valores: readonly T[]; opciones: { id: T; nombre: string; foto: string }[]; cambiar: (v: T[]) => void }) {
-  return (
-    <fieldset className="campo"><legend className="solo-lector">{etiqueta}</legend>
-      <div className="fotos">{opciones.map((o) => <label key={o.id}><input type="checkbox" checked={valores.includes(o.id)} onChange={(ev) => cambiar(ev.target.checked ? [...valores, o.id] : valores.filter((x) => x !== o.id))} /><img src={rutaFoto(o.foto, 2)} alt="" width={640} height={480} loading="lazy" /><span>{o.nombre}</span></label>)}</div>
-    </fieldset>
-  )
-}
-
-function Evitar({ r, e }: { r: Respuestas; e: Cambio<Respuestas['entreno']> }) {
-  const x = r.entreno.evitar
-  const poner = (c: Partial<typeof x>) => e({ evitar: { ...x, ...c } })
-  const sugeridos = sugerirPatrones(x.texto).filter((p) => !x.patrones.includes(p))
-  return (
-    <div className="pila g20">
-      <Fotos etiqueta="Tipos de movimiento" valores={x.patrones} opciones={PATRONES_EVITABLES.map((p) => ({ id: p, nombre: NOMBRE_PATRON[p], foto: FOTO_PATRON[p] ?? 'plancha-frontal' }))} cambiar={(patrones) => poner({ patrones })} />
-      <details className="suave-caja" open={x.ejercicios.length > 0}><summary>Ejercicios concretos{x.ejercicios.length > 0 && ` (${x.ejercicios.length})`}</summary>
-        <Fotos etiqueta="Marca los que no quieras" valores={x.ejercicios} opciones={EJERCICIOS.map((j) => ({ id: j.id, nombre: j.nombre, foto: j.id }))} cambiar={(ejercicios) => poner({ ejercicios })} />
-      </details>
-      <details className="suave-caja" open={!!x.texto}><summary>Añadir una aclaración</summary><Campo etiqueta="Aclaración (opcional)" ayuda="No escribas diagnósticos: basta con el movimiento que te incomoda.">{(p) => <textarea {...p} maxLength={300} value={x.texto} onChange={(ev) => poner({ texto: ev.target.value, textoRevisado: false })} />}</Campo></details>
-      {x.texto.trim() && (
-        <div className="nota ambar pila">
-          <p>{sugeridos.length ? <>Por tu texto, quizá quieras evitar: <strong>{sugeridos.map((s) => NOMBRE_PATRON[s]).join(', ')}</strong>.</> : 'No convertimos el texto en cambios automáticos. Comprueba que lo que quieres evitar está marcado arriba.'}</p>
-          {sugeridos.length > 0 && <Boton chico style={{ justifySelf: 'start' }} onClick={() => poner({ patrones: [...x.patrones, ...sugeridos] })}>Marcar como evitado</Boton>}
-          <label className="fila" style={{ minHeight: 44, cursor: 'pointer' }}><input type="checkbox" style={{ width: 22, height: 22, flex: 'none' }} checked={x.textoRevisado} onChange={(ev) => poner({ textoRevisado: ev.target.checked })} />He revisado lo que está marcado</label>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Restricciones({ r, n }: { r: Respuestas; n: Cambio<Respuestas['nutricion']> }) {
-  const x = r.nutricion.restricciones
-  const poner = (c: Partial<typeof x>) => n({ restricciones: { ...x, ...c } })
-  const [busca, setBusca] = useState('')
-  const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  const hallados = busca.trim().length > 1 ? INGREDIENTES.filter((i) => !i.retirado && norm(i.nombre).includes(norm(busca.trim())) && !x.evitar.includes(i.id)).slice(0, 8) : []
-  return (
-    <div className="pila g20">
-      <Opciones etiqueta="Restricciones" oculta valor={sinElegir(r, 'restricciones') ? null : x.estado} opciones={[
-        { id: 'ninguna', nombre: 'Ninguna' }, { id: 'indicadas', nombre: 'Sí, quiero indicarlas' },
-      ]} cambiar={(estado) => poner({ estado })} />
-      {x.estado === 'indicadas' && (
-        <>
-          <Chips etiqueta="Alergias o intolerancias" ayuda="Quitamos las recetas que los contienen y avisamos de los productos que hay que comprobar." valores={x.alergenos} opciones={(Object.keys(NOMBRE_ALERGENO) as Alergeno[]).map((a) => ({ id: a, nombre: NOMBRE_ALERGENO[a] }))} cambiar={(alergenos) => poner({ alergenos })} />
-          <div className="pila g6">
-            <Campo etiqueta="Ingredientes que prefieres evitar" ayuda="Busca y pulsa para añadir.">{(p) => <input {...p} type="search" value={busca} placeholder="Por ejemplo, atún" onChange={(ev) => setBusca(ev.target.value)} />}</Campo>
-            {hallados.length > 0 && <div className="chips">{hallados.map((i) => <Boton chico key={i.id} onClick={() => { poner({ evitar: [...x.evitar, i.id] }); setBusca('') }}>+ {i.nombre}</Boton>)}</div>}
-            {busca.trim().length > 1 && !hallados.length && <p className="peq">No está en el recetario, así que no aparecerá en el menú.</p>}
-            {x.evitar.length > 0 && <div className="chips" aria-label="Ingredientes evitados" role="group">{x.evitar.map((id) => { const nom = INGREDIENTES.find((i) => i.id === id)?.nombre ?? id; return <Boton chico key={id} primario style={{ minHeight: 44, fontSize: '1rem' }} aria-label={`Quitar ${nom}`} onClick={() => poner({ evitar: x.evitar.filter((y) => y !== id) })}>{nom} ×</Boton> })}</div>}
-          </div>
-          <Campo etiqueta="Nota para ti (opcional)" ayuda="Nunca se copia al menú compartido.">{(p) => <textarea {...p} maxLength={300} value={x.texto} onChange={(ev) => poner({ texto: ev.target.value })} />}</Campo>
-        </>
-      )}
+      <Numeros etiqueta="Días por semana" valor={t.diasPorSemana} opciones={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ n, voz: `${n} ${n === 1 ? 'día' : 'días'} por semana` }))} cambiar={cuantos} />
+      {t.diasPorSemana > 0 && <details className="suave-caja"><summary>{t.dias.length ? mayuscula(listaDias(t.dias)) : 'Seleccionar días'}</summary><SelectorDias etiqueta="Días de entreno" dias={t.dias} cambiar={cuales} /></details>}
     </div>
   )
 }

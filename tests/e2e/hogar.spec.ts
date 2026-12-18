@@ -150,7 +150,7 @@ test('de un plato a su receta, de ahí a cambiarlo, y de la compra a la receta',
   await desplegar(page)
   await page.getByRole('button', { name: /^Ver / }).and(page.locator('[data-menu] .ver')).first().click()
   await page.getByRole('dialog').locator('.enlace-fila').first().click()
-  await expect(page.getByRole('heading', { name: 'Ingredientes' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Ingredientes' })).toBeVisible()
 })
 
 test('Criterio 9: lo personal de Marina no sale en el perfil de Jaime ni en lo compartido', async ({ page }) => {
@@ -158,7 +158,7 @@ test('Criterio 9: lo personal de Marina no sale en el perfil de Jaime ni en lo c
   await preparar(page, 'marina')
   await abrirMenu(page)
   await cambiarPersona(page, 'jaime')
-  await expect(page.getByText('Pregunta 1 de 11')).toBeVisible()
+  await expect(page.getByText('Pregunta 1 de 9')).toBeVisible()
   // Lo que recibe el perfil de Jaime y las tablas de casa.
   const todo = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /^fit-demo:(filas:jaime|tabla:(menu|prep|asig|compra|cocina|recetas))/.test(k))))
   expect(todo).toContain('preparaciones')

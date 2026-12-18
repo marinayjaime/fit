@@ -19,6 +19,8 @@ No existe forma de elegir de dónde se pierde grasa, así que la app no lo ofrec
 
 ### 2. Días por semana
 
+Primero se elige cuántos y después cuáles, en «Seleccionar días»: la app no marca ninguno por su cuenta.
+
 | Días | Sesiones |
 | --- | --- |
 | 1 | Una sesión única con los patrones principales |
@@ -62,13 +64,7 @@ Accesorios y tronco llevan dos series al empezar y tres en los otros niveles, qu
 
 Siempre se puede escribir otro. La referencia es cuánto cuesta: quien empieza acaba cada serie pudiendo hacer 2 o 3 repeticiones más; el resto, 1 o 2.
 
-### 5. Movimientos a evitar
-
-Los ejercicios y patrones marcados no aparecen en las fichas, el calentamiento ni las alternativas. En su lugar entra otro del mismo patrón y de un nivel igual o inferior. Si no queda ninguno, se prueba un patrón parecido (por ejemplo, jalón en vez de remo) y se avisa. Si tampoco hay, la ficha va sin él y también se avisa.
-
-El texto libre solo **sugiere** patrones a partir de palabras como «rodilla» u «hombro». La persona tiene que revisarlo y confirmarlo.
-
-### 6. Semana complicada
+### 5. Semana complicada
 
 Es el número de sesiones para una semana difícil, de 0 hasta los días habituales, con el tiempo de la versión con prisa. Se activa solo en la semana elegida. Con 0 y nada hecho, aparece «Semana de descanso». Si ya se ha hecho más de lo elegido, el objetivo sube hasta lo hecho.
 
@@ -88,36 +84,19 @@ El plan se queda como está si la siguiente sesión se movió a mano o es de una
 
 ## Nutrición
 
-### 7. Comidas
+### 6. Comidas
 
 Solo se planifican las comidas marcadas. Los días que se come fuera no cuentan para la compra, y la ración de la otra persona se mantiene. Cambiar la receta para los dos no devuelve a casa a quien come fuera.
 
-### 8. Restricciones
+### Lo que ya no se pregunta
 
-- **Alérgeno o ingrediente marcado:** se descartan las recetas que lo contienen. Si hay una sustitución válida, se propone.
-- **Gluten y avena:** la avena convencional cuenta como gluten, porque suele estar contaminada y la normativa la incluye entre los cereales con gluten. Con el gluten marcado se propone la etiquetada «sin gluten», que queda «Por verificar»: algunas personas celíacas tampoco toleran esa.
-- **Puede llevarlo según la marca o las trazas:** queda «Por verificar» hasta que la persona mire la etiqueta.
-- **Sin contestar:** no se puede seguir. Hay que elegir «Ninguna» o «Sí, quiero indicarlas».
-- **Sin opción compatible:** la comida queda «Por revisar» en vez de inventar un plato.
-- **Plato que ya estaba, también los puestos a mano:** se vuelve a revisar al cambiar las restricciones. No se cambia solo, pero la propuesta dice qué comida revisar y qué lleva.
+Desde el 18-12-2026 el cuestionario no pregunta por alergias, movimientos a evitar ni presupuesto: son 9 preguntas. Esas respuestas quedan en «ninguna», sin movimientos evitados y «por decidir» (sin filtro de coste). Las reglas que las aplicaban siguen en `src/dominio/` y tienen sus pruebas, pero la app no ofrece dónde indicarlas: no filtra recetas por alérgenos, no avisa de trazas ni muestra los alérgenos de cada receta. Lo que no se come en casa está fuera del recetario para todos (ver [FUENTES.md](FUENTES.md)).
 
-La app nunca declara una receta apta. El texto libre es una nota para ti: no se interpreta ni pasa al menú compartido.
-
-### 9. Tiempo de cocina y presupuesto
+### 8. Tiempo de cocina
 
 El tiempo filtra por minutos de trabajo activo. Si ninguna receta compatible cabe, propone la más rápida y avisa.
 
-El presupuesto solo ordena recetas por coste relativo. No calcula precios.
-
-| Máximo semanal de casa | Prioridad |
-| --- | --- |
-| Hasta 70 € | Recetas de coste bajo |
-| De 71 a 120 € | Coste bajo y medio |
-| Más, o por decidir | Sin filtro |
-
-Estos umbrales son una decisión del proyecto, no un dato de mercado. Se cambian en `nivelPresupuesto` (`src/dominio/menu.ts`).
-
-### 10. Cómo se cocina
+### 9. Cómo se cocina
 
 | Respuesta | Efecto |
 | --- | --- |
@@ -131,13 +110,13 @@ Entre las recetas compatibles y que caben en el tiempo, se ordena por: no repeti
 
 ### Cuando una ración lleva otro ingrediente
 
-La receta y la compra suman lo de cada ración por separado: salmón para una, lubina para la otra. Los pasos y los alérgenos se ven por ración. Los pasos de cada sustitución están en `src/contenido/pasos-variantes.ts`.
+La receta y la compra suman lo de cada ración por separado: salmón para una, lubina para la otra. Los pasos se ven por ración. Los pasos de cada sustitución están en `src/contenido/pasos-variantes.ts`.
 
 ### Cuando las dos personas no coinciden
 
 Quien confirma primero pone su menú sin esperar. Si quiere, cuenta ya con la ración de la otra persona. La segunda persona se suma a los mismos platos si son compatibles, con una sustitución si hace falta, o recibe otro plato.
 
-Para los criterios de cocina, la app propone un punto de acuerdo: el menor tiempo, el rango de presupuesto que encaja con ambos y «Combinar ambas». Se ve antes de confirmar y se puede cambiar.
+Para los criterios de cocina, la app propone un punto de acuerdo: el menor tiempo y «Combinar ambas». Se ve antes de confirmar y se puede cambiar.
 
 «Rehacer el menú», en Menú, vuelve a pensar los platos de las dos personas en las semanas que ya tenían menú. No toca lo cambiado a mano ni a quien come fuera, se revisa antes de guardar y la otra persona confirma lo suyo.
 

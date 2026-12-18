@@ -2,7 +2,6 @@ import { CreditoFoto, Plato, tieneFoto } from '../ui/plato.tsx'
 import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { COCINA } from '../contenido/cocina.ts'
-import { NOMBRE_ALERGENO } from '../contenido/ingredientes.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { formatearCantidad } from '../dominio/compra.ts'
 import { NOMBRE_TIPO, TIPOS_COMIDA } from '../dominio/cuestionario.ts'
@@ -64,7 +63,7 @@ function RecetaConPasos({ id }: { id: string }) {
   const [raciones, setRaciones] = useState(() => prep?.raciones ?? r?.racionesBase ?? 2)
   if (!r) return <Navigate to="/recetas" replace />
   const cambios = a?.sustituciones ?? []
-  // Si cada ración lleva lo suyo, los ingredientes son la suma de todas, como en la compra; los pasos y los alérgenos van por separado.
+  // Si cada ración lleva lo suyo, los ingredientes son la suma de todas, como en la compra; los pasos van por separado.
   const variantes = prep ? M.variantesDe(datos.menu, prep.id) : [{ para: [], raciones, cambios }]
   const mixto = variantes.length > 1
   const lineas: M.LineaPreparada[] = prep ? M.lineasDePreparacion(datos.menu, prep.id, COCINA, raciones) : M.lineasDe(r, raciones, cambios).map((l) => ({ ...l, para: null }))
@@ -85,12 +84,12 @@ function RecetaConPasos({ id }: { id: string }) {
         {rev.conflictos.length > 0 && <p className="nota roja">Lleva algo que evitas: {nombres(rev.conflictos)}.</p>}
         {rev.verificar.length > 0 && <p className="nota ambar">Por verificar para ti: {nombres(rev.verificar)}. Mira etiquetas y trazas.</p>}
         {prep && a.para === yo.id && a.estado === 'por-verificar' && !rev.conflictos.length && <Boton onClick={() => void almacen.aplicarMenu({ ...datos.menu, asignaciones: datos.menu.asignaciones.map((x) => (x.id === a.id ? { ...x, estado: 'confirmada' } : x)) }, 'Plato confirmado.')}>He comprobado las etiquetas</Boton>}
-        <section className="pila" aria-labelledby="ing">
-          <div className="fila entre envuelve"><h2 id="ing">Ingredientes</h2><Contador etiqueta="Raciones" valor={raciones} min={0.5} max={12} paso={0.5} cambiar={setRaciones} texto={`${M.num(raciones)} ${raciones === 1 ? 'ración' : 'raciones'}`} /></div>
+        <section aria-label="Ingredientes"><details className="ficha"><summary>Ingredientes</summary><div className="pila">
+          <div className="fila"><Contador etiqueta="Raciones" valor={raciones} min={0.5} max={12} paso={0.5} cambiar={setRaciones} texto={`${M.num(raciones)} ${raciones === 1 ? 'ración' : 'raciones'}`} /></div>
           {prep && <p className="peq suave">En el menú se cocinan {M.num(prep.raciones)} raciones. Cambiarlas aquí solo recalcula la receta.</p>}
           {mixto ? <div className="nota">{variantes.map((v) => <p key={clave(v)}><strong>{mayuscula(nombresDe(v.para))}:</strong> {textoCambios(v.cambios) || 'como la receta'}.</p>)}</div> : cambios.length > 0 && <p className="nota">{mayuscula(textoCambios(cambios))}.</p>}
           <table className="tabla"><tbody>{lineas.map((l) => { const i = COCINA.ingredientes[l.ingrediente]!; return <tr key={l.ingrediente}><td><img width="38" height="38" src={`${import.meta.env.BASE_URL}volumen/ing-${l.ingrediente}.png`} alt="" /></td><td>{mayuscula(i.nombre)}{(l.para || l.nota || i.notaPeso) && <><br /><span className="peq suave">{[l.para && `Para ${nombresDe(l.para)}`, l.nota, i.notaPeso].filter(Boolean).join('. ')}</span></>}</td><td className="der num">{i.unidad === 'ud' ? `${M.num(l.cantidad)} ud` : formatearCantidad(l.cantidad, i.unidad)}</td></tr> })}</tbody></table>
-        </section>
+        </div></details></section>
         <section className="ficha pila cocina-pasos" aria-labelledby="pasos">
           <div className="fila entre"><h2 id="pasos">Preparación</h2><strong>{paso+1} de {pasos.length}</strong></div>
           {mixto && <Segmento etiqueta="Ración" valor={clave(vista)} opciones={variantes.map((v) => ({ id: clave(v), nombre: `${mayuscula(nombresDe(v.para))}${v.cambios.length ? `, ${conCambios(v.cambios)}` : ''}` }))} cambiar={(v) => { setElegida(v); setPaso(0) }} />}
@@ -103,16 +102,8 @@ function RecetaConPasos({ id }: { id: string }) {
           <details><summary>Todos los pasos</summary><ol className="lista-pasos">{pasos.map((p) => <li key={p}><span>{p}</span></li>)}</ol></details>
         </section>
         {r.aprovechamiento && <p className="nota verde">{r.aprovechamiento}</p>}
-        <section className="ficha pila g6" aria-labelledby="alg"><h2 id="alg">Alérgenos</h2>
-          {variantes.map((v) => { const al = M.alergenosDe(r, v.cambios, COCINA.ingredientes); return <div key={clave(v)}>
-            {mixto && <h3>{mayuscula(nombresDe(v.para))}</h3>}
-            <p><strong>Contiene:</strong> {al.contiene.length ? al.contiene.map((x) => NOMBRE_ALERGENO[x]).join(', ') : 'ningún alérgeno declarado según sus ingredientes genéricos'}.</p>
-            {al.porVerificar.length > 0 && <p><strong>Por verificar en el producto:</strong> {al.porVerificar.map((x) => NOMBRE_ALERGENO[x]).join(', ')}.</p>}
-          </div> })}
-          <p className="peq suave">Comprueba siempre la etiqueta y las trazas de lo que compres. Esta ficha no garantiza que sea apta para una alergia.</p></section>
         {r.sustituciones.length > 0 && <details className="ficha"><summary>Sustituciones</summary><ul className="pila g6">{r.sustituciones.map((s) => <li key={s.de + s.a}>{COCINA.ingredientes[s.de]!.nombre} → <strong>{COCINA.ingredientes[s.a]!.nombre}</strong>{s.nota && <span className="peq suave">. {s.nota}</span>}</li>)}</ul><p className="peq suave">Para aplicarlas a tu ración y a la compra, pulsa «Cambiar plato» desde el menú.</p></details>}
         <Boton aria-pressed={fav} onClick={() => void almacen.hacer((b) => (fav ? b.borrar('recetas_favoritas', { receta_id: id }) : b.guardar('recetas_favoritas', { receta_id: id })), fav ? 'Quitada de favoritas.' : 'Guardada en favoritas.')}><Icono n="estrella" lleno={fav} />{fav ? 'Quitar de favoritas' : 'Guardar en favoritas'}</Boton>
-        <p className="peq suave">Las favoritas son de casa.</p>
       </main>
     </>
   )

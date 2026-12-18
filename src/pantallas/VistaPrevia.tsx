@@ -127,7 +127,7 @@ export function VistaPrevia() {
           <h2 id="t4">Menú con {otra?.nombre ?? 'la otra persona'}</h2>
           <p>Al confirmar, estos platos pasan al menú de casa.</p>
           {otra && !otraLista && <label className="opcion"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} /><span><strong>Contar también con {otra.nombre}</strong><span className="peq suave">Aún no ha respondido. Se cocina también su parte.</span></span></label>}
-          <details><summary>Qué verá {otra?.nombre ?? 'la otra persona'}</summary><p>Se comparten tus platos, raciones, sustituciones y los días que comes fuera. También tu tiempo de cocina, presupuesto y forma de cocinar, para poder acordarlos.</p>
+          <details><summary>Qué verá {otra?.nombre ?? 'la otra persona'}</summary><p>Se comparten tus platos, raciones, sustituciones y los días que comes fuera. También tu tiempo de cocina y tu forma de cocinar, para poder acordarlos.</p>
           <p>En el menú compartido no aparecen tus notas ni el motivo de tus restricciones.</p></details>
           {evitados.length > 0 && <label className="opcion"><input type="checkbox" checked={compartir} onChange={(e) => setCompartir(e.target.checked)} /><span><strong>Compartir la lista de ingredientes que evito</strong><span className="peq suave">Solo los nombres, sin el motivo. Así las propuestas de {otra?.nombre ?? 'la otra persona'} también los evitan.</span></span></label>}
         </section>

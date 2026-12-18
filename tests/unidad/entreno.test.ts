@@ -4,7 +4,7 @@ import type { ContenidoSesion, DiaSemana, Objetivo, Patron, RespuestasEntreno, S
 import { alternativasDe, generarPlan, generarSemana, minutosVersion, versionEnCasa } from '../../src/dominio/entreno.ts'
 import { anotarVisita, contarVisitas, fusionar, resumenSemana, aplicarDesde, type SesionGuardada, type Visita } from '../../src/dominio/planificacion.ts'
 import { ajustarSemana } from '../../src/dominio/semana.ts'
-import { proponerDias, sugerirPatrones, validarRespuestas, respuestasIniciales, normalizarRespuestas } from '../../src/dominio/cuestionario.ts'
+import { PASOS, proponerDias, sugerirPatrones, validarRespuestas, respuestasIniciales, normalizarRespuestas } from '../../src/dominio/cuestionario.ts'
 import { diaSemana, esFechaCivil, fechaEnMadrid, lunesDe, semanasDelMes, sumarDias } from '../../src/dominio/fechas.ts'
 import { uuidDe } from '../../src/dominio/ids.ts'
 import { JAIME_FICTICIO, MARINA_FICTICIA } from './ejemplos.ts'
@@ -179,7 +179,10 @@ describe('cuestionario', () => {
     expect(validarRespuestas(r)).toEqual([])
     expect(validarRespuestas({ ...r, entreno: { ...r.entreno, minutosPrisa: 60 } }).map((x) => x.paso)).toContain('tiempo')
     expect(validarRespuestas({ ...r, entreno: { ...r.entreno, dias: [1] } }).map((x) => x.paso)).toContain('dias')
-    expect(validarRespuestas({ ...r, entreno: { ...r.entreno, evitar: { ...r.entreno.evitar, texto: 'me molesta la rodilla' } } }).map((x) => x.paso)).toContain('evitar')
+    expect(validarRespuestas({ ...r, entreno: { ...r.entreno, dias: [1] } })[0]!.errores).toEqual(['Selecciona los 3 días de entreno.'])
+    // Ya no se pregunta por alergias, movimientos a evitar ni presupuesto.
+    expect(PASOS).toEqual(['objetivo', 'peso', 'dias', 'tiempo', 'experiencia', 'complicada', 'comidas', 'cocina', 'modalidad'])
+    expect(r.nutricion.restricciones.estado).toBe('ninguna')
   })
   it('sugiere patrones desde el texto y completa borradores antiguos', () => {
     expect(sugerirPatrones('Me molesta la rodilla al bajar')).toEqual(['rodilla'])

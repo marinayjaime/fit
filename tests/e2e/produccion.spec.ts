@@ -25,7 +25,7 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   await confirmar(m)
   await abrirMenu(m)
   await entrar(j, 'jaime')
-  await expect(j.getByText('Pregunta 1 de 11'), 'cada persona empieza por sus preguntas').toBeVisible()
+  await expect(j.getByText('Pregunta 1 de 9'), 'cada persona empieza por sus preguntas').toBeVisible()
   await responder(j, JAIME_FICTICIO)
   await confirmar(j)
   await expect(j.locator('.portada-dia')).toContainText('Lunes, 21 de diciembre')

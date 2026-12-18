@@ -19,7 +19,7 @@ Consultadas el 16-12-2026; las tres últimas de alimentación, el 18-12-2026, pa
 
 **Lo que no se come en casa (18-12-2026):** boniato, quinoa, espinacas, pepino, gambas, kiwi, champiñones y verduras asadas. La merluza se cambió por lubina. Las recetas que los llevaban se adaptaron o se retiraron, y una prueba comprueba que no vuelven. En los cuatro menús ningún plato se repite dentro de la semana.
 
-**Límite conocido:** las frecuencias de AESAN se comprueban en los cuatro menús base. Una propuesta personal puede apartarse de ellas, porque mandan las restricciones, el tiempo, el presupuesto y las comidas que cada persona planifica.
+**Límite conocido:** las frecuencias de AESAN se comprueban en los cuatro menús base. Una propuesta personal puede apartarse de ellas, porque mandan el tiempo y las comidas que cada persona planifica.
 
 ## Técnica de los ejercicios
 

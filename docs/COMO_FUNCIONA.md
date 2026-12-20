@@ -1,6 +1,6 @@
 # Cómo cada respuesta cambia el plan
 
-La propuesta se calcula con reglas fijas, sin IA: las mismas respuestas, con el mismo contenido y la misma fecha, dan siempre el mismo resultado. Nada cambia hasta pulsar «Confirmar mi plan». Entonces quedan hechos el entreno y el menú. La lista de la compra empieza vacía: cada producto entra solo si alguien lo toca. Hay dos casos completos en [EJEMPLOS.md](EJEMPLOS.md).
+La propuesta se calcula con reglas fijas, sin IA: las mismas respuestas, con el mismo contenido y la misma fecha, dan siempre el mismo resultado. Nada cambia hasta pulsar «Confirmar mi plan». Son seis preguntas, todas de ejercicio: objetivo, peso (opcional, ver Progreso), días, tiempo, experiencia y semana complicada. Hay dos casos completos en [EJEMPLOS.md](EJEMPLOS.md).
 
 ## Entrenamiento
 
@@ -82,43 +82,9 @@ Al finalizar se pregunta «¿Qué tal ha ido el entreno?». Se puede saltar: el 
 
 El plan se queda como está si la siguiente sesión se movió a mano o es de una semana complicada, si no comparte movimientos con la de hoy (sin contar abdomen, accesorios, cardio ni movilidad) o si ya lleva un ajuste. Volver a hacer el plan descarta el ajuste. Las reglas están en `src/dominio/ajuste.ts`.
 
-## Nutrición
+## Lo que ya no se pregunta
 
-### 6. Comidas
-
-Solo se planifican las comidas marcadas. Los días que se come fuera no cuentan para la compra, y la ración de la otra persona se mantiene. Cambiar la receta para los dos no devuelve a casa a quien come fuera.
-
-### Lo que ya no se pregunta
-
-Desde el 18-12-2026 el cuestionario no pregunta por alergias, movimientos a evitar ni presupuesto: son 9 preguntas. Esas respuestas quedan en «ninguna», sin movimientos evitados y «por decidir» (sin filtro de coste). Las reglas que las aplicaban siguen en `src/dominio/` y tienen sus pruebas, pero la app no ofrece dónde indicarlas: no filtra recetas por alérgenos, no avisa de trazas ni muestra los alérgenos de cada receta. Lo que no se come en casa está fuera del recetario para todos (ver [FUENTES.md](FUENTES.md)).
-
-### 8. Tiempo de cocina
-
-El tiempo filtra por minutos de trabajo activo. Si ninguna receta compatible cabe, propone la más rápida y avisa.
-
-### 9. Cómo se cocina
-
-| Respuesta | Efecto |
-| --- | --- |
-| Cocinar a diario | Cada comida es una preparación. Prefiere recetas de hasta 20 min |
-| Preparar varias raciones | Los platos que se conservan se cocinan dobles y se comen otra vez a los dos días, uno al día como mucho |
-| Combinar ambas | Sigue el menú base: un plato distinto en cada comida, sin limitarse a los rápidos |
-
-### Cómo se elige cada plato
-
-Entre las recetas compatibles y que caben en el tiempo, se ordena por: no repetir un plato del día anterior o del siguiente; no repetir ningún plato dentro de la semana (solo se repite lo que se cocina doble a propósito, por lotes); coste dentro del presupuesto; no repetir carne o pescado el mismo día; no pasar de tres raciones de carne a la semana; no repetir un plato de los dos días anteriores; si se cocina por lotes, no abrir otro lote del mismo plato esa semana y que se conserve; no usarlo más de dos veces en la semana; mantener el tipo de plato del menú base. A igualdad total decide el identificador, para que el resultado sea estable.
-
-### Cuando una ración lleva otro ingrediente
-
-La receta y la compra suman lo de cada ración por separado: salmón para una, lubina para la otra. Los pasos se ven por ración. Los pasos de cada sustitución están en `src/contenido/pasos-variantes.ts`.
-
-### Cuando las dos personas no coinciden
-
-Quien confirma primero pone su menú sin esperar. Si quiere, cuenta ya con la ración de la otra persona. La segunda persona se suma a los mismos platos si son compatibles, con una sustitución si hace falta, o recibe otro plato.
-
-Para los criterios de cocina, la app propone un punto de acuerdo: el menor tiempo y «Combinar ambas». Se ve antes de confirmar y se puede cambiar.
-
-«Rehacer el menú», en Menú, vuelve a pensar los platos de las dos personas en las semanas que ya tenían menú. No toca lo cambiado a mano ni a quien come fuera, se revisa antes de guardar y la otra persona confirma lo suyo.
+Desde el 20-12-2026 FIT es solo de ejercicio: no hay menú, recetas, compra ni preguntas de comida. Tampoco se pregunta por movimientos a evitar. El motor de entreno sigue sabiendo dejar fuera un ejercicio o un patrón (`evitar`, en `src/dominio/entreno.ts`, con sus pruebas), pero la app no ofrece dónde indicarlo.
 
 ## Cambiar de opinión más tarde
 
@@ -127,8 +93,7 @@ Al confirmar unas respuestas nuevas se conserva:
 - todo lo anterior a la fecha elegida;
 - las sesiones hechas, empezadas u omitidas;
 - las sesiones movidas a mano y las semanas ajustadas a mano;
-- el plan de la otra persona;
-- el menú y la compra, si las respuestas de comidas son las mismas. Si cambian, se rehace el menú menos lo que se cambió a mano.
+- el plan de la otra persona.
 
 Una sesión que no se hizo no se acumula para la semana siguiente. Confirmar dos veces lo mismo no duplica nada.
 

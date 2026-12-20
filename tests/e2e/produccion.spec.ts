@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { apuntarLibre, elegirDelMenu, verCompra, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, abrirMenu, responder, type Perfil } from './ayudas.ts'
+import { apuntarLibre, confirmar, JAIME_FICTICIO, MARINA_FICTICIA, NOMBRE, responder, type Perfil } from './ayudas.ts'
 import { movil, Red } from './red.ts'
 
 const entrar = async (p: Page, quien: Perfil) => { await p.goto('./'); await p.getByRole('button', { name: NOMBRE[quien], exact: true }).click() }
@@ -14,7 +14,7 @@ test('al abrir no hay demo ni se llama a nadie hasta elegir persona', async ({ p
   expect(externas).toEqual([])
 })
 
-test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y progreso en la hoja', async ({ browser }) => {
+test('dos móviles: cada persona con su cuestionario y su plan, y el entreno y el progreso en la hoja', async ({ browser }) => {
   test.setTimeout(150_000)
   const red = new Red()
   const [cm, cj] = [await browser.newContext({ viewport: { width: 360, height: 740 } }), await browser.newContext({ viewport: { width: 360, height: 740 } })]
@@ -23,24 +23,15 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   await entrar(m, 'marina')
   await responder(m, MARINA_FICTICIA)
   await confirmar(m)
-  await abrirMenu(m)
   await entrar(j, 'jaime')
-  await expect(j.getByText('Pregunta 1 de 9'), 'cada persona empieza por sus preguntas').toBeVisible()
+  await expect(j.getByText('Pregunta 1 de 6'), 'cada persona empieza por sus preguntas').toBeVisible()
   await responder(j, JAIME_FICTICIO)
   await confirmar(j)
   await expect(j.locator('.portada-dia')).toContainText('Lunes, 21 de diciembre')
-  // La compra que sale del menú de Marina aparece en el móvil de Jaime, y lo que marca vuelve al de Marina.
-  await j.goto('./#/compra')
-  await elegirDelMenu(j, 1)
-  await verCompra(j, 'Carrito')
-  const primero = j.getByRole('checkbox').first()
-  const nombre = (await primero.getAttribute('aria-label'))!
-  await primero.click()
-  await expect(j.getByRole('checkbox', { name: nombre, checked: true })).toBeVisible()
-  await m.goto('./#/compra')
+  // Cada cual ve lo suyo, y la app no escribe nada de comida en la hoja.
   await m.reload()
-  await verCompra(m, 'Carrito')
-  await expect(m.getByRole('checkbox', { name: nombre, checked: true })).toBeVisible()
+  await expect(m.locator('.portada-dia')).toContainText('Martes, 22 de diciembre')
+  for (const t of ['menu_comidas', 'preparaciones', 'asignaciones', 'compra_articulos', 'cocina_preferencias', 'propuestas_menu']) expect((red.google.hojas.get(t)?.getLastRow() ?? 1) - 1, t).toBeLessThanOrEqual(0)
 
   for (const [c, p] of [[m, 'marina']] as const) {
     red.google.ahora = DIA
@@ -65,23 +56,6 @@ test('dos móviles: cuestionario, plan, menú y compra compartidos, entreno y pr
   await n.goto('./#/progreso')
   await expect(n.getByRole('region', { name: 'Entrenos hechos' }).locator('li')).toHaveCount(1)
   for (const c of [cm, cj, cn]) await c.close()
-})
-
-test('si al confirmar falla solo el menú, se ve igualmente y se guarda después', async ({ context }) => {
-  const red = new Red()
-  red.sinMenu = true
-  await red.conectar(context)
-  const p = await movil(context, red, ANTES)
-  await entrar(p, 'marina')
-  await responder(p, MARINA_FICTICIA)
-  await confirmar(p)
-  await expect(p.getByText(/Pendiente de sincronizar: 1 cambio/)).toBeVisible()
-  await expect(p.locator('.evento.comida').first(), 'los platos se ven aunque falte guardarlos').toBeVisible()
-  expect(red.google.hojas.get('asignaciones')?.getLastRow() ?? 0).toBeLessThan(2)
-  red.sinMenu = false
-  await p.getByRole('button', { name: 'Sincronizar' }).click()
-  await expect(p.getByText(/Pendiente de sincronizar/)).toHaveCount(0)
-  await expect.poll(() => red.google.hojas.get('asignaciones')?.getLastRow() ?? 0).toBeGreaterThan(2)
 })
 
 test.describe('con el plan de Marina hecho', () => {

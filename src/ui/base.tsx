@@ -4,12 +4,10 @@ import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } f
 const TRAZOS = {
   hoy: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
   entreno: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12',
-  menu: 'M4 11h16a8 8 0 0 1-5 7.4V20H9v-1.600A8 8 0 0 1 4 11ZM9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4',
   progreso: 'M4 20h16M6 16l4-5 3 3 5-7',
-  compra: 'M3 4h2l2.500 11h10L20 7H6M9 20h.010M17 20h.010',
   izq: 'm15 5-7 7 7 7', der: 'm9 5 7 7-7 7', cerrar: 'M6 6l12 12M18 6 6 18', ok: 'm5 12.500 4.500 4.500L19 7.500',
   aviso: 'M12 4 2.500 20h19L12 4ZM12 10v4M12 17h.010', red: 'M3 3l18 18M5 12a10 10 0 0 1 4-2.500M15 9.800a10 10 0 0 1 4 2.200M8.500 15.500a5 5 0 0 1 7 0M12 19h.010', refrescar: 'M20 5v5h-5M4 19v-5h5M19 10a7.500 7.500 0 0 0-13-3M5 14a7.500 7.500 0 0 0 13 3',
-  estrella: 'm12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8L12 3.500Z', reloj: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
+  reloj: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
   mas: 'M12 5v14M5 12h14', usuario: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4.500 20.500c.7-4 3.700-6 7.500-6s6.800 2 7.500 6', pausa: 'M9 5v14M15 5v14', play: 'M8 5.500v13l10.500-6.500L8 5.500Z',
 } as const
 export type NombreIcono = keyof typeof TRAZOS
@@ -115,9 +113,8 @@ export function Segmento<T extends string>({ etiqueta, valor, opciones, cambiar 
 const volumen = (n: string) => `volumen/${n}.png`
 const foto = (id: string) => `videos/${id}-2.webp`
 const dibujoOpcion: Record<string, string> = {
-  peso: volumen('ensalada'), habito: foto('caminar-cinta'), fuerza: volumen('fuerza'), resistencia: foto('bici-estatica'),
+  peso: foto('marcha-sitio'), habito: foto('caminar-cinta'), fuerza: volumen('fuerza'), resistencia: foto('bici-estatica'),
   empiezo: foto('sentadilla-banco'), retomando: foto('step-up'), 'a-veces': foto('prensa-piernas'), regular: foto('sentadilla-goblet'),
-  diario: volumen('tostada'), lotes: volumen('guiso'), mixto: volumen('arroz'),
 }
 
 export function Opciones<T extends string>({ etiqueta, valor, opciones, cambiar, oculta }: { etiqueta: string; valor: T | null; opciones: { id: T; nombre: string; efecto?: string }[]; cambiar: (v: T) => void; oculta?: boolean }) {
@@ -131,22 +128,6 @@ export function Opciones<T extends string>({ etiqueta, valor, opciones, cambiar,
             <input type="radio" name={nombre} checked={valor === o.id} onChange={() => cambiar(o.id)} />
             {dibujoOpcion[o.id] && <img className="opcion-3d" alt="" src={`${import.meta.env.BASE_URL}${dibujoOpcion[o.id]}`}/>}
             <span><strong>{o.nombre}</strong>{o.efecto && !dibujoOpcion[o.id] && <span className="peq suave">{o.efecto}</span>}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
-
-export function Chips<T extends string>({ etiqueta, ayuda, valores, opciones, cambiar }: { etiqueta: string; ayuda?: string; valores: readonly T[]; opciones: { id: T; nombre: string }[]; cambiar: (v: T[]) => void }) {
-  return (
-    <fieldset className="campo">
-      <legend style={{ marginBottom: 6 }}>{etiqueta}</legend>
-      {ayuda && <p className="ayuda">{ayuda}</p>}
-      <div className="chips">
-        {opciones.map((o) => (
-          <label key={o.id} className="chip">
-            <input type="checkbox" checked={valores.includes(o.id)} onChange={(e) => cambiar(e.target.checked ? [...valores, o.id] : valores.filter((x) => x !== o.id))} />{o.nombre}
           </label>
         ))}
       </div>

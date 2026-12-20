@@ -164,21 +164,21 @@ describe('cambios al momento', () => {
     } as unknown as Backend
     return { banco, b, enviadas, x, soltar: () => { x.abierta = true; x.seguir.splice(0).forEach((f) => f()) } }
   }
-  const articulo = { semana: '2026-12-21', articulo: null, ingrediente: 'tomate', seccion: 'verdura', cubierta: 5 }
+  const peso = (a: InstanceType<typeof Almacen>, valor: number) => a.hacer((b) => b.guardar('medidas', { id: 'm', fecha: '2026-12-21', tipo: 'peso', valor }))
 
   it('se ve antes de que la hoja conteste, y lo repetido viaja una vez', async () => {
     const h = hoja('marina')
     h.x.abierta = false
     const a = new Almacen(h.b, cuenta)
-    expect(await a.marcarCompra({ ...articulo, estado: 'carro' })).toBe(true)
-    expect(a.leer().datos.articulos.map((y) => y.estado)).toEqual(['carro'])
-    for (const estado of ['pendiente', 'tenemos'] as const) await a.marcarCompra({ ...articulo, articulo: a.leer().datos.articulos[0]!, estado })
-    expect(a.leer().datos.articulos.map((y) => y.estado)).toEqual(['tenemos'])
+    expect(await peso(a, 60)).toBe(true)
+    expect(a.leer().datos.medidas.map((y) => y.valor)).toEqual([60])
+    for (const kilos of [61, 62]) await peso(a, kilos)
+    expect(a.leer().datos.medidas.map((y) => y.valor)).toEqual([62])
     expect(a.leer().pendientes).toHaveLength(2)
     h.soltar()
     await a.sincronizar()
     expect([h.enviadas.length, a.leer().pendientes.length]).toEqual([2, 0])
-    expect(h.banco.leer('jaime', 'compra_articulos').map((y) => y['estado'])).toEqual(['tenemos'])
+    expect(h.banco.leer('marina', 'medidas').map((y) => y['valor'])).toEqual([62])
   })
   it('las reglas se comprueban sin esperar, y lo que no vale no se envía', async () => {
     const h = hoja('marina')
@@ -193,24 +193,11 @@ describe('cambios al momento', () => {
     const lectura = a.cargar()
     await vi.waitFor(() => expect(h.x.seguir).toHaveLength(1))
     h.x.abierta = true
-    await a.marcarCompra({ ...articulo, estado: 'carro' })
+    await peso(a, 60)
     await a.sincronizar()
     h.soltar()
     await lectura
-    expect(a.leer().datos.articulos.map((y) => y.estado)).toEqual(['carro'])
-  })
-  it('si la otra persona cambió el mismo plato antes, gana lo suyo y se avisa', async () => {
-    const h = hoja('marina')
-    const menu = (rev: number | null, raciones: number) => ({ p_operacion: `op-${raciones}`, p_cambios: { preparaciones: [{ id: 'p', fecha: '2026-12-24', tipo: 'cena', receta: 'x', raciones, rev }] }, p_propuesta: null })
-    h.banco.rpc('jaime', 'aplicar_menu', menu(null, 2))
-    const a = new Almacen(h.b, cuenta)
-    await a.cargar()
-    h.banco.rpc('jaime', 'aplicar_menu', menu(1, 3))
-    expect(await a.hacer((b) => b.rpc('aplicar_menu', menu(1, 4)))).toBe(true)
-    expect(a.leer().datos.menu.preparaciones[0]!.raciones).toBe(4)
-    await a.sincronizar()
-    expect([a.leer().datos.menu.preparaciones[0]!.raciones, a.leer().pendientes.length]).toEqual([3, 0])
-    expect(a.leer().avisos.some((y) => /ha cambiado mientras/.test(y.texto))).toBe(true)
+    expect(a.leer().datos.medidas.map((y) => y.valor)).toEqual([60])
   })
   it('un intercambio que llegó sin que lo supiéramos no se deshace al reintentar', async () => {
     const h = hoja('marina')

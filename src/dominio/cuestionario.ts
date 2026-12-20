@@ -1,4 +1,4 @@
-import type { DiaSemana, Experiencia, Modalidad, Objetivo, Patron, Respuestas, TipoComida } from './tipos.ts'
+import type { DiaSemana, Experiencia, Objetivo, Patron, Respuestas } from './tipos.ts'
 
 export const OBJETIVOS: { id: Objetivo; nombre: string; efecto: string }[] = [
   { id: 'peso', nombre: 'Perder peso de forma sostenible', efecto: 'Fuerza y un tramo de cardio al final.' },
@@ -14,36 +14,18 @@ export const EXPERIENCIAS: { id: Experiencia; nombre: string; efecto: string; ni
   { id: 'regular', nombre: 'Entreno con regularidad', efecto: 'Más peso libre, más series y cargas exigentes.', nivel: 3 },
 ]
 
-export const MODALIDADES: { id: Modalidad; nombre: string; efecto: string }[] = [
-  { id: 'diario', nombre: 'Cocinar a diario', efecto: 'Recetas independientes y rápidas.' },
-  { id: 'lotes', nombre: 'Preparar varias raciones', efecto: 'Menos días de cocina: algún plato sale dos veces.' },
-  { id: 'mixto', nombre: 'Combinar ambas', efecto: 'Un plato distinto cada día, alguno más elaborado.' },
-]
-
-export const TIPOS_COMIDA: TipoComida[] = ['desayuno', 'comida', 'cena']
-export const NOMBRE_TIPO: Record<TipoComida, string> = { desayuno: 'Desayuno', comida: 'Comida', cena: 'Cena' }
-export const PATRONES_EVITABLES: Patron[] = [
-  'rodilla', 'bisagra', 'empuje-horizontal', 'empuje-vertical', 'traccion-horizontal', 'traccion-vertical', 'tronco',
-]
-
 export function respuestasIniciales(): Respuestas {
   return {
     entreno: {
       objetivo: 'habito', objetivo2: null, diasPorSemana: 3, dias: [0, 2, 5], minutos: 45, minutosPrisa: 25,
       experiencia: 'empiezo', evitar: { ejercicios: [], patrones: [], texto: '', textoRevisado: false }, sesionesComplicada: 1,
     },
-    nutricion: {
-      comidas: { desayuno: true, comida: true, cena: true },
-      fuera: { desayuno: [], comida: [], cena: [] },
-      restricciones: { estado: 'ninguna', alergenos: [], evitar: [], texto: '' },
-      minutosCocina: 30, presupuesto: { estado: 'por-decidir' }, modalidad: 'mixto',
-    },
   }
 }
 
-/** No se pregunta por alergias, movimientos a evitar ni presupuesto: esas respuestas se quedan en su valor neutro. */
-export type Paso = 'objetivo' | 'peso' | 'dias' | 'tiempo' | 'experiencia' | 'complicada' | 'comidas' | 'cocina' | 'modalidad'
-export const PASOS: Paso[] = ['objetivo', 'peso', 'dias', 'tiempo', 'experiencia', 'complicada', 'comidas', 'cocina', 'modalidad']
+/** Solo entreno. No se pregunta por movimientos a evitar: esa respuesta se queda vacía. */
+export type Paso = 'objetivo' | 'peso' | 'dias' | 'tiempo' | 'experiencia' | 'complicada'
+export const PASOS: Paso[] = ['objetivo', 'peso', 'dias', 'tiempo', 'experiencia', 'complicada']
 
 /** Kilos escritos con coma o punto. En blanco es `null`; lo que no es un número, -1 para que no pase la validación. */
 export function leerKilos(texto: string): number | null {
@@ -63,7 +45,6 @@ export function separarPeso<T extends Respuestas>(r: T): { respuestas: T; peso: 
 export function validarPaso(paso: Paso, r: Respuestas): string[] {
   const e: string[] = []
   const t = r.entreno
-  const n = r.nutricion
   const entero = (v: number, min: number, max: number) => Number.isInteger(v) && v >= min && v <= max
   switch (paso) {
     case 'objetivo':
@@ -89,15 +70,6 @@ export function validarPaso(paso: Paso, r: Respuestas): string[] {
       break
     case 'complicada':
       if (!entero(t.sesionesComplicada, 0, t.diasPorSemana)) e.push(`Elige entre 0 y ${t.diasPorSemana} sesiones.`)
-      break
-    case 'comidas':
-      if (!TIPOS_COMIDA.some((c) => n.comidas[c])) e.push('Elige al menos una comida para planificar.')
-      break
-    case 'cocina':
-      if (!entero(n.minutosCocina, 10, 180)) e.push('El tiempo de cocina debe estar entre 10 y 180 minutos.')
-      break
-    case 'modalidad':
-      if (!MODALIDADES.some((m) => m.id === n.modalidad)) e.push('Elige cómo prefieres cocinar.')
       break
   }
   return e
@@ -173,19 +145,12 @@ export function sugerirPatrones(texto: string): Patron[] {
   return [...new Set(PISTAS.filter(([re]) => re.test(texto)).flatMap(([, p]) => p))]
 }
 
-/** Limpia y completa un borrador guardado con un formato antiguo o incompleto. */
+/** Limpia y completa un borrador guardado con un formato antiguo o incompleto. Lo que hubiera de comida se deja atrás. */
 export function normalizarRespuestas(v: unknown): Respuestas {
   const base = respuestasIniciales()
   const r = (v ?? {}) as Partial<Respuestas>
   const e = (r.entreno ?? {}) as Partial<Respuestas['entreno']>
-  const n = (r.nutricion ?? {}) as Partial<Respuestas['nutricion']>
   return {
     entreno: { ...base.entreno, ...e, evitar: { ...base.entreno.evitar, ...(e.evitar ?? {}) } },
-    nutricion: {
-      ...base.nutricion, ...n,
-      comidas: { ...base.nutricion.comidas, ...(n.comidas ?? {}) },
-      fuera: { ...base.nutricion.fuera, ...(n.fuera ?? {}) },
-      restricciones: { ...base.nutricion.restricciones, ...(n.restricciones ?? {}) },
-    },
   }
 }

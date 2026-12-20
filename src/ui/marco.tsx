@@ -7,8 +7,6 @@ import { Boton, Icono, type NombreIcono } from './base.tsx'
 const PESTANAS: { a: string; nombre: string; icono: NombreIcono; color: string; tambien: string[] }[] = [
   { a: '/hoy', nombre: 'Hoy', icono: 'hoy', color: 'var(--c-neutro)', tambien: [] },
   { a: '/entreno', nombre: 'Entreno', icono: 'entreno', color: 'var(--c-entreno)', tambien: ['/sesion', '/ejercicio'] },
-  { a: '/menu', nombre: 'Menú', icono: 'menu', color: 'var(--c-menu)', tambien: ['/receta'] },
-  { a: '/compra', nombre: 'Compra', icono: 'compra', color: 'var(--c-compra)', tambien: [] },
   { a: '/progreso', nombre: 'Progreso', icono: 'progreso', color: 'var(--c-progreso)', tambien: [] },
   { a: '/ajustes', nombre: 'Perfil', icono: 'usuario', color: 'var(--c-neutro)', tambien: [] },
 ]
@@ -90,7 +88,7 @@ export function useConexion(): boolean {
   return c
 }
 
-type Color = 'entreno' | 'menu' | 'progreso' | 'compra' | 'neutro'
+type Color = 'entreno' | 'progreso' | 'neutro'
 export function Cabecera({ titulo, destacado, sub, color = 'neutro', volver, children }: { titulo: string; destacado?: string; sub?: ReactNode; color?: Color; volver?: string | true; children?: ReactNode }) {
   const ir = useNavigate()
   useEffect(() => { document.title = `${titulo} · FIT` }, [titulo])

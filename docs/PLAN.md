@@ -2,6 +2,8 @@
 
 **Objetivo:** aplicación web para dos personas con plan de entrenamiento, menú compartido, compra y progreso, lista para el lunes 2026-12-21 (`Europe/Madrid`).
 
+> **Nota del 20-12-2026:** la app es ya solo de ejercicio. Lo que este plan dice de menú, recetas y compra se construyó y después se retiró; queda aquí como historia.
+
 **Arquitectura:** frontend estático (React + TypeScript + Vite) en GitHub Pages bajo `/fit/`. Toda regla de negocio vive en `src/dominio` como funciones puras y deterministas. Toda regla sobre los datos guardados vive en `src/datos/motor.ts`.
 
 **Decisión del 16-12-2026:** sin cuentas, correo ni permisos. Se entra con uno de los dos botones y los datos van a una hoja de Google con Apps Script. El mismo motor se ejecuta en el script, en la demo y en las pruebas.

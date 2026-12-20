@@ -10,10 +10,6 @@ import { Hoy } from './pantallas/Hoy.tsx'
 import { PantallaEntreno } from './pantallas/Entreno.tsx'
 import { Sesion } from './pantallas/Sesion.tsx'
 import { FichaEjercicio } from './pantallas/Ejercicio.tsx'
-import { PantallaMenu } from './pantallas/Menu.tsx'
-import { PropuestaMenu } from './pantallas/PropuestaMenu.tsx'
-import { FichaReceta, Recetas } from './pantallas/Recetas.tsx'
-import { Compra } from './pantallas/Compra.tsx'
 import { Progreso } from './pantallas/Progreso.tsx'
 import { Ajustes } from './pantallas/Ajustes.tsx'
 
@@ -33,15 +29,10 @@ export function App() {
                 <Route path="/hoy" element={<Hoy />} />
                 <Route path="/entreno" element={<PantallaEntreno />} />
                 <Route path="/sesion/:id" element={<Sesion />} />
-                <Route path="/menu" element={<PantallaMenu />} />
-                <Route path="/menu/propuesta" element={<PropuestaMenu />} />
-                <Route path="/recetas" element={<Recetas />} />
-                <Route path="/receta/:id" element={<FichaReceta />} />
-                <Route path="/compra" element={<Compra />} />
                 <Route path="/progreso" element={<Progreso />} />
               </Route>
             </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/hoy" replace />} />
           </Routes>
         </HashRouter>
       </ProveedorAcceso>

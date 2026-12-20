@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { abrir, elegirDelMenu, verCompra, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, abrirMenu, responder, semanaEnEntreno } from './ayudas.ts'
+import { abrir, cambiarPersona, confirmar, entrar, JAIME_FICTICIO, MARINA_FICTICIA, poner, preparar, responder, semanaEnEntreno } from './ayudas.ts'
 
 test.describe('Criterio 1: acceso', () => {
   test('dos botones, sin correo ni contraseña, y cada cual ve lo suyo', async ({ page }) => {
@@ -14,10 +14,17 @@ test.describe('Criterio 1: acceso', () => {
     await preparar(page, 'marina')
     await page.goto('./#/')
     await page.getByRole('button', { name: 'Jaime', exact: true }).click()
-    await expect(page.getByText('Pregunta 1 de 9')).toBeVisible()
+    await expect(page.getByText('Pregunta 1 de 6')).toBeVisible()
     await cambiarPersona(page, 'marina')
     await expect(page, 'ya respondió: directo a Hoy').toHaveURL(/#\/hoy$/)
     await semanaEnEntreno(page, '0 de 2 sesiones')
+    // Solo ejercicio: cuatro pestañas, y las direcciones antiguas de comida vuelven a Hoy.
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Hoy', 'Entreno', 'Progreso', 'Perfil'])
+    for (const vieja of ['menu', 'compra', 'recetas', 'receta/guiso-pollo-patata']) {
+      await page.goto(`./#/${vieja}`)
+      await expect(page).toHaveURL(/#\/hoy$/)
+    }
+    await expect(page.getByText(/menú|compra|receta|comida|cena|desayuno/i)).toHaveCount(0)
     await page.getByRole('navigation').getByRole('link', { name: 'Perfil de Marina' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Marina')
   })
@@ -34,30 +41,22 @@ test.describe('Criterio 1: acceso', () => {
   })
 })
 
-test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo sin tocar lo de casa', async ({ page }) => {
+test('el cuestionario se hace una vez; borrar todos mis datos vuelve a empezarlo sin tocar lo de la otra persona', async ({ page }) => {
   test.setTimeout(120_000)
   await abrir(page, '2026-12-16')
   await preparar(page, 'jaime')
-  await abrirMenu(page)
   await cambiarPersona(page, 'marina')
   await responder(page, MARINA_FICTICIA)
   await confirmar(page)
-  await page.goto('./#/compra')
-  await elegirDelMenu(page, 3)
-  await verCompra(page, 'Carrito')
-  await expect(page.getByRole('checkbox')).toHaveCount(3)
   await page.goto('./#/ajustes')
   await page.getByText('Borrar datos', { exact: true }).click()
   await page.getByRole('button', { name: 'Borrar todos mis datos' }).click()
   await page.getByRole('button', { name: 'Borrar definitivamente' }).click()
-  await expect(page.getByText('Pregunta 1 de 9')).toBeVisible()
+  await expect(page.getByText('Pregunta 1 de 6')).toBeVisible()
   await expect(page.getByRole('radio', { name: /^Ganar fuerza/ })).not.toBeChecked()
   await cambiarPersona(page, 'jaime')
   await expect(page, 'la otra persona sigue con su plan').toHaveURL(/#\/hoy$/)
   await semanaEnEntreno(page, '0 de 3 sesiones')
-  await page.goto('./#/compra')
-  await verCompra(page, 'Carrito')
-  await expect(page.getByRole('checkbox')).toHaveCount(3)
 })
 
 test.describe('Criterios 2 a 4: cuestionario y planes', () => {
@@ -69,23 +68,21 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await expect(page.locator('main input:checked')).toHaveCount(0)
     await page.goto('./#/')
     await entrar(page, 'jaime')
-    const pasos = ['objetivo', 'peso', 'dias', 'tiempo', 'experiencia', 'complicada', 'comidas', 'cocina', 'modalidad']
+    const pasos = ['objetivo', 'peso', 'dias', 'tiempo', 'experiencia', 'complicada']
     for (const [indice, paso] of pasos.entries()) {
       await page.goto(`./#/cuestionario?paso=${paso}`)
-      await expect(page.getByText(`Pregunta ${indice + 1} de 9`)).toBeVisible()
+      await expect(page.getByText(`Pregunta ${indice + 1} de 6`)).toBeVisible()
       await expect(page.locator('main input:checked, main [aria-pressed="true"]'), paso).toHaveCount(0)
       for (const valor of await page.locator('main output').all()) await expect(valor).toHaveText('Elige los minutos')
     }
-    // No se pregunta por alergias, movimientos a evitar ni presupuesto: esas direcciones vuelven al principio.
-    for (const paso of ['restricciones', 'evitar']) {
+    // Solo se pregunta por el entreno: las direcciones de las preguntas de comida vuelven al principio.
+    for (const paso of ['comidas', 'cocina', 'modalidad', 'restricciones', 'evitar']) {
       await page.goto(`./#/cuestionario?paso=${paso}`)
-      await expect(page.getByText('Pregunta 1 de 9')).toBeVisible()
+      await expect(page.getByText('Pregunta 1 de 6')).toBeVisible()
     }
-    await page.goto('./#/cuestionario?paso=cocina')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('¿Cuánto tiempo queréis dedicar a cocinar?')
-    await expect(page.getByText(/presupuesto|€/i)).toHaveCount(0)
-    await page.goto('./#/cuestionario?paso=modalidad')
-    await page.getByRole('button', { name: 'Ver mi propuesta' }).click()
+    await expect(page.getByText(/comida|cocina|menú/i)).toHaveCount(0)
+    await page.goto('./#/cuestionario?paso=experiencia')
+    await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('Elige una opción para continuar')
   })
 
@@ -97,10 +94,10 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await expect(page.getByRole('alert')).toContainText('Elige un objetivo principal')
     await poner(page.getByRole('radio', { name: /^Ganar fuerza/ }))
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
-    await expect(page.getByText('Pregunta 2 de 9')).toBeVisible()
+    await expect(page.getByText('Pregunta 2 de 6')).toBeVisible()
     for (const campo of await page.locator('main input').all()) await expect(campo).toHaveValue('')
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
-    await expect(page.getByText('Pregunta 3 de 9')).toBeVisible()
+    await expect(page.getByText('Pregunta 3 de 6')).toBeVisible()
     await expect(page.locator('main input:checked')).toHaveCount(0)
     await expect(page.locator('main details'), 'los días salen al elegir cuántos').toHaveCount(0)
     await poner(page.getByRole('radio', { name: '3 días por semana' }))
@@ -117,7 +114,7 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await expect(page.getByRole('alert')).toBeVisible()
     await page.getByRole('button', { name: 'Guardar y salir' }).click()
     await page.getByRole('button', { name: 'Marina', exact: true }).click()
-    await expect(page.getByText('Pregunta 3 de 9')).toBeVisible()
+    await expect(page.getByText('Pregunta 3 de 6')).toBeVisible()
     await page.getByRole('button', { name: 'Anterior' }).click()
     await page.getByRole('button', { name: 'Anterior' }).click()
     await expect(page.getByRole('radio', { name: /^Ganar fuerza/ })).toBeChecked()
@@ -163,7 +160,7 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await entrar(page, 'jaime')
     await responder(page, { ...JAIME_FICTICIO, entreno: { ...JAIME_FICTICIO.entreno, dias: [1, 3, 5] } })
     await expect(page.getByRole('heading', { name: 'Empiezas el martes, 22 de diciembre' })).toBeVisible()
-    await expect(page.getByText(/lunes|Criterios de cocina|ajustar raciones|profesional sanitario/i)).toHaveCount(0)
+    await expect(page.getByText(/lunes|menú|cocina|compra/i)).toHaveCount(0)
     await confirmar(page)
     await expect(page.locator('.portada-dia')).toContainText('Martes, 22 de diciembre')
   })
@@ -178,7 +175,6 @@ test.describe('Criterios 2 a 4: cuestionario y planes', () => {
     await semanaEnEntreno(page, '1 de 2 sesiones')
     await page.goto('./#/cuestionario?paso=objetivo')
     await responder(page, { ...MARINA_FICTICIA, entreno: { ...MARINA_FICTICIA.entreno, diasPorSemana: 3, dias: [0, 2, 4] } })
-    await expect(page.getByText('Tu menú y la compra se quedan como están.')).toBeVisible()
     await confirmar(page)
     await page.goto('./#/entreno')
     await expect(page.getByText('1 de 2 sesiones').first(), 'la semana en curso no cambia').toBeVisible()

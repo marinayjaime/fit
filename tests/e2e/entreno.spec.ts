@@ -239,7 +239,7 @@ test('marcar como hecha: el círculo de la semana, y en el calendario de Hoy la 
   await expect(page.getByRole('button', { name: /^Marcar como hecha/ })).toHaveCount(0)
 })
 
-test('Hoy: la próxima sesión y un calendario con el entreno y las comidas de cada día', async ({ page }) => {
+test('Hoy: la próxima sesión y un calendario con el entreno de cada día', async ({ page }) => {
   await abrir(page, '2026-12-17')
   await preparar(page, 'jaime')
   await page.goto('./#/hoy')
@@ -255,8 +255,8 @@ test('Hoy: la próxima sesión y un calendario con el entreno y las comidas de c
   // Se abre por el primer día de entreno, con lo que toca.
   await expect(dia('lunes, 21 de diciembre')).toHaveAttribute('aria-pressed', 'true')
   const eventos = page.locator('.eventos').getByRole('listitem')
-  await expect(eventos).toHaveCount(4)
-  await expect(page.locator('.agenda img'), 'sin dibujos de platos').toHaveCount(0)
+  await expect(eventos, 'solo el entreno: ninguna comida').toHaveCount(1)
+  await expect(page.locator('.eventos a'), 'nada lleva a menús ni recetas').toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Apuntar un entreno' }), 'un día que no ha llegado no se apunta').toHaveCount(0)
   await dia('viernes, 25 de diciembre').click()
   await expect(eventos.first()).toContainText('Navidad')
@@ -267,13 +267,11 @@ test('Hoy: la próxima sesión y un calendario con el entreno y las comidas de c
   await page.getByRole('button', { name: 'Hoy', exact: true }).click()
   await expect(dia('jueves, 17 de diciembre')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('Nada previsto.')).toBeVisible()
-  // El entreno abre su día; el plato, su receta.
+  // El entreno abre su día.
   await dia('lunes, 21 de diciembre').click()
   await eventos.first().getByRole('button').click()
   await expect(page.getByRole('dialog', { name: 'Lunes, 21 de diciembre' }).getByRole('link', { name: 'Ver la ficha' })).toBeVisible()
   await page.keyboard.press('Escape')
-  await eventos.last().getByRole('link').click()
-  await expect(page).toHaveURL(/#\/receta\//)
   // Un día pasado sin sesión se puede apuntar desde aquí.
   await cambiarFecha(page, '2026-12-22')
   await page.goto('./#/hoy')

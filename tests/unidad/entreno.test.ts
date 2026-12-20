@@ -59,7 +59,10 @@ describe('dos respuestas distintas producen planes distintos', () => {
       expect(x.contenido.habitual.minutos).toBeLessThanOrEqual(50)
       expect(x.contenido.corta.minutos).toBeLessThanOrEqual(25)
     }
-    expect(JSON.stringify(j.sesiones)).not.toContain('sentadilla-goblet')
+    // El cuestionario ya no lo pregunta, pero el motor sigue sabiendo dejar fuera un ejercicio.
+    const fuera = j.sesiones[0]!.contenido.habitual.principal[0]!.ejercicioId
+    const sin = plan({ ...JAIME_FICTICIO.entreno, evitar: { ...JAIME_FICTICIO.entreno.evitar, ejercicios: [fuera] } }, 'j')
+    expect(JSON.stringify(sin.sesiones)).not.toContain(`"${fuera}"`)
   })
   it('el contenido se adapta y es determinista', () => {
     const ids = (s: SesionGenerada) => s.contenido.habitual.principal.map((i) => i.ejercicioId)
@@ -180,9 +183,9 @@ describe('cuestionario', () => {
     expect(validarRespuestas({ ...r, entreno: { ...r.entreno, minutosPrisa: 60 } }).map((x) => x.paso)).toContain('tiempo')
     expect(validarRespuestas({ ...r, entreno: { ...r.entreno, dias: [1] } }).map((x) => x.paso)).toContain('dias')
     expect(validarRespuestas({ ...r, entreno: { ...r.entreno, dias: [1] } })[0]!.errores).toEqual(['Selecciona los 3 días de entreno.'])
-    // Ya no se pregunta por alergias, movimientos a evitar ni presupuesto.
-    expect(PASOS).toEqual(['objetivo', 'peso', 'dias', 'tiempo', 'experiencia', 'complicada', 'comidas', 'cocina', 'modalidad'])
-    expect(r.nutricion.restricciones.estado).toBe('ninguna')
+    // Solo se pregunta por el entreno, y lo que un borrador antiguo traiga de comida se deja atrás.
+    expect(PASOS).toEqual(['objetivo', 'peso', 'dias', 'tiempo', 'experiencia', 'complicada'])
+    expect(Object.keys(normalizarRespuestas({ entreno: r.entreno, nutricion: { modalidad: 'lotes' } }))).toEqual(['entreno'])
   })
   it('sugiere patrones desde el texto y completa borradores antiguos', () => {
     expect(sugerirPatrones('Me molesta la rodilla al bajar')).toEqual(['rodilla'])

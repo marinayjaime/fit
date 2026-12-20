@@ -1,10 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { abrir, cambiarFecha, cambiarPersona, cenaDelLunes, confirmar, entrar, JAIME_FICTICIO, letraAncha, poner, preparar, responder, sinDesborde, verCompra, semanaEnEntreno } from './ayudas.ts'
+import { abrir, cambiarFecha, confirmar, entrar, JAIME_FICTICIO, letraAncha, preparar, responder, sinDesborde, semanaEnEntreno } from './ayudas.ts'
 
 /** Los fallos de la revisión del 17 de diciembre de 2026, con el número con el que se describieron. */
 const dia = (page: Page, d: string) => page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${d}:`, 'i') })
-const hoja = (page: Page) => page.getByRole('dialog')
 /** Los estados nuevos, con las mismas reglas que las pantallas de siempre. */
 async function accesible(page: Page): Promise<void> {
   await page.waitForTimeout(350)
@@ -12,40 +11,6 @@ async function accesible(page: Page): Promise<void> {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
   expect(r.violations.map((v) => `${v.id} → ${v.nodes.slice(0, 3).map((x) => x.target.join(' ')).join(' | ')}`)).toEqual([])
 }
-const SIN_FUERA = { ...JAIME_FICTICIO, nutricion: { ...JAIME_FICTICIO.nutricion, fuera: { desayuno: [], comida: [], cena: [] } } }
-
-test('F2 y F3 · cada ración, con sus ingredientes y sus pasos', async ({ page }) => {
-  await abrir(page, '2026-12-21')
-  await entrar(page, 'marina')
-  await responder(page, SIN_FUERA)
-  await confirmar(page)
-  await cambiarPersona(page, 'jaime')
-  await responder(page, SIN_FUERA)
-  await confirmar(page)
-  await cenaDelLunes(page, 'salmón al horno con brócoli', /Salmón al horno con brócoli/, 'Los dos')
-  await hoja(page).getByLabel('Lomos de salmón, para Jaime').selectOption({ label: 'Cambiar por filetes de lubina' })
-  await expect(page.getByText('Ingrediente actualizado en la compra.')).toBeVisible()
-  await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
-  const cena = page.getByRole('article', { name: 'Cena' })
-  await expect(cena.getByRole('link'), 'dos tarjetas: no comen lo mismo').toHaveCount(2)
-  await cena.getByRole('link', { name: /Jaime/ }).click()
-  const ingredientes = page.getByRole('region', { name: 'Ingredientes' })
-  // Recogidos al entrar: la receta empieza por la preparación.
-  await expect(ingredientes.getByRole('row').first()).toBeHidden()
-  await ingredientes.getByText('Ingredientes', { exact: true }).click()
-  await expect(page.getByText(/Alérgenos|Las favoritas son de casa/)).toHaveCount(0)
-  await expect(ingredientes.getByRole('row', { name: /Salmón.*Para Marina.*130 g/i })).toBeVisible()
-  await expect(ingredientes.getByRole('row', { name: /Lubina.*Para Jaime.*140 g/i })).toBeVisible()
-  const pasos = page.getByRole('region', { name: 'Preparación' })
-  await pasos.getByText('Todos los pasos').click()
-  await expect(pasos.getByRole('list')).toContainText('la lubina esté opaca')
-  await expect(pasos.getByRole('list')).not.toContainText(/salmón/i)
-  await poner(pasos.getByRole('radio', { name: 'Marina', exact: true }))
-  await expect(pasos.getByRole('list')).toContainText('el salmón esté opaco')
-  await expect(pasos.getByRole('list')).not.toContainText(/lubina/i)
-  await accesible(page)
-})
-
 test('F6 · una sesión omitida deja de ser lo de hoy y se recupera desde Entreno', async ({ page }) => {
   await abrir(page, '2026-12-16')
   await preparar(page, 'jaime')
@@ -118,47 +83,6 @@ test('F8 · el primer día es el elegido en todas partes, y adelantar una sesió
   await expect(portada).not.toContainText(/Próxima|Ese día/)
 })
 
-test('F10 y F12 · lo elegido se queda aunque el menú cambie, y el buscador encuentra los básicos', async ({ page }) => {
-  await abrir(page, '2026-12-21')
-  await preparar(page, 'jaime')
-  await page.goto('./#/compra')
-  // Las tortillas de maíz solo las pide esa cena.
-  const buscar = page.getByLabel('Buscar')
-  await cenaDelLunes(page, 'tortillas de maíz', /Tortillas de maíz con pollo/, null)
-  await page.goto('./#/compra')
-  await buscar.fill('tortillas maíz')
-  const tortillas = page.getByRole('checkbox', { name: /tortillas.*maíz/i })
-  await tortillas.click()
-  await expect(tortillas).toHaveAttribute('aria-checked', 'true')
-  await cenaDelLunes(page, 'revuelto', /Revuelto de pimientos/, null)
-  await page.goto('./#/compra?vista=super')
-  await expect(page.locator('.articulo')).toContainText('Ya no lo pide el menú')
-  await accesible(page)
-  await page.getByRole('button', { name: /^Ver .*tortillas.*maíz/i }).click()
-  await page.getByRole('button', { name: 'Mantener en el carrito' }).click()
-  await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
-  await expect(tortillas).toBeVisible()
-  await expect(page.locator('.articulo')).not.toContainText('Ya no lo pide el menú')
-
-  await verCompra(page, 'Productos')
-  await buscar.fill('café')
-  const cafe = page.getByRole('checkbox', { name: /^Café molido/ })
-  await cafe.click()
-  await expect(cafe).toHaveAttribute('aria-checked', 'true')
-  await page.getByRole('button', { name: /^Ver Café molido/ }).click()
-  await page.getByRole('button', { name: /^Más: Unidades: Café molido/ }).click()
-  await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
-  await buscar.fill('cuscús')
-  await page.getByRole('checkbox', { name: /Cuscús/ }).click()
-  await expect(page.getByRole('checkbox', { name: /Cuscús/ })).toHaveCount(1)
-  await page.getByRole('button', { name: 'Semana siguiente' }).click()
-  await expect(buscar).toHaveValue('')
-  await page.getByRole('button', { name: 'Semana anterior' }).click()
-  await verCompra(page, 'Carrito')
-  await expect(page.getByRole('button', { name: /^Ver Café molido/ })).toContainText('2 ud')
-  await expect(page.getByRole('checkbox', { name: /Cuscús/ })).toBeVisible()
-})
-
 test('F11 y F15 · el peso tiene un solo límite y nadie promete que sea secreto', async ({ page }) => {
   await abrir(page, '2026-12-21')
   await entrar(page, 'jaime')
@@ -206,12 +130,12 @@ test('F14 · con la letra al doble, la barra enseña los nombres enteros y nada 
   await abrir(page, '2026-12-21')
   await preparar(page, 'jaime')
   // La letra del sistema cambia de un móvil a otro: también con una más ancha.
-  for (const ancha of [false, true]) for (const letra of [100, 112, 125, 150, 200]) for (const ruta of ['hoy', 'entreno', 'menu', 'compra', 'progreso', 'ajustes']) {
+  for (const ancha of [false, true]) for (const letra of [100, 112, 125, 150, 200]) for (const ruta of ['hoy', 'entreno', 'progreso', 'ajustes']) {
     await page.goto(`./#/${ruta}`)
     if (ancha) await letraAncha(page)
     await page.evaluate((x) => { document.documentElement.style.fontSize = `${x}%` }, letra)
     const nav = page.getByRole('navigation', { name: 'Principal' })
-    await expect(nav.getByRole('link')).toHaveCount(6)
+    await expect(nav.getByRole('link')).toHaveCount(4)
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${ruta} al ${letra} %${ancha ? ', letra ancha' : ''}`).toBeLessThanOrEqual(360)
     const partidos = await nav.getByRole('link').evaluateAll((xs) => xs.filter((a) => { const r = document.createRange(); r.selectNodeContents([...a.childNodes].find((n) => n.nodeType === 3)!); return r.getClientRects().length > 1 }).map((a) => a.textContent))
     expect(partidos, `${ruta} al ${letra} %${ancha ? ', letra ancha' : ''}`).toEqual([])

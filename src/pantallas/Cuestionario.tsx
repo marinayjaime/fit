@@ -4,25 +4,22 @@ import { useFit } from '../datos/sesion.tsx'
 import { claveBorrador } from '../datos/cola.ts'
 import { guardarLocal, leer } from '../datos/entorno.ts'
 import {
-  EXPERIENCIAS, leerKilos, MODALIDADES, NOMBRE_TIPO, OBJETIVOS, PASOS, TIPOS_COMIDA, validarPaso, type Paso,
+  EXPERIENCIAS, leerKilos, OBJETIVOS, PASOS, validarPaso, type Paso,
 } from '../dominio/cuestionario.ts'
 import { LETRA_DIA, listaDias, NOMBRE_DIA } from '../dominio/fechas.ts'
-import type { DiaSemana, Objetivo, Respuestas, TipoComida } from '../dominio/tipos.ts'
+import type { DiaSemana, Objetivo, Respuestas } from '../dominio/tipos.ts'
 import { Boton, Campo, Icono, Medidor, Numeros, Opciones } from '../ui/base.tsx'
 import { formularioVacio, sinElegir, sinValoresAntiguos, type FormularioFit } from '../ui/borrador.ts'
 import { mayuscula } from './comun.ts'
 
 type Dibujo = 'bascula' | 'calendario' | 'reloj' | 'luna' | { volumen: string }
-const PREGUNTAS: Record<Paso, { titulo: string; ayuda?: string; bloque: 'Entreno' | 'Menú'; dibujo?: Dibujo }> = {
-  objetivo: { titulo: '¿Cuál es tu objetivo?', bloque: 'Entreno', dibujo: { volumen: 'medalla' } },
-  peso: { titulo: '¿Cuánto pesas y a cuánto quieres llegar?', ayuda: 'Opcional. Se guarda en este perfil.', bloque: 'Entreno', dibujo: 'bascula' },
-  dias: { titulo: '¿Cuántos días a la semana quieres entrenar?', bloque: 'Entreno', dibujo: 'calendario' },
-  tiempo: { titulo: '¿Cuánto tiempo tienes?', bloque: 'Entreno', dibujo: 'reloj' },
-  experiencia: { titulo: '¿Cuánto has entrenado hasta ahora?', bloque: 'Entreno', dibujo: { volumen: 'fuerza' } },
-  complicada: { titulo: '¿Y en una semana complicada?', ayuda: 'Las sesiones que sí podrías hacer.', bloque: 'Entreno', dibujo: 'luna' },
-  comidas: { titulo: '¿Qué comidas planificamos?', bloque: 'Menú', dibujo: { volumen: 'ensalada' } },
-  cocina: { titulo: '¿Cuánto tiempo queréis dedicar a cocinar?', bloque: 'Menú', dibujo: { volumen: 'guiso' } },
-  modalidad: { titulo: '¿Cómo preferís cocinar?', bloque: 'Menú', dibujo: { volumen: 'pasta' } },
+const PREGUNTAS: Record<Paso, { titulo: string; ayuda?: string; dibujo?: Dibujo }> = {
+  objetivo: { titulo: '¿Cuál es tu objetivo?', dibujo: { volumen: 'medalla' } },
+  peso: { titulo: '¿Cuánto pesas y a cuánto quieres llegar?', ayuda: 'Opcional. Se guarda en este perfil.', dibujo: 'bascula' },
+  dias: { titulo: '¿Cuántos días a la semana quieres entrenar?', dibujo: 'calendario' },
+  tiempo: { titulo: '¿Cuánto tiempo tienes?', dibujo: 'reloj' },
+  experiencia: { titulo: '¿Cuánto has entrenado hasta ahora?', dibujo: { volumen: 'fuerza' } },
+  complicada: { titulo: '¿Y en una semana complicada?', ayuda: 'Las sesiones que sí podrías hacer.', dibujo: 'luna' },
 }
 
 /** Dibujos propios, con el mismo azul y el mismo volumen que el resto. */
@@ -72,7 +69,6 @@ function Formulario() {
     guardarLocal(claveLocal, x)
   }
   const e = (x: Partial<Respuestas['entreno']>) => cambiar({ ...r, entreno: { ...r.entreno, ...x } }, 'objetivo' in x || 'experiencia' in x)
-  const n = (x: Partial<Respuestas['nutricion']>) => cambiar({ ...r, nutricion: { ...r.nutricion, ...x } }, 'modalidad' in x)
 
   /** Guarda en la hoja; si no hay red, el borrador sigue en este móvil. */
   const guardar = async (destino: Paso) => {
@@ -99,7 +95,7 @@ function Formulario() {
   const ultima = i === PASOS.length - 1
   const salir = async () => { if (await guardar(paso)) { almacen.avisar('Guardado. Puedes seguir cuando quieras.'); void ir(datos.confirmadas ? '/ajustes' : '/') } }
   return (
-    <div className={`cuestionario ${p.bloque === 'Menú' ? 'de-menu' : ''}`}>
+    <div className="cuestionario">
       <header className="cab-pregunta">
         {i > 0 ? <button type="button" className="redondo" aria-label="Anterior" onClick={() => void mover(i - 1)}><Icono n="izq" /></button> : <span />}
         <p>Pregunta {i + 1} de {PASOS.length}</p>
@@ -110,7 +106,7 @@ function Formulario() {
         <div key={paso} className={`pregunta${atras ? ' atras' : ''}`}>
           {p.dibujo && <Ilustracion d={p.dibujo} />}
           <div className="enunciado"><h1 ref={cab} tabIndex={-1}>{p.titulo}</h1>{p.ayuda && <p>{p.ayuda}</p>}</div>
-          <Pregunta paso={paso} r={r} e={e} n={n} />
+          <Pregunta paso={paso} r={r} e={e} />
         </div>
       </main>
       <div className="pie-pregunta">
@@ -121,21 +117,20 @@ function Formulario() {
   )
 }
 
-function SelectorDias({ dias, cambiar, etiqueta, nombre }: { dias: DiaSemana[]; cambiar: (d: DiaSemana[]) => void; etiqueta: string; nombre?: string }) {
+function SelectorDias({ dias, cambiar, etiqueta }: { dias: DiaSemana[]; cambiar: (d: DiaSemana[]) => void; etiqueta: string }) {
   return (
     <fieldset>
       <legend className="etq" style={{ marginBottom: 6 }}>{etiqueta}</legend>
       <div className="dias">
-        {LETRA_DIA.map((l, d) => <label key={l}><input type="checkbox" aria-label={`${nombre ? `${nombre}: ` : ''}${NOMBRE_DIA[d]}`} checked={dias.includes(d as DiaSemana)} onChange={(ev) => cambiar((ev.target.checked ? [...dias, d as DiaSemana] : dias.filter((x) => x !== d)).sort((a, b) => a - b))} />{l}</label>)}
+        {LETRA_DIA.map((l, d) => <label key={l}><input type="checkbox" aria-label={NOMBRE_DIA[d]} checked={dias.includes(d as DiaSemana)} onChange={(ev) => cambiar((ev.target.checked ? [...dias, d as DiaSemana] : dias.filter((x) => x !== d)).sort((a, b) => a - b))} />{l}</label>)}
       </div>
     </fieldset>
   )
 }
 
 type Cambio<T> = (x: Partial<T>) => void
-function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Respuestas['entreno']>; n: Cambio<Respuestas['nutricion']> }) {
+function Pregunta({ paso, r, e }: { paso: Paso; r: Respuestas; e: Cambio<Respuestas['entreno']> }) {
   const t = r.entreno
-  const u = r.nutricion
   switch (paso) {
     case 'objetivo': return (
       <div className="pila g20">
@@ -157,20 +152,6 @@ function Pregunta({ paso, r, e, n }: { paso: Paso; r: Respuestas; e: Cambio<Resp
     case 'experiencia': return <Opciones etiqueta="Experiencia" oculta valor={sinElegir(r, paso) ? null : t.experiencia} opciones={EXPERIENCIAS} cambiar={(v) => e({ experiencia: v })} />
     case 'complicada': return <Numeros etiqueta="Sesiones en una semana complicada" valor={t.sesionesComplicada} cambiar={(v) => e({ sesionesComplicada: v })}
       opciones={Array.from({ length: t.diasPorSemana + 1 }, (_, k) => k ? { n: k, voz: `${k} ${k === 1 ? 'sesión' : 'sesiones'}` } : { n: 0, voz: 'Ninguna, descanso', texto: 'Ninguna' })} />
-    case 'comidas': return (
-      <div className="pila g20">
-        {TIPOS_COMIDA.map((c: TipoComida) => (
-          <div key={c} className="comida-elegir">
-            <label><img alt="" width="64" height="64" src={`${import.meta.env.BASE_URL}volumen/${{ desayuno: 'avena', comida: 'ensalada', cena: 'pescado' }[c]}.png`} /><strong>{NOMBRE_TIPO[c]}</strong><input type="checkbox" checked={u.comidas[c]} onChange={(ev) => n({ comidas: { ...u.comidas, [c]: ev.target.checked } })} /></label>
-            {u.comidas[c] && <details open={u.fuera[c].length > 0}><summary>¿Comes fuera algún día?</summary><SelectorDias etiqueta="Días que comes fuera" nombre={`${NOMBRE_TIPO[c]} fuera`} dias={u.fuera[c]} cambiar={(d) => n({ fuera: { ...u.fuera, [c]: d } })} /></details>}
-          </div>
-        ))}
-      </div>
-    )
-    case 'cocina': return <Medidor etiqueta="Tiempo máximo por receta" unidad="min" valor={u.minutosCocina} inicio={30} paso={5} min={10} max={90} cambiar={(v) => n({ minutosCocina: v })} />
-    case 'modalidad': return (
-      <Opciones etiqueta="Forma de cocinar" oculta valor={sinElegir(r, paso) ? null : u.modalidad} opciones={MODALIDADES} cambiar={(v) => n({ modalidad: v })} />
-    )
   }
 }
 

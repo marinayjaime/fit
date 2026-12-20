@@ -59,7 +59,7 @@ En los dos casos la web es pública y lleva dentro la dirección del script. Com
 ## 4. Comprobar en los móviles
 
 1. Abre la web: se ven los dos botones. Entra cada persona con el suyo.
-2. Publica el menú en un móvil, vuelve a la app en el otro y comprueba que el menú y la compra coinciden.
+2. Marca un entreno como hecho en un móvil, abre el mismo perfil en el otro y comprueba que aparece.
 3. Activa el modo avión, marca una serie, recupera la red y confirma que desaparece «Pendiente de sincronizar».
 4. Añade FIT a la pantalla de inicio: en iPhone, Safari → Compartir → Añadir a pantalla de inicio; en Android, menú de Chrome → Instalar aplicación.
 

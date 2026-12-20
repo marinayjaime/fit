@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { recetaPorId } from '../../src/contenido/recetas.ts'
 import { abrir, cambiarFecha, entrar, preparar } from './ayudas.ts'
 
 test.describe('Criterio 10: subdirectorio y uso sin conexión', () => {
@@ -11,12 +10,12 @@ test.describe('Criterio 10: subdirectorio y uso sin conexión', () => {
     for (const i of j.icons) { const r = await request.get(new URL(i.src, m.url()).href); expect(r.headers()['content-type']).toContain('image/png') }
     await abrir(page, '2026-12-16')
     await preparar(page, 'marina')
-    await page.goto('./#/receta/guiso-pollo-patata')
+    await page.goto('./#/ejercicio/prensa-piernas')
     await page.reload()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(recetaPorId['guiso-pollo-patata']!.nombre)
-    await page.goto('./#/receta/no-existe')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Prensa de piernas sentada')
+    await page.goto('./#/ejercicio/no-existe')
     await page.reload()
-    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(recetaPorId['guiso-pollo-patata']!.nombre)
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Prensa de piernas sentada')
   })
 
   test('sin red se consulta, se registra como pendiente y se sincroniza una sola vez', async ({ page, context }) => {

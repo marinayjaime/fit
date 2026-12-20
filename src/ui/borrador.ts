@@ -7,14 +7,12 @@ export type FormularioFit = Respuestas & { entreno: { sinElegir?: Paso[] } }
 
 export function formularioVacio(): FormularioFit {
   const r: FormularioFit = respuestasIniciales()
-  r.entreno.sinElegir = ['objetivo', 'experiencia', 'modalidad']
+  r.entreno.sinElegir = ['objetivo', 'experiencia']
   r.entreno.dias = []
   // Un valor inferior al mínimo representa un contador pendiente, incluso si admite cero.
   r.entreno.diasPorSemana = 0
   r.entreno.minutos = r.entreno.minutosPrisa = 0
   r.entreno.sesionesComplicada = -1
-  r.nutricion.comidas = { desayuno: false, comida: false, cena: false }
-  r.nutricion.minutosCocina = 0
   return r
 }
 

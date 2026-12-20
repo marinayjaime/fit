@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['icono-32.png', 'icono-48.png', 'icono-180.png'],
         manifest: {
-          id: BASE, name: demo ? 'FIT (demo)' : 'FIT', short_name: demo ? 'FIT demo' : 'FIT', description: 'Entrenamiento, menú y compra en casa.', lang: 'es-ES', dir: 'ltr',
+          id: BASE, name: demo ? 'FIT (demo)' : 'FIT', short_name: demo ? 'FIT demo' : 'FIT', description: 'Entrenamiento en el gimnasio y en casa.', lang: 'es-ES', dir: 'ltr',
           start_url: BASE, scope: BASE, display: 'standalone', background_color: '#f4f6fb', theme_color: '#e4edff',
           icons: [
             { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },

@@ -11,7 +11,7 @@ import { Cabecera } from '../ui/marco.tsx'
 import { Agenda } from './Agenda.tsx'
 import { entrenoDe, mayuscula } from './comun.ts'
 
-/** Dos cosas: la próxima sesión y un calendario con lo que toca cada día. */
+/** Dos cosas: la próxima sesión y un calendario con los entrenos de cada día. */
 export function Hoy() {
   const { datos } = useFit()
   const f = hoy()
@@ -53,9 +53,7 @@ export function Hoy() {
           <Vacio titulo="No te quedan sesiones"><p>Prepara las próximas cuatro semanas.</p><Link className="boton" to="/entreno">Ir a Entreno</Link></Vacio>
         )}
 
-        {datos.propuesta && <div className="nota verde pila g6"><p><strong>Falta guardar tu menú.</strong></p><Link className="boton chico" style={{ justifySelf: 'start' }} to="/menu/propuesta">Ver el menú propuesto</Link></div>}
-
-        <Agenda conComidas />
+        <Agenda conVacio />
       </main>
     </>
   )

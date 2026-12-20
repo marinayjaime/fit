@@ -1,6 +1,6 @@
 # FIT
 
-Aplicación web para Marina y Jaime: un plan de entrenamiento para cada persona, menú compartido, lista de la compra y progreso. Pensada para el móvil, en castellano y con inicio el lunes 21 de diciembre de 2026.
+Aplicación web para Marina y Jaime: un plan de entrenamiento para cada persona y su progreso. Solo ejercicio: la parte de menú, recetas y compra se retiró el 20-12-2026. Pensada para el móvil, en castellano y con inicio el lunes 21 de diciembre de 2026.
 
 La aplicación da pautas generales para personas adultas. No sustituye a un profesional sanitario ni del ejercicio, y no promete resultados corporales.
 
@@ -9,8 +9,8 @@ La aplicación da pautas generales para personas adultas. No sustituye a un prof
 | Entender las secciones y cómo se conectan | [docs/NAVEGACION.md](docs/NAVEGACION.md) |
 | Publicarla con una hoja de Google | [docs/PUBLICAR.md](docs/PUBLICAR.md) |
 | Saber qué cambia cada respuesta | [docs/COMO_FUNCIONA.md](docs/COMO_FUNCIONA.md) |
-| Ver dos ejemplos del cuestionario a la compra | [docs/EJEMPLOS.md](docs/EJEMPLOS.md) |
-| Editar recetas, ejercicios o semanas | [docs/CONTENIDO.md](docs/CONTENIDO.md) |
+| Ver dos ejemplos del cuestionario al calendario | [docs/EJEMPLOS.md](docs/EJEMPLOS.md) |
+| Editar ejercicios o semanas | [docs/CONTENIDO.md](docs/CONTENIDO.md) |
 | Ver fuentes y licencias | [docs/FUENTES.md](docs/FUENTES.md) y [docs/INVENTARIO_VISUAL.md](docs/INVENTARIO_VISUAL.md) |
 | Saber qué está comprobado y qué no | [docs/VERIFICACION.md](docs/VERIFICACION.md) |
 
@@ -55,8 +55,8 @@ Los vídeos de los ejercicios se graban con Blender: los pasos están en [script
 
 | Carpeta | Contenido |
 | --- | --- |
-| `src/dominio/` | Fechas, cuestionario, entreno, menú, compra, progreso |
-| `src/contenido/` | Ejercicios, ingredientes, recetas y menús base |
+| `src/dominio/` | Fechas, cuestionario, entreno, progreso |
+| `src/contenido/` | Ejercicios |
 | `src/datos/` | Reglas de los datos (`motor.ts`), conexión con Google, demo y cola sin conexión |
 | `src/pantallas/`, `src/ui/` | Pantallas y componentes |
 | `servidor/` | Lo que lee y escribe en la hoja |
@@ -68,29 +68,28 @@ Los vídeos de los ejercicios se graban con Blender: los pasos están en [script
 
 | Dato | Dónde aparece |
 | --- | --- |
-| Respuestas, plan, entrenos, visitas, medidas, notas y borrador de menú | En el perfil de cada persona, que se puede abrir sin contraseña |
-| Menú publicado, raciones, sustituciones, favoritas, compra y criterios de cocina compartidos | En los dos perfiles |
+| Respuestas, plan, entrenos, visitas, medidas y notas | En el perfil de cada persona, que se puede abrir sin contraseña |
 
-- El estado «Por verificar» de un plato sale en los dos perfiles, sin el motivo.
 - En la hoja de Google está todo. La ve quien tenga acceso a ella.
 - Cada móvil guarda una copia para abrir al momento y sin conexión, y los cambios pendientes de enviar.
-- No hay analítica, anuncios ni fuentes remotas. La app habla con tu script de Google y carga las fotos de los productos desde `prod-mercadona.imgix.net`. Sin conexión, en su lugar sale un dibujo.
+- No hay analítica, anuncios ni fuentes remotas. La app solo habla con tu script de Google.
+- La hoja conserva las pestañas de menú y compra de versiones anteriores. La app ya no las lee ni las escribe; se pueden borrar a mano.
 
 ### Borrar
 
-Perfil → Borrar datos: solo el peso, los entrenos y visitas, o todo. Con «Borrar todos mis datos» se vuelve a empezar por el cuestionario. El menú, la compra y lo de la otra persona no se tocan.
+Perfil → Borrar datos: solo el peso, los entrenos y visitas, o todo. Con «Borrar todos mis datos» se vuelve a empezar por el cuestionario. Lo de la otra persona no se toca.
 
 Para recuperar algo borrado por error: en la hoja, Archivo → Historial de versiones.
 
 ## Sin conexión
 
-Con la app ya abierta una vez, se pueden consultar el catálogo, las fichas, el plan, el menú y la compra guardados. También se puede entrenar, apuntar series y marcar asistencia: queda como «Pendiente de sincronizar» y se envía al recuperar la red, sin duplicar. Funciona igual con varias pestañas abiertas: cada una guarda lo suyo sin pisar a las demás.
+Con la app ya abierta una vez, se pueden consultar el catálogo, las fichas y el plan guardados. También se puede entrenar, apuntar series y marcar asistencia: queda como «Pendiente de sincronizar» y se envía al recuperar la red, sin duplicar. Funciona igual con varias pestañas abiertas: cada una guarda lo suyo sin pisar a las demás.
 
 Al cambiar de persona no se pierde nada: lo pendiente se queda en el móvil y se envía cuando esa persona vuelva a entrar con conexión.
 
 Al volver a la app se cargan los cambios del otro móvil.
 
-El menú, la compra y el plan también se cambian sin conexión. Si la otra persona cambió antes lo mismo, gana lo suyo: la app avisa y enseña la versión más reciente. Solo borrar datos espera a que la hoja lo confirme.
+El plan también se cambia sin conexión. Solo borrar datos espera a que la hoja lo confirme.
 
 La hoja de Google tarda unos segundos en contestar. Por eso cada cambio se aplica primero en el móvil, con las mismas reglas que el script, y se envía después.
 

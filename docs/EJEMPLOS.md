@@ -1,8 +1,8 @@
-# Dos ejemplos ficticios, del cuestionario a la compra
+# Dos ejemplos ficticios, del cuestionario al calendario
 
 <!-- Generado con `npm run ejemplos`. No lo edites a mano. -->
 
-Son respuestas inventadas para las pruebas, no las de ninguna persona real. Todo lo que sigue lo han calculado los motores de la aplicación. El efecto de cada pregunta se explica en [COMO_FUNCIONA.md](COMO_FUNCIONA.md).
+Son respuestas inventadas para las pruebas, no las de ninguna persona real. Todo lo que sigue lo ha calculado el motor de la aplicación. El efecto de cada pregunta se explica en [COMO_FUNCIONA.md](COMO_FUNCIONA.md).
 
 ## 1. Cuestionario
 
@@ -11,30 +11,22 @@ Son respuestas inventadas para las pruebas, no las de ninguna persona real. Todo
 | Pregunta | Respuesta |
 | --- | --- |
 | 1. Objetivo | Coger hábito |
-| 2. Días | 2: martes y sábado |
-| 3. Tiempo | 35 min, 20 con prisa |
-| 4. Experiencia | Empiezo |
-| 5. Evitar | Nada |
+| 2. Peso | Sin indicar |
+| 3. Días | 2: martes y sábado |
+| 4. Tiempo | 35 min, 20 con prisa |
+| 5. Experiencia | Empiezo |
 | 6. Semana complicada | 1 sesión |
-| 7. Comidas | Comida, Cena. Fuera: comida del martes |
-| 8. Restricciones | Alergia a frutos de cáscara, más una nota privada |
-| 9. Cocina | 20 min. Presupuesto: 40-65 € a la semana |
-| 10. Modalidad | Preparar varias raciones |
 
 ### Respuestas de Jaime (ficticio)
 
 | Pregunta | Respuesta |
 | --- | --- |
 | 1. Objetivo | Ganar fuerza y, en segundo lugar, Mejorar la resistencia |
-| 2. Días | 3: lunes, miércoles y sábado |
-| 3. Tiempo | 50 min, 25 con prisa |
-| 4. Experiencia | Entreno con regularidad |
-| 5. Evitar | Sentadilla con mancuerna al pecho |
+| 2. Peso | Sin indicar |
+| 3. Días | 3: lunes, miércoles y sábado |
+| 4. Tiempo | 50 min, 25 con prisa |
+| 5. Experiencia | Entreno con regularidad |
 | 6. Semana complicada | 2 sesiones |
-| 7. Comidas | Desayuno, Comida, Cena. Fuera: cena del viernes |
-| 8. Restricciones | Ninguna |
-| 9. Cocina | 40 min. Presupuesto: por decidir |
-| 10. Modalidad | Cocinar a diario |
 
 ## 2. Calendario
 
@@ -57,90 +49,10 @@ Si marca esta semana como complicada: martes, 22 de diciembre (20 min).
 
 | Día | Ficha | Habitual | Con prisa |
 | --- | --- | --- | --- |
-| lunes, 21 de diciembre | A. Piernas y empuje | 50 min. Prensa de piernas sentada 4 × 8-10; Press de pecho con mancuernas en banco 4 × 8-10; Remo a una mano con mancuerna 4 × 8-10; Empuje de cadera con espalda en banco 3 × 8-10; Plancha frontal 3 × 45-60 | 25 min. Prensa de piernas sentada 2 × 8-10; Press de pecho con mancuernas en banco 2 × 8-10; Remo a una mano con mancuerna 2 × 8-10; Empuje de cadera con espalda en banco 2 × 8-10; Plancha frontal 2 × 45-60 |
+| lunes, 21 de diciembre | A. Piernas y empuje | 50 min. Sentadilla con mancuerna al pecho 4 × 8-10; Press de pecho con mancuernas en banco 4 × 8-10; Remo a una mano con mancuerna 4 × 8-10; Empuje de cadera con espalda en banco 3 × 8-10; Plancha frontal 3 × 45-60 | 25 min. Sentadilla con mancuerna al pecho 2 × 8-10; Press de pecho con mancuernas en banco 2 × 8-10; Remo a una mano con mancuerna 2 × 8-10; Empuje de cadera con espalda en banco 2 × 8-10; Plancha frontal 2 × 45-60 |
 | miércoles, 23 de diciembre | B. Cadera y espalda | 50 min. Peso muerto rumano con mancuernas 4 × 8-10; Jalón al pecho en polea alta 4 × 8-10; Press de hombros sentado con mancuernas 3 × 8-10; Zancada hacia atrás 3 × 8-10; Press Pallof en polea 3 × 12-15 | 21 min. Peso muerto rumano con mancuernas 2 × 8-10; Jalón al pecho en polea alta 2 × 8-10; Press de hombros sentado con mancuernas 2 × 8-10; Zancada hacia atrás 2 × 8-10 |
 | sábado, 26 de diciembre | C. Cuerpo completo | 50 min. Subida al cajón 4 × 8-10; Remo sentado en polea baja 4 × 8-10; Flexión con manos elevadas 3 × 8-10; Curl femoral sentado en máquina 3 × 8-10; Plancha lateral con rodillas apoyadas 3 × 45-60 | 21 min. Subida al cajón 2 × 8-10; Remo sentado en polea baja 2 × 8-10; Flexión con manos elevadas 2 × 8-10; Curl femoral sentado en máquina 2 × 8-10 |
 
-Por qué: 3 entrenamientos de hasta 50 min: lunes, miércoles y sábado. Usas más peso libre, 4 o 5 series en lo principal y cargas exigentes. Más series en los movimientos principales y descansos más largos. Con prisa, cada ficha tiene una versión de hasta 25 min con los mismos movimientos principales. Hemos quitado lo que prefieres evitar y puesto alternativas del mismo tipo cuando las hay.
+Por qué: 3 entrenamientos de hasta 50 min: lunes, miércoles y sábado. Usas más peso libre, 4 o 5 series en lo principal y cargas exigentes. Más series en los movimientos principales y descansos más largos. Con prisa, cada ficha tiene una versión de hasta 25 min con los mismos movimientos principales.
 
 Si marca esta semana como complicada: miércoles, 23 de diciembre (25 min) y sábado, 26 de diciembre (24 min).
-
-## 3. Menú de la semana del 21 de diciembre
-
-Marina confirma primero y publica sus comidas. Después confirma Jaime, que se suma a los platos publicados cuando encajan con sus respuestas.
-
-Sus criterios de cocina no coinciden, así que la vista previa propone un acuerdo: 20 min, 40-65 € y «combinar ambas». Se puede cambiar antes de aceptar.
-
-Criterios aplicados a Marina: Recetas de hasta 20 min de trabajo activo. Primero las recetas de coste bajo, con ingredientes básicos que se repiten. Algunos platos se cocinan dobles y se vuelven a comer a los dos días, nunca al día siguiente. Sin los ingredientes que evitas. Revisa siempre la etiqueta de cada producto.
-
-Criterios aplicados a Jaime: Recetas de hasta 20 min de trabajo activo. Primero las recetas de coste bajo, con ingredientes básicos que se repiten. Algún plato se cocina de más para aprovecharlo otro día.
-
-| Día | Desayuno | Comida | Cena |
-| --- | --- | --- | --- |
-| lunes, 21 de diciembre | Jaime: Gachas de avena con manzana y nueces | Marina: Guiso de pollo con patata y zanahoria<br>Jaime: Guiso de pollo con patata y zanahoria | Marina: Ensalada de arroz integral con atún y manzana<br>Jaime: Ensalada de arroz integral con atún y manzana |
-| martes, 22 de diciembre | Jaime: Tostada con tomate y aceite, y naranja | Marina: fuera<br>Jaime: Pasta integral con atún, tomate y calabacín | Marina: Crema de calabacín con huevo cocido · Por verificar<br>Jaime: Crema de calabacín con huevo cocido |
-| miércoles, 23 de diciembre | Jaime: Kéfir con plátano, avena y nueces | Marina: Guiso de pollo con patata y zanahoria (cocinado el 21 dic)<br>Jaime: Guiso de pollo con patata y zanahoria (cocinado el 21 dic) | Marina: Crema de calabaza con queso · Por verificar<br>Jaime: Crema de calabaza con queso |
-| jueves, 24 de diciembre | Jaime: Tostada de queso con pera y canela | Marina: Pasta integral con berenjena, tomate y queso<br>Jaime: Pasta integral con berenjena, tomate y queso | Marina: Crema de calabacín con huevo cocido (cocinado el 22 dic) · Por verificar<br>Jaime: Crema de calabacín con huevo cocido (cocinado el 22 dic) |
-| viernes, 25 de diciembre | Jaime: Tortitas de avena y plátano con frutos rojos | Marina: Arroz con pollo y verduras<br>Jaime: Arroz con pollo y verduras | Marina: Crema de calabaza con queso (cocinado el 23 dic) · Por verificar<br>Jaime: fuera |
-| sábado, 26 de diciembre | Jaime: Tostada de crema de cacahuete y plátano | Marina: Pasta integral con berenjena, tomate y queso (cocinado el 24 dic)<br>Jaime: Pasta integral con berenjena, tomate y queso (cocinado el 24 dic) | Marina: Crema de verduras con picatostes · Por verificar<br>Jaime: Crema de verduras con picatostes |
-| domingo, 27 de diciembre | Jaime: Tostada de huevo y tomate, y mandarinas | Marina: Ensalada de patata, tomate y atún<br>Jaime: Ensalada de patata, tomate y atún | Marina: Tortilla de patata con ensalada de tomate<br>Jaime: Tortilla de patata con ensalada de tomate |
-
-«Por verificar» aparece donde hay que mirar las etiquetas y trazas del producto concreto por la alergia de Marina. Jaime ve ese aviso en el plato, pero no el motivo ni la nota privada.
-
-## 4. Compra compartida
-
-Una sola lista para 33 raciones cocinadas. Las sobras no se compran dos veces y la comida que Marina hace fuera no cuenta.
-
-**Fruta y verdura**
-
-- ajo (dientes): 11 ud
-- berenjenas: 600 g
-- calabacines: 1,45 kg
-- calabaza: 675 g
-- cebollas: 480 g
-- lechuga: 80 g
-- limones: 1 ud
-- mandarinas: 150 g
-- manzanas: 300 g
-- naranjas: 200 g
-- patatas: 1,85 kg
-- peras: 160 g
-- pimientos rojos: 150 g
-- plátanos: 380 g
-- puerros: 600 g
-- tomates: 925 g
-- zanahorias: 880 g
-
-**Despensa**
-
-- aceite de oliva virgen extra: 270 ml
-- aceitunas sin hueso: 60 g
-- arroz integral: 130 g
-- arroz largo: 150 g
-- atún en conserva al natural: 500 g
-- avena integral en copos: 140 g
-- canela molida: 2 g
-- crema de cacahuete 100 %: 20 g
-- nueces peladas sin sal: 40 g
-- orégano seco: 5 g
-- pan integral: 600 g
-- pasta integral: 375 g
-- pimentón dulce: 6 g
-- tomate triturado en conserva: 1,03 kg
-- vinagre de vino: 10 ml
-
-**Frigorífico**
-
-- huevos medianos: 10 ud
-- kéfir: 125 g
-- leche: 250 ml
-- queso light en lonchas: 200 g
-- queso tipo feta: 160 g
-
-**Carnicería y pescado**
-
-- contramuslos de pollo deshuesados: 720 g
-
-**Congelados**
-
-- frutos rojos congelados: 75 g

@@ -1,10 +1,8 @@
 import type { Valoracion } from '../dominio/ajuste.ts'
-import type { ContenidoSesion, FechaCivil, Respuestas, Slug, TipoComida, VersionSesion } from '../dominio/tipos.ts'
+import type { ContenidoSesion, FechaCivil, Respuestas, Slug, VersionSesion } from '../dominio/tipos.ts'
 import { normalizarRespuestas } from '../dominio/cuestionario.ts'
 import { INICIO_PROGRAMA } from '../dominio/fechas.ts'
 import { uuidDe, uuidNuevo } from '../dominio/ids.ts'
-import type { Articulo } from '../dominio/compra.ts'
-import { diferencias, sinCambios, type Asignacion, type Comida, type Menu, type PreferenciasCocina, type Preparacion } from '../dominio/menu.ts'
 import { type Fusion, type SemanaGuardada, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
 import type { SerieGuardada } from '../dominio/progreso.ts'
 import { cambiosCon, ErrorFit, SIN_RED, traducirError, type Backend, type Cambios, type Fila, type Persona, type Peticion } from './backend.ts'
@@ -24,7 +22,6 @@ export interface Medida { id: string; fecha: FechaCivil; tipo: 'peso' | 'cintura
 export interface Revision { semana: FechaCivil; energia: number | null; dificultad: number | null; nota: string }
 export interface Plan { id: string; desde: FechaCivil; respuestas: Respuestas; activo: boolean; creado: string }
 export interface PreferenciasApp { pesoObjetivo?: number | null; descansoAutomatico?: boolean }
-export interface ContenidoPropuesta { raciones?: Record<string, number>; semanas?: number; provisional?: boolean }
 
 export interface Datos {
   miembros: Cuenta[]
@@ -40,18 +37,11 @@ export interface Datos {
   series: SerieGuardada[]
   medidas: Medida[]
   revisiones: Revision[]
-  propuesta: { id: string; desde: FechaCivil; contenido: ContenidoPropuesta } | null
-  cocina: (PreferenciasCocina & { usuario: string; evitar: string[] | null })[]
-  acuerdo: PreferenciasCocina | null
-  menu: Menu
-  articulos: Articulo[]
-  tiposCompra: Record<FechaCivil, TipoComida[]>
-  favoritas: string[]
 }
 
 const VACIO: Datos = {
   miembros: [cuentaDe('marina'), cuentaDe('jaime')], hogar: { id: 'casa', inicio: INICIO_PROGRAMA }, ajustes: {}, borrador: null, confirmadas: null, planes: [], semanas: [], sesiones: [], visitas: [],
-  entrenos: [], series: [], medidas: [], revisiones: [], propuesta: null, cocina: [], acuerdo: null, menu: { comidas: [], preparaciones: [], asignaciones: [] }, articulos: [], tiposCompra: {}, favoritas: [],
+  entrenos: [], series: [], medidas: [], revisiones: [],
 }
 
 // ───────────── Cambios en cola ─────────────
@@ -110,45 +100,10 @@ const LECTURAS = {
   }),
   medidas: (t: Tablas) => ({ medidas: t('medidas').map((f): Medida => ({ id: s(f['id']), fecha: s(f['fecha']), tipo: f['tipo'] as Medida['tipo'], valor: Number(f['valor']) })).sort((a, c) => a.fecha.localeCompare(c.fecha)) }),
   revisiones: (t: Tablas) => ({ revisiones: t('revisiones').map((f): Revision => ({ semana: s(f['semana']), energia: n(f['energia']), dificultad: n(f['dificultad']), nota: s(f['nota']) })) }),
-  propuesta: (t: Tablas) => {
-    const f = t('propuestas_menu').find((x) => x['estado'] === 'pendiente')
-    return { propuesta: f ? { id: s(f['id']), desde: s(f['desde']), contenido: f['contenido'] as ContenidoPropuesta } : null }
-  },
-  cocina: (t: Tablas) => {
-    const prefs = t('cocina_preferencias'), acuerdo = t('cocina_acuerdo')
-    const p = (f: Fila): PreferenciasCocina => ({ minutos: Number(f['minutos']), presupuesto: f['presupuesto'] as PreferenciasCocina['presupuesto'], modalidad: f['modalidad'] as PreferenciasCocina['modalidad'] })
-    return { cocina: prefs.map((f) => ({ ...p(f), usuario: s(f['persona']), evitar: (f['evitar'] as string[] | null) ?? null })), acuerdo: acuerdo[0] ? p(acuerdo[0]) : null }
-  },
-  menu: (t: Tablas) => {
-    const c = t('menu_comidas'), p = t('preparaciones'), a = t('asignaciones')
-    const menu: Menu = {
-      comidas: c.map((f): Comida => ({ id: s(f['id']), fecha: s(f['fecha']), tipo: f['tipo'] as TipoComida, manual: !!f['manual'], nota: s(f['nota']), rev: Number(f['rev']) })),
-      preparaciones: p.map((f): Preparacion => ({ id: s(f['id']), fecha: s(f['fecha']), tipo: f['tipo'] as TipoComida, receta: s(f['receta_id']), raciones: Number(f['raciones']), rev: Number(f['rev']) })),
-      asignaciones: a.map((f): Asignacion => ({
-        id: s(f['id']), comida: s(f['comida_id']), para: s(f['para']), come: f['come'] as Asignacion['come'], preparacion: (f['preparacion_id'] as string | null) ?? null, raciones: Number(f['raciones']),
-        sustituciones: f['sustituciones'] as Asignacion['sustituciones'], estado: f['estado'] as Asignacion['estado'], rev: Number(f['rev']),
-      })),
-    }
-    // Se descartan referencias a filas que no están.
-    const ids = new Set(menu.comidas.map((x) => x.id))
-    menu.asignaciones = menu.asignaciones.filter((x) => ids.has(x.comida))
-    return { menu }
-  },
-  compra: (t: Tablas) => {
-    const a = t('compra_articulos'), tipos = t('compra_ajustes')
-    return {
-      articulos: a.map((f): Articulo => ({
-        id: s(f['id']), semana: s(f['semana']), origen: f['origen'] as Articulo['origen'], ingrediente: (f['ingrediente_id'] as string | null) ?? null, nombre: (f['nombre'] as string | null) ?? null,
-        cantidadTexto: (f['cantidad_texto'] as string | null) ?? null, seccion: f['seccion'] as Articulo['seccion'], estado: f['estado'] as Articulo['estado'], cubierta: n(f['cubierta']), rev: Number(f['rev']),
-      })),
-      tiposCompra: Object.fromEntries(tipos.map((f) => [s(f['semana']), f['tipos'] as TipoComida[]])),
-    }
-  },
-  favoritas: (t: Tablas) => ({ favoritas: t('recetas_favoritas').map((f) => s(f['receta_id'])) }),
 } satisfies Record<string, (t: Tablas) => Partial<Datos>>
 
-/** Todo lo que se lee al abrir. `menu_operaciones` solo le sirve al script. */
-const TODO = Object.keys(TABLAS).filter((x) => x !== 'menu_operaciones')
+/** Lo que se lee al abrir: solo el entreno. Las tablas de menú y compra siguen en la hoja, pero la app ya no las usa. */
+const TODO = ['ajustes', 'cuestionarios', 'planes', 'semanas_entreno', 'sesiones', 'visitas', 'entrenos', 'series', 'medidas', 'revisiones']
 const SIN_FILAS: Fila[] = []
 
 /** Aplica un cambio en el móvil con las mismas reglas que el script de Google. */
@@ -412,10 +367,9 @@ export class Almacen {
 
   confirmarPlan(x: {
     solicitud: string; desde: FechaCivil; respuestas: Respuestas; fusion: Fusion
-    cocina: (PreferenciasCocina & { evitar: string[] | null }) | null; propuesta: { id: string; desde: FechaCivil; contenido: ContenidoPropuesta } | null
   }, ok = 'Plan confirmado.'): Promise<boolean> {
     return this.hacer((b) => b.rpc('confirmar_plan', {
-      p_solicitud: x.solicitud, p_desde: x.desde, p_respuestas: x.respuestas, p_semanas: x.fusion.semanas, p_escribir: x.fusion.escribir, p_quitar: x.fusion.quitar.map((q) => q.id), p_cocina: x.cocina, p_propuesta: x.propuesta,
+      p_solicitud: x.solicitud, p_desde: x.desde, p_respuestas: x.respuestas, p_semanas: x.fusion.semanas, p_escribir: x.fusion.escribir, p_quitar: x.fusion.quitar.map((q) => q.id), p_cocina: null, p_propuesta: null,
     }), ok)
   }
   aplicarSemana(f: Fusion, ok: string): Promise<boolean> {
@@ -439,25 +393,6 @@ export class Almacen {
   }
   guardarBorrador(respuestas: Respuestas, paso: string): Promise<boolean> {
     return this.hacer((b) => b.guardar('cuestionarios', { borrador: respuestas, paso }))
-  }
-
-  // ───────────── Menú y compra ─────────────
-
-  /** Criterios de cocina de casa. Sin acuerdo, o si es el que ya había, no hay nada que guardar. */
-  async guardarAcuerdo(x: PreferenciasCocina | null): Promise<boolean> {
-    if (!x || JSON.stringify(x) === JSON.stringify(this.vista.datos.acuerdo)) return true
-    return this.hacer((b) => b.guardar('cocina_acuerdo', { minutos: x.minutos, presupuesto: x.presupuesto, modalidad: x.modalidad }))
-  }
-  async aplicarMenu(nuevo: Menu, ok: string, propuesta: string | null = null): Promise<boolean> {
-    const cambios = diferencias(this.vista.datos.menu, nuevo)
-    if (sinCambios(cambios) && !propuesta) return true
-    return this.hacer((b) => b.rpc('aplicar_menu', { p_operacion: uuidNuevo(), p_cambios: cambios, p_propuesta: propuesta }), ok)
-  }
-  /** `cubierta`: la cantidad que pedía el menú al elegirlo o marcarlo. Lo pendiente también la guarda, por si el menú deja de pedirlo. */
-  marcarCompra(x: { semana: FechaCivil; articulo: Articulo | null; ingrediente: string | null; seccion: string; estado: Articulo['estado']; cubierta: number | null }): Promise<boolean> {
-    const cambios = { estado: x.estado, cubierta: x.cubierta }
-    if (x.articulo) return this.hacer((b) => b.actualizar('compra_articulos', cambios, { id: x.articulo!.id }))
-    return this.hacer((b) => b.guardar('compra_articulos', { id: uuidDe(`${this.vista.datos.hogar.id}|compra|${x.semana}|${x.ingrediente}`), semana: x.semana, origen: 'menu', ingrediente_id: x.ingrediente, seccion: x.seccion, ...cambios }))
   }
 
   /** Deja de escuchar. Lo que no se haya enviado sigue en el móvil y sale la próxima vez que entre esta persona. */

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { abrir, entrar, MARINA_FICTICIA, responder, confirmar, sinDesborde, cambiarFecha, abrirMenu } from './ayudas.ts'
+import { abrir, entrar, MARINA_FICTICIA, responder, confirmar, sinDesborde, cambiarFecha } from './ayudas.ts'
 
-test('de la portada al entreno, la asistencia y la compra', async ({ page }, info) => {
+test('de la portada al entreno, la asistencia y el progreso', async ({ page }, info) => {
   const foto = async (n: string) => { await sinDesborde(page); if (process.env['FOTOS']) await page.screenshot({ path: `${process.env['FOTOS']}/${info.project.name}-${n}.png`, fullPage: true }) }
   const errores: string[] = []
   page.on('pageerror', (e) => errores.push(e.message))
@@ -17,9 +17,6 @@ test('de la portada al entreno, la asistencia y la compra', async ({ page }, inf
   await confirmar(page)
   await expect(page.getByText(/faltan? \d+ día/), 'sin cuenta atrás').toHaveCount(0)
   await foto('05-hoy-antes')
-  await page.goto('./#/menu/propuesta?semana=2027-01-18'); await foto('06-propuesta-menu')
-  await abrirMenu(page); await foto('07-menu')
-  await page.goto('./#/compra'); await foto('08-compra')
 
   await cambiarFecha(page, '2026-12-22')
   await page.goto('./#/hoy')

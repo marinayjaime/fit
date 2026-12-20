@@ -66,141 +66,10 @@ export interface Ejercicio {
   alt: [string, string]
 }
 
-// ───────────────────────────── Cocina ─────────────────────────────
-
-export type TipoComida = 'desayuno' | 'comida' | 'cena'
-export type Unidad = 'g' | 'ml' | 'ud'
-
-/** Los 14 alérgenos de declaración obligatoria (Reglamento UE 1169/2011). */
-export type Alergeno =
-  | 'gluten'
-  | 'crustaceos'
-  | 'huevo'
-  | 'pescado'
-  | 'cacahuete'
-  | 'soja'
-  | 'lacteos'
-  | 'frutos-cascara'
-  | 'apio'
-  | 'mostaza'
-  | 'sesamo'
-  | 'sulfitos'
-  | 'altramuces'
-  | 'moluscos'
-
-export type Seccion =
-  | 'fruta-verdura'
-  | 'legumbres-despensa'
-  | 'frigorifico'
-  | 'carne-pescado'
-  | 'congelados'
-  | 'otros'
-
-export type GrupoAlimento =
-  | 'hortaliza'
-  | 'fruta'
-  | 'tuberculo'
-  | 'cereal'
-  | 'fruto-seco'
-  | 'pescado'
-  | 'huevo'
-  | 'lacteo'
-  | 'carne-blanca'
-  | 'carne-roja'
-  | 'grasa'
-  | 'condimento'
-
-export interface Ingrediente {
-  /** Identificador canónico estable. */
-  id: string
-  /** Nombre genérico de compra, p. ej. «atún en conserva al natural». */
-  nombre: string
-  seccion: Seccion
-  grupo: GrupoAlimento
-  /** Unidad canónica en la que se agrega la compra. */
-  unidad: Unidad
-  /** Alérgenos que contiene por naturaleza. */
-  contiene: Alergeno[]
-  /** Alérgenos que dependen del producto o de las trazas: hay que mirar la etiqueta. */
-  porVerificar: Alergeno[]
-  /** Aclara si el peso es en crudo, en seco, escurrido… */
-  notaPeso?: string
-  /** Ya no se usa en recetas ni se busca en la compra; se conserva para lo guardado. */
-  retirado?: true
-  /** Envase orientativo y genérico, p. ej. «bote de 400 g escurridos». No son precios ni stock. */
-  envase?: string
-  /** Básico de despensa que suele haber en casa (aceite, especias…). */
-  basico?: boolean
-}
-
-export interface LineaReceta {
-  ingrediente: string
-  /** Cantidad para `racionesBase`, en la unidad canónica del ingrediente. */
-  cantidad: number
-  /** Aclaración de cocina: «en dados», «escurridos»… */
-  nota?: string
-}
-
-export interface Sustitucion {
-  /** Ingrediente de la receta que se cambia. */
-  de: string
-  /** Ingrediente que entra. */
-  a: string
-  /** Cantidad nueva = cantidad original × factor (en la unidad canónica de `a`). */
-  factor: number
-  nota?: string
-  /** Qué cambia en la preparación: [texto de la receta, lo que hay que hacer]. */
-  pasos?: readonly (readonly [string, string])[]
-}
-
-export interface Receta {
-  id: string
-  nombre: string
-  tipos: TipoComida[]
-  racionesBase: number
-  minutosActivos: number
-  minutosTotales: number
-  ingredientes: LineaReceta[]
-  pasos: string[]
-  /** Etiquetas comprobables por ingredientes (hay test): vegetariana, vegana, pescado, rapida… */
-  etiquetas: EtiquetaReceta[]
-  coste: 1 | 2 | 3
-  sustituciones: Sustitucion[]
-  /** Se puede preparar en lote y aguanta este número de días en nevera (0 = consumir al momento). */
-  diasConserva: number
-  aprovechamiento?: string
-  /** Ya no se propone ni se elige, pero los menús guardados la siguen abriendo. */
-  retirada?: true
-}
-
-export type EtiquetaReceta = 'vegetariana' | 'vegana' | 'pescado' | 'carne' | 'rapida' | 'festiva'
-
-export interface Tentempie {
-  id: string
-  nombre: string
-  ingredientes: LineaReceta[]
-  nota?: string
-}
-
-/** Un hueco de un menú base. `sobrasDe` apunta a otro hueco anterior de la misma semana que se cocina en lote. */
-export interface HuecoBase {
-  receta: string
-  sobrasDe?: { dia: DiaSemana; tipo: TipoComida }
-}
-
-export interface MenuBase {
-  id: string
-  nombre: string
-  descripcion: string
-  /** 7 días, índice 0 = lunes. */
-  dias: Record<TipoComida, HuecoBase>[]
-}
-
 // ───────────────────────────── Cuestionario ─────────────────────────────
 
 export type Objetivo = 'peso' | 'habito' | 'fuerza' | 'resistencia'
 export type Experiencia = 'empiezo' | 'retomando' | 'a-veces' | 'regular'
-export type Modalidad = 'diario' | 'lotes' | 'mixto'
 
 export interface RespuestasEntreno {
   objetivo: Objetivo
@@ -223,28 +92,8 @@ export interface RespuestasEntreno {
   sesionesComplicada: number
 }
 
-export type Presupuesto = { estado: 'por-decidir' } | { estado: 'rango'; min: number; max: number }
-
-export interface RespuestasNutricion {
-  comidas: Record<TipoComida, boolean>
-  fuera: Record<TipoComida, DiaSemana[]>
-  restricciones: {
-    estado: 'ninguna' | 'indicadas' | 'pendiente'
-    /** Alergias o intolerancias. */
-    alergenos: Alergeno[]
-    /** Ingredientes que prefiere evitar (ids canónicos). */
-    evitar: string[]
-    /** Nota privada: nunca sale del perfil. */
-    texto: string
-  }
-  minutosCocina: number
-  presupuesto: Presupuesto
-  modalidad: Modalidad
-}
-
 export interface Respuestas {
   entreno: RespuestasEntreno
-  nutricion: RespuestasNutricion
 }
 
 // ───────────────────────────── Entrenamiento ─────────────────────────────

@@ -5,7 +5,7 @@ import { formularioVacio, sinValoresAntiguos } from '../../src/ui/borrador.ts'
 describe('borrador del cuestionario', () => {
   it('descarta un borrador antiguo que nadie tocó', () => {
     const r = respuestasIniciales()
-    const girado = { nutricion: r.nutricion, entreno: r.entreno }
+    const girado = { entreno: { ...r.entreno } }
     expect(sinValoresAntiguos(girado, 'objetivo')).toBeNull()
     expect(sinValoresAntiguos(null, undefined)).toBeNull()
   })

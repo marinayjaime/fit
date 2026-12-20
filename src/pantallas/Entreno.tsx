@@ -145,7 +145,7 @@ function SiguienteBloque({ dentro = false }: { dentro?: boolean }) {
         <p>Cuatro semanas desde el <strong>{formatear(desde, 'largo')}</strong>. Tu historial no cambia y no subimos cargas por ti: los pesos los decides en cada sesión.</p>
         <Campo etiqueta="Nivel">{(p) => <select {...p} value={nivel} onChange={(e) => setNivel(e.target.value as Experiencia)}>{EXPERIENCIAS.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}</Campo>
         {previa && <ul className="pila g6">{previa.fusion.escribir.filter((s) => s.semana === lunesDe(desde)).map((s) => <li key={s.id} className="fila"><Letra clase={s.contenido.clase} mini /><span>{mayuscula(formatear(s.fecha, 'largo'))}: {s.contenido.titulo.toLowerCase()}, {s.contenido.habitual.minutos} min</span></li>)}</ul>}
-        <Boton primario ancho disabled={ocupado} onClick={() => void (async () => { setOcupado(true); const ok = await almacen.confirmarPlan({ solicitud, desde, respuestas: r, fusion: previa!.fusion, cocina: null, propuesta: null }); setOcupado(false); if (ok) { setSolicitud(uuidNuevo()); setAbierto(false) } })()}>Añadir estas cuatro semanas</Boton>
+        <Boton primario ancho disabled={ocupado} onClick={() => void (async () => { setOcupado(true); const ok = await almacen.confirmarPlan({ solicitud, desde, respuestas: r, fusion: previa!.fusion }); setOcupado(false); if (ok) { setSolicitud(uuidNuevo()); setAbierto(false) } })()}>Añadir estas cuatro semanas</Boton>
         <Link to="/cuestionario" className="boton ancho">Cambiar más respuestas antes</Link>
       </Hoja>
     </section>

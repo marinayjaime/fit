@@ -1,12 +1,12 @@
 # Qué está comprobado
 
-Última ejecución completa: 17-12-2026, en macOS con Node 24.24 y una copia limpia del proyecto. Para repetirla: `npm run verificar`.
+Última ejecución completa: 20-12-2026, en macOS con Node 24.24 y una copia limpia del proyecto. Para repetirla: `npm run verificar`.
 
 | Comprobación | Resultado |
 | --- | --- |
 | Lint y tipos | Sin errores |
-| Pruebas de reglas, datos y script de Google | 317 de 317. Las de datos se ejecutan dos veces: con las reglas en memoria y con el `google-apps-script.gs` que se pega en Google, sobre una hoja simulada |
-| Recorridos en navegador | 78 de 78: Chromium a 360 × 740 y 1280 × 900, y WebKit con perfil de iPhone. Los vídeos se reproducen en ambos y, en Chromium, también sin conexión. Diez usan la compilación de producción; salvo el de la portada, responde el `google-apps-script.gs` real sobre la hoja simulada |
+| Pruebas de reglas, datos y script de Google | 231 de 231. Las de datos se ejecutan dos veces: con las reglas en memoria y con el `google-apps-script.gs` que se pega en Google, sobre una hoja simulada |
+| Recorridos en navegador | 52 de 52: Chromium a 360 × 740 y 1280 × 900, y WebKit con perfil de iPhone. Los vídeos se reproducen en ambos y, en Chromium, también sin conexión. Diez usan la compilación de producción; salvo el de la portada, responde el `google-apps-script.gs` real sobre la hoja simulada |
 | Compilación de producción | Correcta. Falla con un mensaje claro si falta la dirección del script |
 | Contenido de `dist/` | Rutas bajo `/fit/`, 38 vídeos y 76 fotos, sin demo ni correos |
 | Ensayo con Google Sheets real | 6 de 6 pasos, el 16-12-2026 con datos ficticios: la visita pasó de un navegador a otro y la hoja quedó limpia |
@@ -25,22 +25,22 @@ El acceso por correo y la privacidad entre cuentas del encargo original se susti
 | 4. Cambiar el plan conserva lo hecho y el del otro perfil | `tests/unidad/entreno.test.ts`, `tests/datos/motor.test.ts`, `tests/e2e/acceso.spec.ts` |
 | 5. Asistencia, mover, intercambiar, ayer, futuro y visita libre | `tests/datos/motor.test.ts`, `tests/e2e/entreno.spec.ts` |
 | 6. Versión corta, cambio de ejercicio, temporizador, historial, vídeos | `tests/e2e/entreno.spec.ts`, `tests/unidad/progreso.test.ts` |
-| 7. Comer fuera, raciones distintas, sustitución, criterios que cambian la propuesta | `tests/unidad/menu.test.ts`, `tests/e2e/hogar.spec.ts` |
-| 8. Sumas, sobras, aumento de cantidad y cambios desde dos móviles | `tests/unidad/menu.test.ts`, `tests/datos/motor.test.ts`, `tests/e2e/produccion.spec.ts` |
-| 9. Lo personal solo sale en su perfil | `tests/datos/motor.test.ts`, `tests/e2e/hogar.spec.ts` |
+| 7 y 8. Menú y compra | Retirados el 20-12-2026 con toda la parte de alimentación. `tests/e2e/acceso.spec.ts` comprueba que no queda ninguna pantalla, pregunta ni enlace de comida |
+| 9. Lo personal solo sale en su perfil | `tests/datos/motor.test.ts`, `tests/e2e/peso.spec.ts` |
 | 10. `/fit/`, recarga, sin conexión y una sola sincronización | `tests/e2e/sin-conexion.spec.ts`, `tests/e2e/produccion.spec.ts`, `tests/unidad/cola.test.ts` |
 | 11. 360 px, sin desbordes, accesibilidad automática WCAG 2 A/AA | `tests/e2e/visual.spec.ts` |
 | La hoja: textos raros, filas quitadas, pestañas cambiadas a mano, fallos de Google a medias | `tests/datos/hoja.test.ts` |
 | Hoja abierta por `HOJA_ID`, sin hoja asociada al script | `tests/datos/hoja.test.ts` |
 | El ensayo con Google no escribe en una hoja con datos | `tests/e2e/produccion-ensayo.spec.ts`, con la hoja simulada |
 | Ningún botón espera a la hoja, aunque tarde 5 segundos | `tests/e2e/produccion-lenta.spec.ts`, `tests/unidad/cola.test.ts` |
-| Los 15 fallos de la revisión del 17-12-2026 | `tests/unidad/revision.test.ts`, `tests/e2e/revision.spec.ts` y, para el aviso de envío, `tests/e2e/produccion.spec.ts` |
-| Los tres casos de la validación previa a publicar | `tests/e2e/recorrido-validacion.spec.ts`, en Chromium y WebKit, `tests/unidad/revision.test.ts` y `tests/datos/motor.test.ts` |
+| Los fallos de entreno y peso de la revisión del 17-12-2026 | `tests/e2e/revision.spec.ts` y, para el aviso de envío, `tests/e2e/produccion.spec.ts` |
+| La sesión empezada cabe en 360 px con la letra al doble | `tests/e2e/recorrido-validacion.spec.ts`, en Chromium y WebKit |
+| El peso: una vez, se corrige y se borra | `tests/e2e/peso.spec.ts` |
 | Pages solo publica el commit comprobado | `tests/unidad/documentos.test.ts`, que revisa los flujos sin ejecutarlos |
 
 ## Qué no está comprobado
 
-- **Uso diario con Google.** El ensayo real cubre guardar y leer una visita. El resto (menú, compra, entreno) solo se ha probado con la hoja simulada.
+- **Uso diario con Google.** El ensayo real cubre guardar y leer una visita. El resto del entreno solo se ha probado con la hoja simulada.
 - **Móviles reales.** Faltan la instalación en la pantalla de inicio y el paso real a segundo plano.
 - **Lector de pantalla.** Solo hay comprobaciones automáticas.
 - **Técnica y pesos de los ejercicios.** Ningún profesional los ha validado y 16 de 38 movimientos no tienen referencia externa abierta.

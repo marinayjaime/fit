@@ -209,11 +209,6 @@ body:has(.bienvenida) { background: #eef4ff; }
 @keyframes estampar { from { transform: rotate(8deg) scale(2); opacity: 0; } }
 
 /* ── Entrenamiento ── */
-.figura { display: grid; gap: 8px; }
-.figura-par { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.figura-par figure { background: var(--papel); border-radius: 16px; overflow: hidden; box-shadow: var(--sombra); }
-.figura-par img { display: block; width: 100%; height: auto; }
-.figura-par figcaption { padding: 2px 10px 8px; font-size: .9rem; font-weight: 650; }
 .mini-fig { flex: none; width: 92px; border-radius: 8px; border: 1px solid var(--linea); background: var(--papel); }
 .item { display: grid; grid-template-columns: 92px minmax(0,1fr); gap: 12px; align-items: center; padding: 12px 0; overflow-wrap: anywhere; hyphens: auto; border-top: 1px solid var(--linea); text-decoration: none; }
 .item:first-child { border-top: 0; }
@@ -238,9 +233,6 @@ body:has(.bienvenida) { background: #eef4ff; }
 .semana-nav button { min-height: 48px; border: 2px solid var(--tinta); border-radius: 12px; background: var(--papel); display: grid; place-items: center; }
 .semana-nav button:disabled { border-color: var(--linea); color: #a89aab; }
 
-.lista-pasos { counter-reset: p; display: grid; gap: 14px; }
-.lista-pasos li { counter-increment: p; display: grid; grid-template-columns: 34px 1fr; gap: 10px; }
-.lista-pasos li::before { content: counter(p); font: 850 1.6rem/1.1 var(--titular); color: var(--tomate); }
 .tabla { width: 100%; border-collapse: collapse; }
 .tabla th, .tabla td { text-align: left; padding: 8px 6px 8px 0; border-bottom: 1px solid var(--linea); vertical-align: top; }
 .tabla td.der, .tabla th.der { text-align: right; padding-right: 0; white-space: nowrap; }
@@ -414,7 +406,6 @@ details[open] > summary::before { content: '−'; }
 .video-mandos button { display: flex; place-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 22px; background: #e2eeff; color: #004dbd; font-size: .9375rem; font-weight: 650; }
 .video-mandos button + button { padding-inline: 16px; }
 .video-mandos [aria-pressed=true] { background: var(--azul); color: #fff; }
-.video-mandos .tecnica { margin-left: auto; gap: 2px; padding-right: 10px; }
 .video-aviso { position: absolute; inset: 8px 8px auto; padding: 8px 12px; border-radius: 14px; background: #ffffffeb; font-size: .9375rem; }
 .registro .video { margin-block: 10px; }
 .registro .series { table-layout: fixed; }
@@ -560,8 +551,6 @@ details[open] > summary::before { content: '−'; }
   padding-right: 30px;
   background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%230756c7' stroke-width='2'/%3E%3C/svg%3E") right 10px center / 18px no-repeat;
 }
-.movil .figura-par figcaption { color: var(--azul); }
-.movil .lista-pasos li::before { color: var(--azul); }
 
 .movil .dias { grid-template-columns: repeat(7,minmax(44px,1fr)); overflow-x: auto; }
 .movil .dias label:has(:focus-visible) { outline-offset: -3px; outline-color: #b65700; }
@@ -689,4 +678,24 @@ button, a, summary, label { touch-action: manipulation; }
 .peso-cambio .peq { display: block; }
 .peso-hoy { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: #e2eeff; }
 .peso-hoy strong { font-size: 1.35rem; line-height: 1.15; color: var(--azul); }
-.item .peso-item { display: inline; color: var(--azul); font-size: 1rem; }
+
+/* Fichas de la sesión: una al lado de otra. Se pasa deslizando; las flechas hacen lo mismo sin gesto. */
+.carrusel { display: flex; margin-inline: -18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.carrusel::-webkit-scrollbar { display: none; }
+.lamina { flex: 0 0 100%; min-width: 0; padding-inline: 18px; display: grid; align-content: start; gap: 12px; scroll-snap-align: start; scroll-snap-stop: always; }
+.datos-ficha { display: grid; padding: 2px 16px; border-radius: 20px; background: #fff; box-shadow: var(--sombra); }
+.datos-ficha div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; padding-block: 9px; }
+.datos-ficha div + div { border-top: 1px solid var(--linea); }
+.datos-ficha dt { color: var(--tinta-2); font-weight: 600; }
+.datos-ficha dd { margin-left: auto; font-size: 1.2rem; font-weight: 750; text-align: right; color: var(--azul); }
+/* Los mandos van sobre el vídeo y las flechas se quedan abajo a la vista: la ficha entera cabe sin bajar. */
+.lamina .video-mandos { position: absolute; inset: auto auto 10px 10px; margin: 0; }
+.paso-fichas { position: sticky; bottom: 0; z-index: 1; display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; margin: -6px -18px calc(-20px - env(safe-area-inset-bottom)); padding: 6px 18px calc(10px + env(safe-area-inset-bottom)); background: var(--papel); text-align: center; }
+.paso-fichas button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #e2eeff; color: #004dbd; }
+.paso-fichas button:disabled { background: none; color: #9aa8c2; }
+.item.compacto { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding-block: 6px; border: 0; border-top: 1px solid var(--linea); background: none; text-align: left; }
+.item.compacto:first-child { border-top: 0; }
+.item.compacto .mini-fig { flex: none; width: 60px; height: 45px; }
+.item.compacto > :nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.item.compacto svg { flex: none; color: var(--azul); }
+.boton.empezar { min-height: 56px; font-size: 1.15rem; }

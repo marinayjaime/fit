@@ -9,9 +9,17 @@ Se retiró toda la parte de alimentación: Menú, Recetas, Compra y las pregunta
 | Sección | Responde a | Lleva a |
 | --- | --- | --- |
 | Hoy | ¿Cuál es mi próxima sesión y qué entreno cada día? | La sesión y cada día del calendario |
-| Entreno | ¿Qué entreno esta semana? | La ficha de cada día de entreno, el mismo calendario que en Hoy y cambiar el plan. «Ejercicios» tiene cuatro apartados plegados, con una línea por ejercicio |
+| Entreno | ¿Qué entreno esta semana? | «Empezar» abre el primer ejercicio de la sesión que toca. Debajo, cada día de entreno, el mismo calendario que en Hoy y cambiar el plan. «Ejercicios» tiene cuatro apartados plegados, con una línea por ejercicio |
 | Progreso | ¿Cómo voy? | Los entrenos hechos y el peso |
 | Perfil | ¿Y lo mío? | Cambiar respuestas, opciones del entreno, borrar y cambiar de persona |
+
+## Las fichas de ejercicio (20-12-2026)
+
+- Cada ficha lleva solo el vídeo y, dentro de una sesión, lo que toca: repeticiones o tiempo, peso y descanso. Sin fotos, pasos ni errores frecuentes.
+- Las fichas de una sesión van una al lado de otra: se pasa a la siguiente deslizando; las flechas de abajo hacen lo mismo sin gesto.
+- En la sesión, los ejercicios salen plegados y cada uno ocupa una línea con su nombre.
+- Con la sesión en marcha, deslizar hacia un lado también pasa de ejercicio.
+- Al abrir una hoja, el foco va al título y no a la X.
 
 ## Las seis preguntas
 

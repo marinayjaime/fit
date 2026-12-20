@@ -68,16 +68,4 @@ export function Video({ e, children }: { e: Ejercicio; children?: ReactNode }) {
   )
 }
 
-/** Vídeo y, debajo, las dos posiciones quietas para comparar. */
-export function Figura({ e }: { e: Ejercicio }) {
-  return (
-    <div className="figura">
-      <Video key={e.id} e={e} />
-      <div className="figura-par">
-        {([1, 2] as const).map((n) => <figure key={n}><img src={rutaFoto(e.id, n)} alt={e.alt[n - 1]} width={640} height={480} /><figcaption>{n === 1 ? '1. Inicio' : '2. Final'}</figcaption></figure>)}
-      </div>
-    </div>
-  )
-}
-
 export const MiniFigura = ({ id }: { id: string }) => <img className="mini-fig" src={rutaFoto(id, 2)} alt="" width={92} height={69} loading="lazy" />

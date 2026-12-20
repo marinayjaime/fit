@@ -25,17 +25,19 @@ export function claseBoton(x: { primario?: boolean | undefined; peligro?: boolea
 /** Diálogo modal nativo: atrapa el foco, cierra con Escape y devuelve el foco al abrir. */
 export function Hoja({ titulo, abierta, cerrar, children }: { titulo: string; abierta: boolean; cerrar: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titular = useRef<HTMLHeadingElement>(null)
   const id = useId()
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (abierta && !d.open) d.showModal()
+    // El foco va al título: si cayera en la X, el móvil le pintaría un recuadro alrededor.
+    if (abierta && !d.open) { d.showModal(); titular.current?.focus() }
     if (!abierta && d.open) d.close()
   }, [abierta])
   if (!abierta) return null
   return (
     <dialog ref={ref} className="hoja" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); cerrar() }} onClick={(e) => { if (e.target === ref.current) cerrar() }}>
-      <div className="hoja-cab"><h2 id={id}>{titulo}</h2><button type="button" onClick={cerrar} aria-label="Cerrar"><Icono n="cerrar" /></button></div>
+      <div className="hoja-cab"><h2 id={id} ref={titular} tabIndex={-1}>{titulo}</h2><button type="button" onClick={cerrar} aria-label="Cerrar"><Icono n="cerrar" /></button></div>
       <div className="hoja-cuerpo">{children}</div>
     </dialog>
   )

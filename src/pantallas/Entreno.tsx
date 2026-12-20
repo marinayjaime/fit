@@ -17,7 +17,7 @@ import { enLugar } from '../ui/hecha.tsx'
 import { Letra } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Agenda } from './Agenda.tsx'
-import { mayuscula, primerEntreno, previsualizarPlan, previsualizarSemana, semanaTexto } from './comun.ts'
+import { mayuscula, primerEntreno, previsualizarPlan, previsualizarSemana, semanaTexto, sesionParaEmpezar } from './comun.ts'
 import { EtiquetaEstado, HojaDia } from './HojaDia.tsx'
 
 type Vista = 'semana' | 'mes' | 'catalogo'
@@ -65,8 +65,11 @@ function MiSemana() {
   const planificada = datos.semanas.some((s) => s.semana === semana)
   const ultima = datos.semanas.map((s) => s.semana).sort().at(-1)
   const seAcaba = !ultima || ultima <= lunesDe(f)
+  const toca = sesionParaEmpezar(datos, f)
   return (
     <>
+      {/* Lo primero: empezar. Abre el primer ejercicio de la sesión que toca; si ya está a medias, sigue donde iba. */}
+      {toca && <Link className="boton primario ancho empezar" to={enCurso.has(toca.id) ? `/sesion/${toca.id}` : `/sesion/${toca.id}?ficha=1`}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M4 3Q4 1 6 2L18 9Q20 10 18 11L6 18Q4 19 4 17Z" fill="currentColor"/></svg>{enCurso.has(toca.id) ? 'Seguir' : 'Empezar'}</Link>}
       <NavSemana texto={semanaTexto(semana)} sub={[planificada ? res.texto : 'Sin planificar', res.gimnasio + res.casa > 0 && textoVisitas(res)].filter(Boolean).join(' · ')} antes={() => ir(sumarDias(semana, -7))} despues={() => ir(sumarDias(semana, 7))} />
       {res.modo === 'complicada' && <p className="nota ambar">Versión de semana complicada.</p>}
       {datos.sesiones.some((s) => s.semana === semana && !datos.visitas.some((v) => v.sesionId === s.id)) && <p className="guia-hecha"><span className="aro" aria-hidden="true"><Icono n="ok" t={13} /></span>{f < datos.hogar.inicio ? `Desde el ${formatear(primerEntreno(datos), 'dia-mes')}, toca el círculo cuando hagas la sesión.` : 'Toca el círculo cuando hagas la sesión.'}</p>}

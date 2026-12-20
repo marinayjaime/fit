@@ -14,6 +14,8 @@ npm run tipos && npm test && npm run ejemplos
 
 `ejercicios.ts`. Cada movimiento necesita posiciones inicial y final, recorrido, de 2 a 4 instrucciones, errores frecuentes, alternativas y dos textos alternativos. Además, un vídeo propio y dos fotos: los pasos están en [scripts/videos/README.md](../scripts/videos/README.md).
 
+La app enseña de cada ejercicio solo el vídeo; las posiciones, las instrucciones y los errores se conservan en el catálogo y describen el vídeo a quien no lo ve (`alt`), pero no salen en la ficha.
+
 Contrasta la técnica con una fuente fiable y apúntala en el inventario. Dieciséis movimientos siguen sin referencia externa y convendría que los revisara un profesional.
 
 ## Sesiones y progresión

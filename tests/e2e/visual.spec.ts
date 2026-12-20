@@ -9,7 +9,7 @@ const PANTALLAS: [ruta: string, titulo: string | RegExp, propio: string | RegExp
   ['entreno', 'Entreno', '21-27 de diciembre'],
   ['entreno?vista=mes', 'Entreno', 'Piernas y empuje'],
   ['entreno?vista=catalogo&grupo=pierna', 'Entreno', ejercicioPorId['prensa-piernas']!.nombre],
-  ['ejercicio/prensa-piernas', ejercicioPorId['prensa-piernas']!.nombre, /Errores/],
+  ['ejercicio/prensa-piernas', ejercicioPorId['prensa-piernas']!.nombre, 'Lento'],
   ['progreso', 'Progreso', /2 series/],
   ['ajustes', 'Jaime', 'Borrar datos'],
   ['cuestionario?paso=peso', '¿Cuánto pesas y a cuánto quieres llegar?', 'Pregunta 2 de 6'],
@@ -41,7 +41,8 @@ test('Criterio 11: sin desbordes ni fallos de accesibilidad', async ({ page }, i
   await expect(page.getByText(/Pendiente de sincronizar/)).toHaveCount(0)
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(':cola:')))).toEqual([])
   await revisar('sesion')
-  await page.getByRole('button', { name: 'Técnica' }).first().click()
+  await page.getByRole('button', { name: 'Lista completa' }).click()
+  await page.getByRole('dialog').locator('.item.compacto').first().click()
   await revisar('tecnica')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)

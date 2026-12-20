@@ -1,6 +1,6 @@
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { Datos, Entreno } from '../datos/almacen.ts'
-import { fusionar, type Contexto, type Fusion } from '../dominio/planificacion.ts'
+import { estadoSesion, fusionar, type Contexto, type Fusion, type SesionGuardada } from '../dominio/planificacion.ts'
 import type { Valoracion } from '../dominio/ajuste.ts'
 import { pesoSugerido, type PesoSugerido } from '../dominio/cargas.ts'
 import { generarPlan, nivelDe, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
@@ -47,6 +47,13 @@ export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {
 /** El peso para hoy: el de la última vez, uno más si se quedó corto o, la primera, uno para empezar. */
 export const pesoDeHoy = (d: Datos, i: ItemSesion, e: Ejercicio, entreno = ''): PesoSugerido | null =>
   pesoSugerido(e, i, nivelDe(d.confirmadas!.entreno), d.medidas.filter((m) => m.tipo === 'peso').at(-1)?.valor, ultimaComparable(d.series, d.entrenos, e.id, entreno)?.series)
+
+/** La sesión que toca empezar: la que está a medias; si no, la de hoy o la siguiente que siga pendiente. */
+export const sesionParaEmpezar = (d: Datos, f: FechaCivil): SesionGuardada | undefined => {
+  const enCurso = new Set(d.entrenos.filter((e) => e.estado === 'en-curso' && e.sesionId).map((e) => e.sesionId!))
+  const pendientes = d.sesiones.filter((s) => ['planificada', 'en-curso'].includes(estadoSesion(s, f, d.visitas, enCurso)) && (s.fecha >= f || enCurso.has(s.id)))
+  return pendientes.sort((a, b) => Number(enCurso.has(b.id)) - Number(enCurso.has(a.id)) || a.fecha.localeCompare(b.fecha))[0]
+}
 
 export const VALORACIONES: [Valoracion, string][] = [['facil', 'Demasiado fácil'], ['justo', 'Justo'], ['exigente', 'Demasiado exigente']]
 

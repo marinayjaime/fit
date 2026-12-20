@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { useRef, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { ContenidoEntreno, Entreno } from '../datos/almacen.ts'
 import { hoy } from '../datos/entorno.ts'
@@ -18,7 +18,7 @@ import { MismaVisita } from './HojaDia.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Temporizador, useTemporizador } from '../ui/temporizador.tsx'
 import { dosisTexto, entrenoDe, mayuscula, pesoDeHoy, primerEntreno } from './comun.ts'
-import { DetalleEjercicio } from './Ejercicio.tsx'
+import { HojaFichas } from './Ejercicio.tsx'
 import { Valorar } from './Valorar.tsx'
 
 export function Sesion() {
@@ -37,11 +37,14 @@ function Previa({ s }: { s: SesionGuardada }) {
   const visita = datos.visitas.find((v) => v.sesionId === s.id)
   // Siempre es en el gimnasio, salvo que ya se apuntara en casa.
   const lugar = visita?.lugar ?? 'gimnasio'
-  const [ver, setVer] = useState<Ejercicio | null>(null)
+  // «Empezar», en Entreno, llega con ?ficha: se abre el primer ejercicio.
+  const [q, setQ] = useSearchParams()
+  const [ver, setVer] = useState<number | null>(() => (q.has('ficha') ? 0 : null))
   const f = hoy()
   const base = s.contenido[version]
   const casa = lugar === 'casa' ? versionEnCasa(base, r, ejercicioPorId) : null
   const ficha = casa?.version ?? base
+  const todos = [...ficha.calentamiento, ...ficha.principal, ...ficha.calma]
   const puede = f >= datos.hogar.inicio
   // Si ya se marcó la visita, las series van a esa fecha; si no, a hoy.
   const fecha = visita?.fecha ?? f
@@ -62,13 +65,13 @@ function Previa({ s }: { s: SesionGuardada }) {
             {!visita && s.fecha <= f && <MarcarHecha sesion={s} />}
             {!visita && s.fecha !== f && <p className="peq suave">Si empiezas ahora, se registrará con fecha de hoy, {formatear(f, 'largo')}.</p>}</div>
         ) : <p className="nota">Podrás registrarla a partir del {formatear(primerEntreno(datos), 'dia-mes')}. Mientras, mira la técnica de cada ejercicio.</p>}
-        <details className="ficha" open><summary>Lista completa · {ficha.principal.length} ejercicios principales</summary>
+        <details className="ficha"><summary>Ejercicios · {todos.length}</summary>
         {([['Calentamiento', ficha.calentamiento], ['Trabajo principal', ficha.principal], ['Vuelta a la calma (opcional)', ficha.calma]] as const).map(([t, xs]) => xs.length > 0 && (
-          <section key={t} className="pila g6"><h2>{t}</h2><div className="ficha" style={{ paddingBlock: 4 }}>{xs.map((i) => { const e = ejercicioPorId[i.ejercicioId]!, peso = pesoDeHoy(datos, i, e); return <button key={i.clave} type="button" className="item" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid var(--linea)', textAlign: 'left' }} onClick={() => setVer(e)}><MiniFigura id={e.id} /><span><strong>{e.nombre}</strong><span className="num">{dosisTexto(i, e)}</span><br />{peso ? <strong className="peso-item num">{pesoTexto(e, peso.kg)}</strong> : <span className="peq suave">{e.equipoTexto}</span>}{i.nota && <span className="peq suave"><br />{i.nota}</span>}</span></button> })}</div></section>
+          <section key={t} className="pila g6"><h2>{t}</h2><div className="ficha" style={{ paddingBlock: 4 }}>{xs.map((i) => <button key={i.clave} type="button" className="item compacto" onClick={() => setVer(todos.indexOf(i))}><MiniFigura id={i.ejercicioId} /><strong>{ejercicioPorId[i.ejercicioId]!.nombre}</strong><Icono n="der" t={18} /></button>)}</div></section>
         ))}
         </details>
       </main>
-      <Hoja titulo={ver?.nombre ?? ''} abierta={!!ver} cerrar={() => setVer(null)}>{ver && <DetalleEjercicio e={ver} />}</Hoja>
+      <HojaFichas items={todos} abierta={ver} cerrar={() => { setVer(null); if (q.has('ficha')) setQ({}, { replace: true }) }} />
     </>
   )
 }
@@ -82,15 +85,18 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
   const { datos, almacen, yo } = useFit()
   const ir = useNavigate()
   const t = useTemporizador(yo.id)
-  const [ver, setVer] = useState<Ejercicio | null>(null)
+  const [ver, setVer] = useState<number | null>(null)
   const [cambio, setCambio] = useState<ItemSesion | null>(null)
   const [preguntar, setPreguntar] = useState<'fin' | 'borrar' | 'valorar' | null>(null)
   const visita = datos.visitas.find((v) => v.sesionId === s.id)
   const series = datos.series.filter((x) => x.entreno === e.id)
   const hecho = !!visita && e.estado === 'finalizado'
   const { ficha } = e.contenido
+  const todos = [...ficha.calentamiento, ...ficha.principal, ...ficha.calma]
+  const verItem = (i: ItemSesion) => { setLista(false); setVer(todos.indexOf(i)) }
   const [lista, setLista] = useState(false)
   const completadas = (i: ItemSesion) => series.filter(x => x.clave === i.clave && x.ejercicio === i.ejercicioId && x.hecha).length
+  const toque = useRef<[number, number] | null>(null)
   const [indice, setIndice] = useState(() => Math.max(0, ficha.principal.findIndex(i => completadas(i) < i.series)))
   const textoPeso = (i: ItemSesion) => { const j = ejercicioPorId[i.ejercicioId], peso = j && pesoDeHoy(datos, i, j, e.id); return peso ? ` · ${pesoTexto(j, peso.kg)}` : '' }
   const mostrar = (k: number) => {
@@ -115,7 +121,14 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
         {hecho && <section className="ficha fila" style={{ gap: 16 }}><span className="sello nuevo">HECHO<br />{formatear(visita.fecha, 'corto')}</span><div className="crece pila g6"><h2>Sesión hecha</h2><p className="peq suave">Puedes corregir cualquier serie: se guarda sola.</p></div></section>}
         {hecho && <MismaVisita v={visita} />}
         {e.estado === 'finalizado' && !visita && <div className="nota ambar pila"><p>Las series están guardadas, pero la sesión no está marcada como hecha.</p><Boton chico style={{ justifySelf: 'start' }} onClick={() => almacen.marcarAsistencia(e.fecha, e.lugar, s.id)}>Marcar como hecha</Boton></div>}
-        <section className="ejercicio-actual" aria-label="Trabajo principal">
+        <section className="ejercicio-actual" aria-label="Trabajo principal" onTouchStart={(x) => { const t = x.touches[0]!; toque.current = [t.clientX, t.clientY] }} onTouchEnd={(x) => {
+          // Deslizar hacia un lado pasa de ejercicio, como en las fichas. Un gesto corto o en diagonal no cuenta.
+          const t = x.changedTouches[0]!, [x0, y0] = toque.current ?? [t.clientX, t.clientY], dx = t.clientX - x0, dy = t.clientY - y0
+          toque.current = null
+          if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return
+          const k = indice + (dx < 0 ? 1 : -1)
+          if (k >= 0 && k < ficha.principal.length) mostrar(k)
+        }}>
           <div className="fila entre envuelve">
             <Boton chico onClick={() => setLista(true)}><svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><path d="M6 3H19M6 9H19M6 15H19M1 3H2M1 9H2M1 15H2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>Lista completa</Boton>
             {ficha.calentamiento.length > 0 && <Boton chico texto onClick={() => setLista(true)}>Calentamiento</Boton>}
@@ -123,7 +136,7 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
           <div className="avance" aria-hidden="true">{ficha.principal.map((i,k) =>
             <span key={i.clave} className={k === indice ? 'actual' : completadas(i) >= i.series ? 'terminado' : ''}/>)}</div>
           {ficha.principal.map((i, k) => <div key={i.clave} hidden={indice !== k}>
-            <Registro key={i.ejercicioId} i={i} n={k + 1} e={e} series={series} ver={setVer} cambiar={() => setCambio(i)} descansar={(seg) => { if (datos.ajustes.descansoAutomatico !== false && e.estado === 'en-curso') t.iniciar(seg) }} />
+            <Registro key={i.ejercicioId} i={i} n={k + 1} e={e} series={series} cambiar={() => setCambio(i)} descansar={(seg) => { if (datos.ajustes.descansoAutomatico !== false && e.estado === 'en-curso') t.iniciar(seg) }} />
           </div>)}
           <div className="fila">
             <Boton aria-label="Ejercicio anterior" disabled={!indice} onClick={() => mostrar(indice - 1)}><Icono n="izq"/></Boton>
@@ -133,13 +146,13 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
           </div>
         </section>
         <Hoja titulo="Lista completa" abierta={lista} cerrar={() => setLista(false)}>
-          {ficha.calentamiento.length > 0 && <Bloque titulo="Calentamiento" items={ficha.calentamiento} ver={setVer} abierto />}
+          {ficha.calentamiento.length > 0 && <Bloque titulo="Calentamiento" items={ficha.calentamiento} ver={verItem} abierto />}
           <section><h2>Trabajo principal</h2>
             {ficha.principal.map((i,k) => <button key={i.clave} className="item elegir-movimiento" aria-current={k === indice ? 'step' : undefined} onClick={() => mostrar(k)}>
               <MiniFigura id={i.ejercicioId}/><span><strong>{e.contenido.nombres[i.ejercicioId]}</strong>{completadas(i)} de {i.series} series{textoPeso(i)}</span>
             </button>)}
           </section>
-          {ficha.calma.length > 0 && <Bloque titulo="Vuelta a la calma (opcional)" items={ficha.calma} ver={setVer} abierto />}
+          {ficha.calma.length > 0 && <Bloque titulo="Vuelta a la calma (opcional)" items={ficha.calma} ver={verItem} abierto />}
         </Hoja>
         {e.estado === 'en-curso' ? (
           <div className="pila g6"><Boton primario={indice + 1 >= ficha.principal.length} ancho onClick={() => (series.some((x) => x.hecha) ? fin() : setPreguntar('fin'))}>Finalizar entrenamiento</Boton>
@@ -148,7 +161,7 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
         <Boton texto peligro style={{ justifySelf: 'start' }} onClick={() => setPreguntar('borrar')}>Borrar entrenamiento</Boton>
       </main>
       {t.estado && <Temporizador t={t} />}
-      <Hoja titulo={ver?.nombre ?? ''} abierta={!!ver} cerrar={() => setVer(null)}>{ver && <DetalleEjercicio e={ver} />}</Hoja>
+      <HojaFichas items={todos} abierta={ver} cerrar={() => setVer(null)} entreno={e.id} />
       <Hoja titulo="Cambiar ejercicio" abierta={!!cambio} cerrar={() => setCambio(null)}>
         {cambio && <p>En lugar de <strong>{ejercicioPorId[cambio.ejercicioId]!.nombre}</strong>. Lo que ya hayas apuntado se conserva.</p>}
         {alt && ([['Máquina ocupada: otra opción del gimnasio', alt.gimnasio], ['Con peso corporal o material de casa', alt.casa]] as const).map(([titulo, xs]) => xs.length > 0 && <div key={titulo}><h3>{titulo}</h3>{xs.map((x) => <button key={x.id} type="button" className="item" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid var(--linea)', textAlign: 'left' }} onClick={() => cambiar(x)}><MiniFigura id={x.id} /><span><strong>{x.nombre}</strong><span className="peq suave">{x.equipoTexto}</span></span></button>)}</div>)}
@@ -162,15 +175,15 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
   )
 }
 
-function Bloque({ titulo, items, ver, abierto }: { titulo: string; items: ItemSesion[]; ver: (e: Ejercicio) => void; abierto: boolean }) {
-  return <details className="ficha" open={abierto} style={{ paddingBlock: 6 }}><summary><h2 style={{ fontSize: '1.4rem' }}>{titulo}</h2></summary>{items.map((i) => { const e = ejercicioPorId[i.ejercicioId]!; return <button key={i.clave} type="button" className="item" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid var(--linea)', textAlign: 'left' }} onClick={() => ver(e)}><MiniFigura id={e.id} /><span><strong>{e.nombre}</strong><span className="num">{dosisTexto(i, e)}</span></span></button> })}</details>
+function Bloque({ titulo, items, ver, abierto }: { titulo: string; items: ItemSesion[]; ver: (i: ItemSesion) => void; abierto: boolean }) {
+  return <details className="ficha" open={abierto} style={{ paddingBlock: 6 }}><summary><h2 style={{ fontSize: '1.4rem' }}>{titulo}</h2></summary>{items.map((i) => { const e = ejercicioPorId[i.ejercicioId]!; return <button key={i.clave} type="button" className="item compacto" onClick={() => ver(i)}><MiniFigura id={e.id} /><span><strong>{e.nombre}</strong><span className="num">{dosisTexto(i, e)}</span></span></button> })}</details>
 }
 
 type Sugerida = Pick<SerieGuardada, 'cantidad' | 'cargaKg'>
 const MOTIVO = { empezar: 'Para empezar. Si te sobra, sube; si no llegas, baja.', repetir: 'Como la última vez.', subir: 'Sube: la última vez llegaste a todas.', ajuste: 'Un poco más, como aceptaste.' } as const
 const UNIDAD = { repeticiones: 'Rep.', segundos: 'Seg.', minutos: 'Min' } as const
 
-function Registro({ i, n, e, series, ver, cambiar, descansar }: { i: ItemSesion; n: number; e: Entreno; series: SerieGuardada[]; ver: (e: Ejercicio) => void; cambiar: () => void; descansar: (s: number) => void }) {
+function Registro({ i, n, e, series, cambiar, descansar }: { i: ItemSesion; n: number; e: Entreno; series: SerieGuardada[]; cambiar: () => void; descansar: (s: number) => void }) {
   const { datos } = useFit()
   const j = ejercicioPorId[i.ejercicioId]
   const propias = series.filter((s) => s.clave === i.clave && s.ejercicio === i.ejercicioId).sort((a, b) => a.numero - b.numero)
@@ -194,7 +207,7 @@ function Registro({ i, n, e, series, ver, cambiar, descansar }: { i: ItemSesion;
         <p className="rotulo">Ejercicio {n} de {e.contenido.ficha.principal.length}</p>
         <h2>{j.nombre}</h2>
       </div>
-      <Video key={j.id} e={j}><button type="button" className="tecnica" onClick={() => ver(j)} aria-label={`Ver técnica de ${j.nombre}`}>Técnica <Icono n="der" t={16}/></button></Video>
+      <Video key={j.id} e={j} />
       <div className="fila entre envuelve"><strong>{dosisTexto(i, j)}</strong>
         {i.descansoS > 0 && <span className="fila peq"><Icono n="reloj" t={18}/>Descanso {i.descansoS} s</span>}
       </div>

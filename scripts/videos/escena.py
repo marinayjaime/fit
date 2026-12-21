@@ -34,36 +34,7 @@ def relieve(m, capas):
         previo = u
     L.new(previo.outputs['Normal'], b.inputs['Normal'])
 
-
-def piel_mat(nombre, color):
-    """Piel: la luz entra y sale teñida, el tono cambia un poco de una zona a otra y no brilla como el plástico."""
-    if nombre in _mats: return _mats[nombre]
-    m = bpy.data.materials.new(nombre); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N['Principled BSDF']
-    a = N.new('ShaderNodeAttribute'); a.attribute_name = 'reposo'
-    t = N.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = 16; t.inputs['Detail'].default_value = 3; L.new(a.outputs['Vector'], t.inputs['Vector'])
-    base = np.array(lin(color)); mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'
-    mx.inputs[6].default_value = (base * (.86, .80, .80, 1)).tolist(); mx.inputs[7].default_value = np.minimum(base * (1.10, 1.08, 1.06, 1), 1).tolist()
-    L.new(t.outputs['Fac'], mx.inputs[0]); L.new(mx.outputs[2], b.inputs['Base Color'])
-    b.inputs['Roughness'].default_value = .50; b.inputs['Subsurface Weight'].default_value = .45; b.inputs['Subsurface Radius'].default_value = (1, .28, .14); b.inputs['Subsurface Scale'].default_value = .010
-    b.inputs['Sheen Weight'].default_value = .08; b.inputs['Sheen Roughness'].default_value = .5
-    relieve(m, [(900, .05, (1, 1, 1), 4), (140, .035, (1, 1, 1), 3)])
-    _mats[nombre] = m; return m
-
-
-def materiales(mujer):
-    piel = piel_mat('piel', '#d9a487' if mujer else '#c48d6c')
-    tela = lambda escala: [(escala, .10, (1, 1, 1), 2), (9, .12, (1, 1.4, .55), 3)]
-    return {
-        'piel': piel, 'pelo': mat('pelo', '#4a2e21' if mujer else '#2c211c', .50, brillo=.25, bump=[(60, .9, (1.0, 7, .35), 5), (420, .35, (1, 6, .4), 3)]),
-        'camiseta': mat('camiseta', '#1553e6' if not mujer else '#12a0c4', .82, brillo=.45, bump=tela(1400)),
-        'pantalon': mat('pantalon', '#18223f', .78, brillo=.35, bump=tela(1100)), 'malla': mat('malla', '#1b2a5c', .55, brillo=.4, bump=[(1600, .06, (1, 1, 1), 2)]),
-        'labios': mat('labios', '#b8685f' if mujer else '#a86f5c', .42, sss=.25), 'cejas': mat('cejas', '#4a3024' if mujer else '#2a1d17', .85, bump=(300, .6, (1, 8, 1), 3)),
-        'pestanas': mat('pestanas', '#1c1512', .8),
-        'calcetin': mat('calcetin', '#f3f6ff', .88, brillo=.3, bump=[(900, .12, (1, 1, 6), 2)]), 'zapa': mat('zapa', '#16308f' if not mujer else '#f2705f', .62, brillo=.3, bump=[(1300, .10, (1, 1, 1), 2)]), 'suela': mat('suela', '#f4f6fb', .5),
-    }
-
-
-def objeto(nombre, p, caras, material, nn=None, reposo=None):
+def objeto(nombre, p, caras, material, nn=None, reposo=None, datos=None):
     me = bpy.data.meshes.new(nombre)
     me.vertices.add(len(p)); me.vertices.foreach_set('co', np.asarray(p, F).ravel())
     n = len(caras); me.loops.add(n * 4); me.loops.foreach_set('vertex_index', np.asarray(caras, np.int32).ravel())
@@ -72,22 +43,36 @@ def objeto(nombre, p, caras, material, nn=None, reposo=None):
     me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
     if reposo is not None and len(reposo) == len(me.vertices):
         a = me.attributes.new('reposo', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.asarray(reposo, F).ravel())
+    for k, v in (datos or {}).items(): me.attributes.new(k, 'FLOAT', 'POINT').data.foreach_set('value', np.asarray(v, F))
     if nn is not None and len(nn) == len(me.vertices): me.normals_split_custom_set_from_vertices(nn.astype(F))
     me.materials.append(material)
     o = bpy.data.objects.new(nombre, me); bpy.context.scene.collection.objects.link(o); return o
 
+def cuerpo_mat(base='#66708a', fuerte='#ff4f2e', medio='#ff9d80'):
+    """Figura lisa de un solo tono. `m1` y `m2` (distancia al músculo, por punto) pintan lo que trabaja."""
+    if 'cuerpo' in _mats: return _mats['cuerpo']
+    m = bpy.data.materials.new('cuerpo'); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N['Principled BSDF']
+    def zona(dato):
+        a = N.new('ShaderNodeAttribute'); a.attribute_name = dato; r = N.new('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'
+        r.inputs['From Min'].default_value = -.0025; r.inputs['From Max'].default_value = .0025; r.inputs['To Min'].default_value = 1; r.inputs['To Max'].default_value = 0
+        L.new(a.outputs['Fac'], r.inputs['Value']); return r.outputs['Result']
+    def mezcla(f, c1, c2):
+        x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; L.new(f, x.inputs[0])
+        for i, c in ((6, c1), (7, c2)):
+            if isinstance(c, str): x.inputs[i].default_value = lin(c)
+            else: L.new(c, x.inputs[i])
+        return x.outputs[2]
+    f1, f2 = zona('m1'), zona('m2'); col = mezcla(f1, mezcla(f2, base, medio), fuerte)
+    L.new(col, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .58
+    b.inputs['Subsurface Weight'].default_value = .25; b.inputs['Subsurface Radius'].default_value = (1, .8, .7); b.inputs['Subsurface Scale'].default_value = .012
+    b.inputs['Sheen Weight'].default_value = .15; b.inputs['Sheen Roughness'].default_value = .5
+    L.new(mezcla(f1, '#000000', fuerte), b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = .10
+    _mats['cuerpo'] = m; return m
 
-def persona(P, M, vox=1.0):
-    obs = []
-    for k, (p, caras, nn, rep) in construir(P, vox).items():
-        fam = k.split('_')[0] if '_' in k else k.rstrip('ID') if k in ('zapaI', 'zapaD', 'suelaI', 'suelaD', 'calcetinI', 'calcetinD') else k
-        obs.append(objeto('P_' + k, p, caras, M[fam], nn, rep))
-    for c, R, r in ojos(P):
-        # El iris mide lo que mide de verdad: unos 12 mm en un ojo de 28.
-        for n, col, rr, d in (('blanco', '#e6e1db', r, 0), ('iris', '#553a27', r * .60, r * .479), ('pupila', '#0a0a0c', r * .25, r * .8565)):
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=rr, segments=24, ring_count=16, location=c + R @ V(d, 0, 0)); o = bpy.context.object; o.name = 'P_ojo'
-            bpy.ops.object.shade_smooth(); o.data.materials.append(mat('ojo_' + n, col, .22 if n == 'blanco' else .08, capa=.6)); obs.append(o)
-    return obs
+
+def maniqui(P, activos=((), ()), vox=1.0):
+    from maniqui import figura
+    M = cuerpo_mat(); return [objeto('P_' + k, p, caras, M, nn, rep, datos) for k, (p, caras, nn, rep, datos) in figura(P, vox, activos).items()]
 
 
 # ───────────── Aparatos ─────────────

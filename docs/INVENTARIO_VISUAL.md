@@ -5,7 +5,7 @@
 - **Archivos:** en `public/videos/`, `<id>.mp4` (movimiento completo, ida y vuelta), `<id>-1.webp` (inicio) y `<id>-2.webp` (final). 53 movimientos.
 - **Formato:** vídeo H.264 de 960 × 720 a 30 fotogramas por segundo, sin sonido y en bucle. Fotos de 640 × 480.
 - **Sin conexión:** la app los guarda al abrirse por primera vez.
-- **Fecha de revisión:** 2026-12-21, en fotogramas de inicio, mitad y final de cada movimiento. Ese día se rehízo la figura (cara, piel, músculo y ropa), se volvieron a grabar todos los vídeos y se añadieron los 15 de la rutina.
+- **Fecha de revisión:** 2026-12-21, en fotogramas de inicio, mitad y final de cada movimiento. Ese día se cambió la figura por un maniquí liso que marca en color los músculos que trabajan, se midió y corrigió la postura de los 53 movimientos (equilibrio, cuello, columna, codos, rodillas y recorrido) y se volvieron a grabar todos los vídeos.
 - **Alcance:** las referencias se consultaron para contrastar la técnica; no se copió ninguna imagen ni texto. Es una revisión editorial, no una validación de un profesional sanitario o del ejercicio.
 
 | Id | Movimiento | Patrón | Referencia de técnica consultada |

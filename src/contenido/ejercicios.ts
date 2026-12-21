@@ -159,7 +159,7 @@ export const EJERCICIOS: Ejercicio[] = [
     alternativas: ['puente-gluteos', 'curl-femoral-maquina', 'hip-thrust', 'bisagra-sin-peso'],
     alt: [
       'Persona de pie con dos mancuernas delante de los muslos.',
-      'La misma persona con la cadera atrás, el tronco inclinado y las mancuernas cerca de las espinillas.',
+      'La misma persona con la cadera atrás, la espalda recta y las mancuernas justo bajo las rodillas.',
     ],
   },
   {
@@ -241,7 +241,7 @@ export const EJERCICIOS: Ejercicio[] = [
     alternativas: ['press-pecho-maquina', 'press-mancuernas-banco'],
     alt: [
       'Persona con las manos en un banco firme, los brazos estirados y el cuerpo recto e inclinado.',
-      'La misma persona con los codos doblados y el pecho cerca del borde del banco.',
+      'La misma persona con los codos doblados en ángulo recto y el pecho bajando hacia el banco.',
     ],
   },
   {
@@ -916,7 +916,7 @@ export const EJERCICIOS: Ejercicio[] = [
     alternativas: ['remo-polea', 'remo-banda', 'retraccion-prona'],
     alt: [
       'Persona de pie frente a una polea alta, con los brazos estirados sujetando una cuerda.',
-      'La misma persona con las manos junto a la cara y los codos altos y abiertos.',
+      'La misma persona con las manos junto a la cara y los codos abiertos a la altura de los hombros.',
     ],
   },
   {
@@ -936,7 +936,7 @@ export const EJERCICIOS: Ejercicio[] = [
     alternativas: ['jalon-pecho', 'jalon-banda'],
     alt: [
       'Persona tumbada en un banco con una mancuerna sujeta con las dos manos sobre el pecho.',
-      'La misma persona con los brazos detrás de la cabeza y la mancuerna a la altura del banco.',
+      'La misma persona con los brazos por detrás de la cabeza, en línea con el tronco.',
     ],
   },
   {

@@ -45,4 +45,4 @@ El acceso por correo y la privacidad entre cuentas del encargo original se susti
 - **Uso diario con Google.** El ensayo real cubre guardar y leer una visita. El resto del entreno solo se ha probado con la hoja simulada.
 - **Móviles reales.** Faltan la instalación en la pantalla de inicio y el paso real a segundo plano.
 - **Lector de pantalla.** Solo hay comprobaciones automáticas.
-- **Técnica y pesos de los ejercicios.** La rutina la preparó un entrenador personal para Jaime; la variante de Marina, la adaptación por objetivo y los pesos de partida son de este proyecto y ningún profesional los ha validado. 31 de 53 movimientos no tienen referencia externa abierta.
+- **Técnica y pesos de los ejercicios.** La rutina la preparó un entrenador personal para Jaime; la variante de Marina, la adaptación por objetivo y los pesos de partida son de este proyecto y ningún profesional los ha validado. 31 de 53 movimientos no tienen referencia externa abierta. La postura de los vídeos se midió con `scripts/videos/postura.py` y se revisó a ojo, pero un vídeo no sustituye a que un profesional vea el movimiento en persona.

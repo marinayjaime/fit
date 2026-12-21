@@ -1,9 +1,11 @@
 """Monta los vídeos y las dos fotos de cada ejercicio. Uso: python3 scripts/videos/montar.py <carpeta de fotogramas> [ids…]
 Necesita ffmpeg y Pillow. Los que van y vuelven se graban en un sentido: aquí se añaden la pausa y el regreso."""
-import os, re, subprocess, sys, tempfile
+import bisect, os, re, subprocess, sys, tempfile
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fichas import ritmo
 
-AQUI = os.path.dirname(os.path.abspath(__file__)); DESTINO = os.path.join(AQUI, '../../public/videos'); FPS = 30
+AQUI = os.path.dirname(os.path.abspath(__file__)); DESTINO = os.environ.get('FIT_DESTINO') or os.path.join(AQUI, '../../public/videos'); FPS = 30
 codigo = open(os.path.join(AQUI, 'ejercicios.py')).read()
 EJ = {}
 for m in re.finditer(r"^@ejercicio\('([^']+)'(.*)\)$", codigo, re.M):
@@ -12,12 +14,31 @@ for m in re.finditer(r"^@ejercicio\('([^']+)'(.*)\)$", codigo, re.M):
 # Momento de cada foto en los continuos (fracción de la vuelta).
 FOTOS = {'marcha-sitio': (.25, .75)}
 
+suave = lambda u: u * u * u * (u * (6 * u - 15) + 10)
+
+
+def compas(i, n):
+    """Qué fotograma toca en cada instante. El esfuerzo va más rápido que la vuelta, como en una repetición de verdad,
+    y la pausa del final es corta. Los fotogramas están grabados en `suave(k / (n - 1))`."""
+    ida, cima, vuelta, reposo, fuerza = ritmo(i); tk = [suave(k / (n - 1)) for k in range(n)]
+    paso = lambda u, vivo: suave(u ** (.85 if vivo else 1.0))
+    def t(x):
+        x -= reposo / 2
+        if x < 0: return 0.
+        if x < ida: return paso(x / ida, fuerza == 'ida')
+        x -= ida + cima
+        if x < 0: return 1.
+        return 1 - paso(x / vuelta, fuerza == 'vuelta') if x < vuelta else 0.
+    def cerca(v):
+        k = bisect.bisect_left(tk, v); return min((j for j in (k - 1, k) if 0 <= j < n), key=lambda j: abs(tk[j] - v))
+    return [cerca(t(k / FPS)) for k in range(round((ida + cima + vuelta + reposo) * FPS))]
+
+
 origen, ids = sys.argv[1], sys.argv[2:] or list(EJ)
 os.makedirs(DESTINO, exist_ok=True); total = 0
 for i in ids:
     e = EJ[i]; f = sorted(x for x in os.listdir(f'{origen}/{i}') if x.endswith('.png')); n = len(f); rep = max(1, round(1.9 * FPS / n))
-    quieto = round(e['seg'] * FPS * e['pausa'])
-    orden = list(range(n)) * rep if e['ciclo'] else [0] * (quieto // 2) + list(range(n)) + [n - 1] * quieto + list(range(n - 1, -1, -1)) + [0] * (quieto - quieto // 2)
+    orden = list(range(n)) * rep if e['ciclo'] else compas(i, n)
     with tempfile.TemporaryDirectory() as t:
         for k, j in enumerate(orden): os.symlink(os.path.abspath(f'{origen}/{i}/{f[j]}'), f'{t}/{k:05d}.png')
         sal = f'{DESTINO}/{i}.mp4'

@@ -1,7 +1,10 @@
 """Graba los vídeos. Uso: blender -b --factory-startup -P grabar.py -- <carpeta> <modo> [ids…]
-modo: `prueba` = primer y último fotograma a tamaño pequeño; `final` = todos los fotogramas."""
+modo: `prueba` = inicio, mitad y final a tamaño pequeño; `final` = todos los fotogramas."""
 import sys, os, json, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ejercicios import *
+from maniqui import figura
+import fichas
+MUSCULOS = fichas.musculos()
 a = sys.argv[sys.argv.index('--') + 1:]; carpeta, modo, ids = a[0], a[1], a[2:] or list(EJ)
 FPS = 30
 suave = lambda u: u * u * u * (u * (6 * u - 15) + 10)
@@ -21,7 +24,7 @@ def encuadre(e, asp):
     z = V(np.cos(a) * np.cos(h), np.sin(a) * np.cos(h), np.sin(h)); x = norm(np.cross(V(0, 0, 1), z)); y = np.cross(z, x); pts = []
     for t in ((0, .12, .25, .37, .5, .62, .75, .87) if e['ciclo'] else (0, .33, .66, 1)):
         bpy.ops.wm.read_factory_settings(use_empty=True); import escena as E; E._mats.clear()
-        d, eq = e['f'](c, t); P = Postura(c, d); pts += [p[::7] for p, *_ in construir(P, 2.6).values()]
+        d, eq = e['f'](c, t); P = Postura(c, d); pts += [p[::7] for p, *_ in figura(P, 2.6).values()]
         if eq:
             eq(); bpy.context.view_layer.update()
             for o in bpy.context.scene.objects:
@@ -39,7 +42,7 @@ def encuadre(e, asp):
 
 def escena(e, t, ancho, alto, muestras):
     cam = encuadre(e, ancho / alto)
-    plato(ancho, alto, muestras); c = Cuerpo(e['mujer']); d, eq = e['f'](c, t); P = Postura(c, d); persona(P, materiales(e['mujer']))
+    plato(ancho, alto, muestras); c = Cuerpo(e['mujer']); d, eq = e['f'](c, t); P = Postura(c, d); maniqui(P, MUSCULOS[e['id']])
     if eq: eq()
     camara(*cam, focal=e['focal']); return P.d['avisos']
 

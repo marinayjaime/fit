@@ -33,6 +33,8 @@ export type Equipo =
   | 'polea'
   | 'cinta'
   | 'bici'
+  | 'barra'
+  | 'rueda'
 
 /** Cómo se anota la carga. `por-mano`: kg de cada mancuerna. `total`: kg de la máquina o del conjunto. */
 export type ModoCarga = 'total' | 'por-mano' | 'corporal' | 'banda' | 'tiempo'
@@ -114,6 +116,10 @@ export interface ItemSesion {
   pesoKg?: number
   /** Distancia mínima, en km: la cinta con la que acaba cada entreno. Se mide en kilómetros, no en minutos. */
   km?: number
+  /** Repeticiones de cada serie cuando no son las mismas: al bajar, se sube el peso. */
+  reps?: number[]
+  /** Biserie o triserie: los ejercicios seguidos con el mismo bloque se hacen uno tras otro, sin descanso entre ellos. */
+  bloque?: string
 }
 
 export interface VersionSesion {

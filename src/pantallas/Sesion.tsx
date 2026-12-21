@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { ContenidoEntreno, Entreno } from '../datos/almacen.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { versionPrevista } from '../dominio/ajuste.ts'
-import { llevaCarga, pesoTexto, sinPeso } from '../dominio/cargas.ts'
+import { llevaCarga, pesoTexto, salto, sinPeso, sinReps, subidas } from '../dominio/cargas.ts'
 import { alternativasDe, NOMBRE_CLASE, versionEnCasa } from '../dominio/entreno.ts'
 import { formatear } from '../dominio/fechas.ts'
 import type { SesionGuardada } from '../dominio/planificacion.ts'
@@ -16,7 +16,7 @@ import { MarcarHecha } from '../ui/hecha.tsx'
 import { MiniFigura, Video } from '../ui/figura.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Temporizador, useTemporizador } from '../ui/temporizador.tsx'
-import { dosisTexto, entrenoDe, mayuscula, pesoDeHoy, primerEntreno, duracionVersion } from './comun.ts'
+import { dosisTexto, enBloque, entrenoDe, grupoDe, mayuscula, nombreBloque, pesoDeHoy, primerEntreno, duracionVersion, rotuloBloque } from './comun.ts'
 import { HojaFichas } from './Ejercicio.tsx'
 import { Valorar } from './Valorar.tsx'
 
@@ -64,7 +64,7 @@ function Previa({ s }: { s: SesionGuardada }) {
         ) : <p className="nota">Podrás registrarla a partir del {formatear(primerEntreno(datos), 'dia-mes')}. Mientras, mira la técnica de cada ejercicio.</p>}
         <details className="ficha"><summary>Ejercicios · {todos.length}</summary>
         {([['Calentamiento', ficha.calentamiento], ['Trabajo principal', ficha.principal], ['Vuelta a la calma (opcional)', ficha.calma]] as const).map(([t, xs]) => xs.length > 0 && (
-          <section key={t} className="pila g6"><h2>{t}</h2><div className="ficha" style={{ paddingBlock: 4 }}>{xs.map((i) => <button key={i.clave} type="button" className="item compacto" onClick={() => setVer(todos.indexOf(i))}><MiniFigura id={i.ejercicioId} /><strong>{ejercicioPorId[i.ejercicioId]!.nombre}</strong><Icono n="der" t={18} /></button>)}</div></section>
+          <section key={t} className="pila g6"><h2>{t}</h2><div className="ficha" style={{ paddingBlock: 4 }}>{xs.map((i) => <Fragment key={i.clave}>{rotuloBloque(xs, i) && <p className="rotulo bloque">{rotuloBloque(xs, i)}</p>}<button type="button" className={`item compacto${enBloque(xs, i) ? ' en-bloque' : ''}`} onClick={() => setVer(todos.indexOf(i))}><MiniFigura id={i.ejercicioId} /><strong>{ejercicioPorId[i.ejercicioId]!.nombre}</strong><Icono n="der" t={18} /></button></Fragment>)}</div></section>
         ))}
         </details>
       </main>
@@ -106,11 +106,20 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
     const i = cambio!
     const viejo = ejercicioPorId[i.ejercicioId]!
     const rango: [number, number] = nuevo.medida === viejo.medida ? [i.min, i.max] : nuevo.medida === 'segundos' ? [20, 30] : nuevo.medida === 'minutos' ? [5, 8] : [12, 15]
-    const mapa = (xs: ItemSesion[]) => xs.map((x) => (x.clave === i.clave ? { ...sinPeso(x), ejercicioId: nuevo.id, min: rango[0], max: rango[1], series: nuevo.medida === 'minutos' ? 1 : x.series } : x))
+    const mapa = (xs: ItemSesion[]) => xs.map((x) => (x.clave === i.clave ? { ...(nuevo.medida === viejo.medida ? sinPeso(x) : sinReps(sinPeso(x))), ejercicioId: nuevo.id, min: rango[0], max: rango[1], series: nuevo.medida === 'minutos' ? 1 : x.series } : x))
     almacen.cambiarContenido(e.id, { ...e.contenido, ficha: { ...ficha, calentamiento: mapa(ficha.calentamiento), principal: mapa(ficha.principal), calma: mapa(ficha.calma) }, nombres: { ...e.contenido.nombres, [nuevo.id]: nuevo.nombre } })
     setCambio(null)
   }
   const alt = cambio && alternativasDe(cambio.ejercicioId, datos.confirmadas!.entreno, ejercicioPorId)
+  const descansar = (seg: number) => { if (seg && datos.ajustes.descansoAutomatico !== false && e.estado === 'en-curso') t.iniciar(seg) }
+  // Al marcar una serie: descanso. En una biserie se pasa al siguiente sin descansar y, al acabar la vuelta, se descansa y se vuelve al primero.
+  const alMarcar = (i: ItemSesion, queda: boolean, eraLaActual: boolean) => {
+    const g = grupoDe(ficha.principal, i), siguiente = g[g.indexOf(i) + 1]
+    if (g.length < 2) { if (queda) descansar(i.descansoS); return }
+    if (e.estado !== 'en-curso' || !eraLaActual) return
+    if (siguiente) { mostrar(ficha.principal.indexOf(siguiente)); return }
+    if (g.some((x) => completadas(x) + Number(x === i) < x.series)) { descansar(i.descansoS); mostrar(ficha.principal.indexOf(g[0]!)) }
+  }
   return (
     <div className={t.estado ? 'con-temporizador' : ''}>
       <Cabecera titulo={e.contenido.titulo} color="entreno" volver="/hoy" sub={`${mayuscula(formatear(e.fecha, 'corto'))} · Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${duracionVersion(ficha)}`} />
@@ -132,7 +141,7 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
           <div className="avance" aria-hidden="true">{ficha.principal.map((i,k) =>
             <span key={i.clave} className={k === indice ? 'actual' : completadas(i) >= i.series ? 'terminado' : ''}/>)}</div>
           {ficha.principal.map((i, k) => <div key={i.clave} hidden={indice !== k}>
-            <Registro key={i.ejercicioId} i={i} n={k + 1} e={e} series={series} cambiar={() => setCambio(i)} descansar={(seg) => { if (datos.ajustes.descansoAutomatico !== false && e.estado === 'en-curso') t.iniciar(seg) }} />
+            <Registro key={i.ejercicioId} i={i} n={k + 1} e={e} series={series} cambiar={() => setCambio(i)} alMarcar={(queda, actual) => alMarcar(i, queda, actual)} />
           </div>)}
           <div className="fila">
             <Boton aria-label="Ejercicio anterior" disabled={!indice} onClick={() => mostrar(indice - 1)}><Icono n="izq"/></Boton>
@@ -144,9 +153,9 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
         <Hoja titulo="Lista completa" abierta={lista} cerrar={() => setLista(false)}>
           {ficha.calentamiento.length > 0 && <Bloque titulo="Calentamiento" items={ficha.calentamiento} ver={verItem} abierto />}
           <section><h2>Trabajo principal</h2>
-            {ficha.principal.map((i,k) => <button key={i.clave} className="item elegir-movimiento" aria-current={k === indice ? 'step' : undefined} onClick={() => mostrar(k)}>
+            {ficha.principal.map((i,k) => <Fragment key={i.clave}>{rotuloBloque(ficha.principal, i) && <p className="rotulo bloque">{rotuloBloque(ficha.principal, i)}</p>}<button className={`item elegir-movimiento${enBloque(ficha.principal, i) ? ' en-bloque' : ''}`} aria-current={k === indice ? 'step' : undefined} onClick={() => mostrar(k)}>
               <MiniFigura id={i.ejercicioId}/><span><strong>{e.contenido.nombres[i.ejercicioId]}</strong>{completadas(i)} de {i.series} series{textoPeso(i)}</span>
-            </button>)}
+            </button></Fragment>)}
           </section>
           {ficha.calma.length > 0 && <Bloque titulo="Vuelta a la calma (opcional)" items={ficha.calma} ver={verItem} abierto />}
         </Hoja>
@@ -179,7 +188,7 @@ type Sugerida = Pick<SerieGuardada, 'cantidad' | 'cargaKg'>
 const MOTIVO = { empezar: 'Para empezar. Si te sobra, sube; si no llegas, baja.', repetir: 'Como la última vez.', subir: 'Sube: la última vez llegaste a todas.', ajuste: 'Un poco más, como aceptaste.', propio: 'El que pusiste en tu perfil.' } as const
 const UNIDAD = { repeticiones: 'Rep.', segundos: 'Seg.', minutos: 'Min' } as const
 
-function Registro({ i, n, e, series, cambiar, descansar }: { i: ItemSesion; n: number; e: Entreno; series: SerieGuardada[]; cambiar: () => void; descansar: (s: number) => void }) {
+function Registro({ i, n, e, series, cambiar, alMarcar }: { i: ItemSesion; n: number; e: Entreno; series: SerieGuardada[]; cambiar: () => void; alMarcar: (queda: boolean, eraLaActual: boolean) => void }) {
   const { datos } = useFit()
   const j = ejercicioPorId[i.ejercicioId]
   const propias = series.filter((s) => s.clave === i.clave && s.ejercicio === i.ejercicioId).sort((a, b) => a.numero - b.numero)
@@ -191,18 +200,22 @@ function Registro({ i, n, e, series, cambiar, descansar }: { i: ItemSesion; n: n
   if (!j) return <div className="ficha"><h3>{e.contenido.nombres[i.ejercicioId] ?? i.ejercicioId}</h3><p className="suave">Este ejercicio ya no está en el catálogo. Tus series se conservan.</p></div>
   const conCarga = llevaCarga(j)
   const peso = pesoDeHoy(datos, i, j, e.id)
-  const kg = j.modoCarga === 'por-mano' ? 'kg por mano' : 'kg total'
+  const kg = j.modoCarga === 'por-mano' ? 'por mano' : 'total'
   // Lo que se propone en cada serie: lo de la serie anterior de hoy; si no, lo de la última vez, salvo que toque subir.
+  // Con repeticiones distintas en cada serie, cada vez que bajan se propone un salto más de peso.
+  const mas = (desde: number, k: number, kg: number | null | undefined) => { if (kg == null) return kg; let p = kg; for (let n = subidas(i.reps, k) - subidas(i.reps, desde); n > 0; n--) p += salto(j, p); return p }
+  const grupo = grupoDe(e.contenido.ficha.principal, i), otros = grupo.filter((x) => x !== i).map((x) => e.contenido.nombres[x.ejercicioId] ?? ejercicioPorId[x.ejercicioId]?.nombre)
   const sugerida = (k: number): Sugerida => {
     const hoy = propias.filter((s) => s.numero < k + 1).at(-1), antes = peso?.motivo === 'subir' || peso?.motivo === 'ajuste' || peso?.motivo === 'propio' ? undefined : ultima?.series[k] ?? ultima?.series.at(-1)
     // La cinta se apunta en kilómetros: lo de otras veces pudo ser en minutos, así que se propone lo que pide la ficha.
-    return { cantidad: hoy?.cantidad ?? (i.km ? null : antes?.cantidad) ?? null, cargaKg: hoy?.cargaKg ?? antes?.cargaKg ?? peso?.kg ?? null }
+    return { cantidad: i.reps?.[k] ?? hoy?.cantidad ?? (i.km ? null : antes?.cantidad) ?? null, cargaKg: (hoy ? mas(hoy.numero - 1, k, hoy.cargaKg) : null) ?? antes?.cargaKg ?? mas(0, k, peso?.kg) ?? null }
   }
   return (
     <article className="registro" aria-label={j.nombre}>
       <div aria-live="polite">
         <p className="rotulo">Ejercicio {n} de {e.contenido.ficha.principal.length}</p>
         <h2>{j.nombre}</h2>
+        {otros.length > 0 && <p className="peq aviso-bloque"><strong>{nombreBloque(grupo.length)}</strong> con {otros.join(' y ')}: seguidos, sin descanso.</p>}
       </div>
       <Video key={j.id} e={j} />
       <div className="fila entre envuelve"><strong>{dosisTexto(i, j)}</strong>
@@ -216,8 +229,8 @@ function Registro({ i, n, e, series, cambiar, descansar }: { i: ItemSesion; n: n
         <Boton chico texto aria-label={`Cambiar ejercicio: ${j.nombre}`} onClick={cambiar}><Icono n="refrescar" t={18}/>Cambiar</Boton>
       </div>
       <table className="series">
-        <thead><tr><th scope="col"><span className="solo-lector">Serie</span></th><th scope="col">{i.km ? 'Km' : UNIDAD[j.medida]}{j.porLado && '/lado'}</th>{conCarga && <th scope="col">{kg}</th>}<th scope="col">Esfuerzo</th><th scope="col"><span className="solo-lector">Hecha</span></th></tr></thead>
-        <tbody>{Array.from({ length: filas }, (_, k) => <FilaSerie key={k + 1} actual={actual === k+1} numero={k + 1} j={j} i={i} e={e} guardada={propias.find((s) => s.numero === k + 1)} previa={sugerida(k)} conCarga={conCarga} descansar={() => { if (k + 1 < filas && i.descansoS) descansar(i.descansoS) }} />)}</tbody>
+        <thead><tr><th scope="col"><span className="solo-lector">Serie</span></th><th scope="col">{i.km ? 'Km' : UNIDAD[j.medida]}{j.porLado && <span className="sub"> por lado</span>}</th>{conCarga && <th scope="col">kg<span className="sub"> {kg}</span></th>}<th scope="col">Esfuerzo</th><th scope="col"><span className="solo-lector">Hecha</span></th></tr></thead>
+        <tbody>{Array.from({ length: filas }, (_, k) => <FilaSerie key={k + 1} actual={actual === k+1} numero={k + 1} j={j} i={i} e={e} guardada={propias.find((s) => s.numero === k + 1)} previa={sugerida(k)} conCarga={conCarga} descansar={() => alMarcar(k + 1 < filas, actual === k + 1)} />)}</tbody>
       </table>
       <p className="peq suave">{j.equipoTexto}</p>
       {otras.length > 0 && <p className="peq suave">También apuntaste {otras.length} {otras.length === 1 ? 'serie' : 'series'} de {e.contenido.nombres[otras[0]!.ejercicio] ?? ejercicioPorId[otras[0]!.ejercicio]?.nombre}.</p>}

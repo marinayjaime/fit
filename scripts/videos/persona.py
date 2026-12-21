@@ -184,14 +184,15 @@ def pierna(P, m, l, o=0.0, vuelo=0.0):
     c = P.c; sg = 1 if l == 'I' else -1; w = c.mujer
     q = local(m, *P.hueso['muslo' + l]); r = local(m, *P.hueso['pierna' + l])
     L, M = c.muslo, c.pierna
-    g = 1.06 if w else 1.0
-    f = cono(q, (0, 0, -.02), (0, 0, -L), .086 * g + o, .052 + o + vuelo)
+    g = 1.06 if w else 1.07
+    f = cono(q, (0, 0, -.02), (0, 0, -L), .086 * g + o, .054 + o + vuelo)
     f = smin(f, elipse(q, (.026, sg * .010, -L * .46), (.056 * g + o + vuelo, .064 * g + o + vuelo, .165 + o)), F(.04))
     f = smin(f, elipse(q, (-.030, -sg * .004, -L * .50), (.050 * g + o + vuelo, .058 * g + o + vuelo, .150 + o)), F(.04))
     f = smin(f, elipse(q, (.012, -sg * .030, -L * .24), (.060 * g + o, .050 * g + o, .100 + o)), F(.04))
-    g2 = cono(r, (-.002, 0, 0), (-.008, 0, -M), .049 + o, .0335 + o)
-    g2 = smin(g2, elipse(r, (-.034, -sg * .012, -M * .30), (.038 + o, .036 + o, .100 + o)), F(.035))
-    g2 = smin(g2, elipse(r, (-.030, sg * .016, -M * .27), (.034 + o, .032 + o, .085 + o)), F(.035))
+    k = 1.0 if w else 1.08
+    g2 = cono(r, (-.002, 0, 0), (-.008, 0, -M), .049 * k + o, .0335 + o)
+    g2 = smin(g2, elipse(r, (-.034, -sg * .012, -M * .30), (.038 * k + o, .036 * k + o, .100 + o)), F(.035))
+    g2 = smin(g2, elipse(r, (-.030, sg * .016, -M * .27), (.034 * k + o, .032 * k + o, .085 + o)), F(.035))
     g2 = smin(g2, elipse(r, (.020, 0, .005), (.034 + o, .038 + o, .048 + o)), F(.03))
     return smin(f, g2, F(.035)), q, r
 
@@ -200,7 +201,7 @@ def brazo(P, m, l, o=0.0, vuelo=0.0, manga=False):
     c = P.c; sg = 1 if l == 'I' else -1; w = c.mujer
     q = local(m, *P.hueso['brazo' + l]); r = local(m, *P.hueso['ante' + l])
     L, A = c.brazo, c.ante
-    g = .84 if w else 1.0
+    g = .88 if w else 1.10
     f = cono(q, (0, 0, -.034), (0, 0, -L), .046 * g + o, .037 * g + o + vuelo)
     f = smin(f, elipse(q, (-.002, sg * .002, -.060), (.053 * g + o, .048 * g + o, .080 + o)), F(.035))
     f = smin(f, elipse(q, (.020, 0, -L * .58), (.032 * g + o + vuelo, .033 * g + o + vuelo, .085 + o)), F(.025))
@@ -235,63 +236,92 @@ def mano(P, m, l, cierre):
     return f * F(e)
 
 
-def cabeza(P, m):
-    c = P.c; w = c.mujer; e = 1.0 if w else 1.05
-    q = [x / F(e) for x in local(m, *P.hueso['cabeza'])]; n = local(m, *P.hueso['cuello'])
-    f = elipse(q, (.002, 0, .118), (.092, .0745, .098))
-    f = smin(f, elipse(q, (.034, 0, .066), (.054, .050 if w else .053, .064)), F(.04))
-    an = .0075 if w else .015
-    f = smin(f, cono(q, (.064, an, .017), (.064, -an, .017), .0165 if w else .0185, .0165 if w else .0185), F(.032))
-    mz = .042 if w else .049
+OJO = (.0720, .0315, .1060); R_OJO = .0125
+ESC = lambda w: 1.0 if w else 1.05
+# Zona de la cara que se calcula con más detalle: (centro, mitad de cada lado), en medidas de la cabeza.
+CARA = ((.087, 0, .066), (.041, .064, .070))
+
+
+def craneo(q, w):
+    f = elipse(q, (0, 0, .128), (.094, .0755, .088))
+    return smin(f, elipse(q, (-.030, 0, .085), (.058, .062, .052)), F(.03))
+
+
+def cara(q, w, fino=True):
+    """Cabeza sin cuello. Con `fino`, también nariz, labios y cuencas: solo caben en la rejilla de la cara."""
+    f = craneo(q, w)
+    f = smin(f, elipse(q, (.038, 0, .082), (.050, .060 if w else .0625, .062)), F(.03))                 # macizo de la cara
+    gy = .034 if w else .039
     for s in (1, -1):
-        f = smin(f, cono(q, (.0, s * mz, .046), (.050, s * .019, .016), .015, .013), F(.034))
-        f = smin(f, elipse(q, (.060, s * .036, .074), (.024, .021, .020)), F(.022))
-        f = np.maximum(f, -elipse(q, (.1075, s * .0315, .1010), (.021, .0185, .0115)))        # cuencas
-        f = smin(f, cono(q, (.0835, s * .013, .1175), (.071, s * .046, .1185), .0075 if w else .0090, .0065), F(.016))
-        o = elipse(q, (-.006, s * .078, .090), (.018, .0075, .029)); o = np.maximum(o, -elipse(q, (.001, s * .087, .092), (.011, .0065, .018)))
-        f = smin(f, o, F(.006))
-    f = smin(f, cono(q, (.088, 0, .108), (.1055, 0, .077), .0055 if w else .0062, .0085 if w else .0102), F(.011))
-    for s in (1, -1): f = smin(f, elipse(q, (.097, s * .0088, .0722), (.0088, .0060, .0056)), F(.006))
+        f = smin(f, cono(q, (.000, s * gy, .042), (.068, s * .013, .016), .0195, .0165), F(.022))       # mandíbula
+        f = smin(f, cono(q, (.000, s * gy, .044), (-.004, s * .058, .088), .019, .018), F(.02))         # rama, hasta la oreja
+        f = smin(f, elipse(q, (.060, s * .049, .089), (.022, .017, .016)), F(.028))                     # pómulo
+        f = smin(f, elipse(q, (.052, s * .037, .058), (.030, .0235, .030)), F(.025))                    # mejilla
+        o = elipse(q, (-.008, s * .0765, .0990), (.0165, .0072, .0300)); o = np.maximum(o, -elipse(q, (-.002, s * .0850, .1010), (.0100, .0060, .0175)))
+        f = smin(f, o, F(.006))                                                                         # oreja
+    f = smin(f, elipse(q, (.081, 0, .0215), (.0165, .018 if w else .0215, .0165)), F(.018))              # mentón
+    f = smin(f, elipse(q, (.028, 0, .040), (.046, .044, .030)), F(.03))                                 # suelo de la boca
+    f = smin(f, elipse(q, (.076, 0, .053), (.023, .031, .024)), F(.022))                                # arco de los dientes
+    if not fino: return f
+    bx = .0890 if w else .0912
+    for s in (1, -1): f = smin(f, cono(q, (bx - .008, s * .046, .1235), (bx, s * .012, .1225), .0085, .0082 if w else .0090), F(.02))   # arco de la ceja
+    for s in (1, -1): f = -smin(-f, elipse(q, (.0950, s * .0320, .1055), (.0200, .0200, .0118)), F(.010))                               # cuenca del ojo
+    n1 = (.1095 if w else .1125, 0, .0795)
+    f = smin(f, cono(q, (.0885, 0, .1100), n1, .0072, .0088 if w else .0098), F(.012))                  # caballete
+    f = smin(f, elipse(q, (n1[0] + .001, 0, .0780), (.0092, .0100, .0085) if w else (.0102, .0112, .0092)), F(.008))
+    for s in (1, -1):
+        f = smin(f, elipse(q, (.1005, s * .0140, .0738), (.0092, .0074, .0080)), F(.008))               # aletas
+        f = -smin(-f, elipse(q, (.1040, s * .0075, .0688), (.0062, .0038, .0046)), F(.003))             # orificios
+    g = 1.0 if w else .78
+    for s in (1, -1):
+        f = smin(f, cono(q, (.0955, s * .0225, .0530), (.1000, s * .0065, .0556), .0026, .0042 * g), F(.006))
+        f = smin(f, cono(q, (.0950, s * .0215, .0500), (.0990, s * .0070, .0472), .0026, .0050 * g), F(.006))
+    f = smin(f, elipse(q, (.1005, 0, .0546), (.0044 * g, .0070, .0040 * g)), F(.004))
+    f = smin(f, elipse(q, (.0988, 0, .0470), (.0052 * g, .0110, .0048 * g)), F(.005))
+    return -smin(-f, elipse(q, (.1040, 0, .0514), (.0100, .0230, .0009)), F(.0020))                     # línea de la boca
+
+
+def cabeza(P, m, fino=False):
+    c = P.c; w = c.mujer; e = ESC(w)
+    q = [x / F(e) for x in local(m, *P.hueso['cabeza'])]; n = local(m, *P.hueso['cuello'])
     g = .80 if w else 1.0
     k = cono(n, (-.010, 0, -.06), (.010, 0, .085), .062 * g, .053 * g)
     for s in (1, -1): k = smin(k, cono(n, (.030, s * .012, -.035), (.004, s * .046, .085), .010, .012), F(.02))
-    return smin(f * F(e), k, F(.028)), q
+    return smin(cara(q, w, fino) * F(e), k, F(.028)), q
 
 
-def rasgos(P, m):
-    """Labios, cejas y párpados: piezas finas con su propio color."""
-    w = P.c.mujer; e = 1.0 if w else 1.05; q = [x / F(e) for x in local(m, *P.hueso['cabeza'])]
-    lab = None; cej = None; par = None
-    J = lambda a, b, k: b if a is None else smin(a, b, F(k))
-    for s in (1, -1):
-        # Boca ancha y tranquila: sigue la curva de la cara, con las comisuras un poco altas.
-        gr = 1.0 if w else .72; com = (.0866, s * .0235, .0492)
-        lab = J(lab, cono(q, com, (.0894, s * .0125, .0476), .0017, .0030 * gr), .0015); lab = J(lab, cono(q, (.0894, s * .0125, .0476), (.0906, s * .003, .0488), .0030 * gr, .0036 * gr), .0015)
-        lab = J(lab, cono(q, com, (.0886, s * .0125, .0440), .0015, .0034 * gr), .0010); lab = J(lab, cono(q, (.0886, s * .0125, .0440), (.0892, 0, .0424), .0034 * gr, .0046 * gr), .0010)
-        r = .0030 if w else .0042
-        cej = J(cej, smin(cono(q, (.0935, s * .0155, .1212), (.0895, s * .0320, .1242), r, r), cono(q, (.0895, s * .0320, .1242), (.0775, s * .0480, .1208), r, r * .6), F(.004)), .0005)
-        bola = elipse(q, (.0795, s * .0315, .1010), (.0150, .0150, .0150)); corte = F(.1045) - q[2] + F(.10) * (np.abs(q[1]) - F(.031))
-        par = J(par, np.maximum(bola, corte), .0005)
-        par = J(par, np.maximum(bola, q[2] - F(.0955)), .0005)
-    return lab * F(e), cej * F(e), par * F(e)
+def rasgos(P, m, f, q):
+    """Labios, cejas, párpados y pestañas: piezas finas con su propio color, pegadas a la piel `f`."""
+    w = P.c.mujer; e = ESC(w); x, y, z = q; a = np.abs(y); f = f / F(e)
+    g = 1.0 if w else .78; u = np.clip(1 - (a / F(.0245)) ** 2, 0, 1)
+    alto = F(.0518) + F(.0058 * g) * u ** F(.75) - F(.0010) * np.exp(-(y / F(.0045)) ** 2); bajo = F(.0512) - F(.0078 * g) * u ** F(.85)
+    lab = np.maximum(np.maximum(f - F(.0005), np.maximum(z - alto, bajo - z)), np.maximum(a - F(.0245), F(.085) - x))
+    t = np.clip((a - F(.009)) / F(.040), 0, 1); zc = F(.1236) + F(.0026) * (1 - (2 * t - F(1.15)) ** 2 / F(1.3225)); h = F(.0027 if w else .0040) * (1 - F(.70) * t)
+    cej = np.maximum(np.maximum(f - F(.0008), np.abs(z - zc) - h), np.maximum(np.maximum(F(.009) - a, a - F(.049)), F(.06) - x))
+    yy = a - F(OJO[1]); u = np.clip(1 - (yy / F(.0150)) ** 2, 0, 1); cae = F(.0010) * yy / F(.015)
+    arriba = F(OJO[2]) + F(.0041) * u + cae; abajo = F(OJO[2]) - F(.0047) * u + cae
+    d2 = (x - F(OJO[0])) ** 2 + yy ** 2 + (z - F(OJO[2])) ** 2
+    bola = np.sqrt(d2) - F(.0138); par = np.minimum(np.maximum(bola, arriba - z), np.maximum(bola, z - abajo))
+    pes = np.maximum(np.maximum(np.sqrt(d2) - F(.0146), arriba - z), z - arriba - F(.0018 if w else .0012))
+    return lab * F(e), cej * F(e), par * F(e), pes * F(e)
 
 
 def pelo(P, m, q):
-    """Pelo corto con volumen, o recogido en una coleta."""
-    c = P.c; x, y, z = q
-    f = elipse(q, (-.006, 0, .128), (.101, .0825, .104))
-    if c.mujer:
-        # Distancia al nacimiento del pelo: el volumen nace fino y va ganando grosor.
-        dl = np.minimum((z - F(.1)) * F(.62) + (-x + F(.056)) * F(.78) - F(.012) - np.abs(y) * F(.06), z + np.maximum(-x, 0) * F(.25) - F(.042))
-        f = np.maximum(f + F(.0095) * np.exp(-np.maximum(dl, -F(.02)) / F(.012)), -dl - F(.010))
-        f = smin(f, elipse(q, (-.100, 0, .165), (.030, .030, .030)), F(.02))
-        g = elipse(q, (-.128, 0, .150), (.026, .025, .034)); g = smin(g, cono(q, (-.135, 0, .135), (-.132, 0, .035), .027, .020), F(.03)); g = smin(g, cono(q, (-.132, 0, .035), (-.120, 0, -.035), .020, .006), F(.02))
-        f = smin(f, g, F(.012))
+    """Pelo corto, más largo por arriba, o recogido en una coleta. Se afina hasta desaparecer en el nacimiento."""
+    c = P.c; w = c.mujer; x, y, z = q; f = craneo(q, w)
+    paso = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))
+    if w:
+        dl = np.minimum((z - F(.176)) * F(.72) + (F(.079) - x) * F(.69) - np.abs(y) * F(.05), z + np.maximum(-x - F(.005), 0) * F(.35) - F(.060))
+        T = F(.0055) + F(.0030) * paso((z - F(.150)) / F(.05))
     else:
-        f = smin(f, elipse(q, (.028, 0, .205), (.066, .062, .026)), F(.035))
-        dl = np.minimum((z - F(.150)) * F(.75) + (-x + F(.074)) * F(.66) - np.abs(y) * F(.05), z + np.maximum(-x - F(.01), 0) * F(.55) - F(.066))
-        f = np.maximum(f + F(.0095) * np.exp(-np.maximum(dl, -F(.02)) / F(.010)), -dl - F(.010))
-    return f * F(1.0 if c.mujer else 1.05)
+        dl = np.minimum((z - F(.178)) * F(.75) + (F(.0770) - x) * F(.66) - np.maximum(np.abs(y) - F(.022), 0) * F(.22) + F(.0016) * np.sin(y * F(260)) * np.sin(x * F(190) + z * F(150)), z + np.maximum(-x - F(.01), 0) * F(.55) - F(.066))
+        T = F(.0040) + F(.0115) * paso((z - F(.152)) / F(.045)) + F(.0055) * np.exp(-((x - F(.050)) / F(.035)) ** 2) * paso((z - F(.17)) / F(.03))
+    f = np.maximum(f - T * np.clip(dl / F(.028), F(.03), 1), -dl)
+    if w:
+        f = smin(f, elipse(q, (-.098, 0, .162), (.028, .028, .028)), F(.02))
+        g = elipse(q, (-.126, 0, .148), (.026, .025, .034)); g = smin(g, cono(q, (-.133, 0, .133), (-.130, 0, .035), .027, .020), F(.03)); g = smin(g, cono(q, (-.130, 0, .035), (-.118, 0, -.035), .020, .006), F(.02))
+        f = smin(f, g, F(.012))
+    return f * F(ESC(w))
 
 
 def calzado(P, m, l):
@@ -327,19 +357,24 @@ def construir(P, vox=1.0):
     c = P.c; H = P.hueso; out = {}
     cierre = {l: P.d['mano' + l].get('cierre', 1.0) for l in 'ID'}
 
-    def pon(nombre, m, f, hueso):
+    def pon(nombre, m, f, hueso, guarda=None):
         r = superficie(m, f)
         if r is None: return
-        p, caras, nn = r; R, o = H[hueso]
-        out[nombre] = (p, caras, nn, (p - o) @ R)
+        p, caras, nn = r; R, o = H[hueso]; rep = (p - o) @ R
+        if guarda is not None: g = guarda(rep)[caras]; caras = caras[g.any(1) if nombre == 'piel_cabeza' else g.all(1)]
+        out[nombre] = (p, caras, nn, rep)
 
     # Cabeza y cuello
     lo, hi = caja_de([P.punto('cabeza', -.02, 0, .02), P.punto('cabeza', 0, 0, .13), P.punto('cuello', 0, 0, -.05)], .125)
-    m = Malla(lo, hi, .0028 * vox); f, q = cabeza(P, m); pon('piel_cabeza', m, f, 'cabeza')
-    cara = P.punto('cabeza', .085, 0, .085); m = Malla(cara - .062, cara + .062, .0013 * vox)
-    for nombre, f in zip(('labios', 'cejas', 'piel_parpados'), rasgos(P, m)): pon(nombre, m, f, 'cabeza')
+    e = ESC(c.mujer); cc, ch = CARA
+    # La cara va aparte, con una rejilla más fina: la nariz, los labios y los párpados no caben en la del resto de la cabeza.
+    dentro = lambda holgura: lambda r: (np.abs(r / e - np.array(cc)) < np.array(ch) - holgura).all(1)
+    m = Malla(lo, hi, .0028 * vox); f, q = cabeza(P, m, True); pon('piel_cabeza', m, f, 'cabeza', lambda r: ~dentro(.004)(r))
+    esq = [P.punto('cabeza', (cc[0] + sx * ch[0]) * e, sy * ch[1] * e, (cc[2] + sz * ch[2]) * e) for sx in (1, -1) for sy in (1, -1) for sz in (1, -1)]
+    m = Malla(*caja_de(esq, .004), .0013 * vox); f, q = cabeza(P, m, True); pon('piel_cara', m, f, 'cabeza', dentro(0))
+    for nombre, g in zip(('labios', 'cejas', 'piel_parpados', 'pestanas'), rasgos(P, m, f, q)): pon(nombre, m, g, 'cabeza')
     lo, hi = caja_de([P.punto('cabeza', -.03, 0, .02), P.punto('cabeza', 0, 0, .13), P.punto('cabeza', -.12, 0, .05)], .13)
-    m = Malla(lo, hi, .0030 * vox); q = [x / F(1.0 if c.mujer else 1.05) for x in local(m, *H['cabeza'])]; pon('pelo', m, pelo(P, m, q), 'cabeza')
+    m = Malla(lo, hi, .0030 * vox); q = [x / F(e) for x in local(m, *H['cabeza'])]; pon('pelo', m, pelo(P, m, q), 'cabeza')
 
     for l in 'ID':
         sg = 1 if l == 'I' else -1
@@ -365,7 +400,7 @@ def construir(P, vox=1.0):
     # Camiseta: torso y mangas en una sola pieza
     pts = [H[k][1] for k in ('pelvis', 'vientre', 'torax', 'cuello')] + [H['brazo' + l][1] for l in 'ID'] + [P.punto('brazo' + l, 0, 0, -c.brazo * .6) for l in 'ID']
     m = Malla(*caja_de(pts, .20), .0050 * vox)
-    f, q = torso(P, m, .010, .006)
+    f, q = torso(P, m, .0065, .005)
     bajo = q['pelvis']; hem = -(bajo[2] + F(.018 if not c.mujer else -.012))
     # La camiseta cae por encima del pantalón, sin bajar por los muslos al sentarse.
     flex = max(min(float((H['muslo' + l][0][:, 2] * -1) @ H['pelvis'][0][:, 0]), 1) for l in 'ID'); flex = max(flex, 0)
@@ -380,12 +415,12 @@ def construir(P, vox=1.0):
     f = -smin(-f, hueco, F(.012))
     f = smin(f, np.sqrt(((rho - 1) * F(min(rx, ry))) ** 2 + (np.maximum(np.abs(a[2] - F(.002)) - F(.005), 0)) ** 2) - F(.0062), F(.006))
     for l in 'ID':
-        b, u, _ = brazo(P, m, l, .010, .006, manga=True)
+        b, u, _ = brazo(P, m, l, .0075, .0055, manga=True)
         largo = c.brazo * (.60 if not c.mujer else .42)
         b = np.maximum(b, -(u[2] + F(largo)))
         d = np.sqrt(u[0] ** 2 + u[1] ** 2 + u[2] ** 2)
         b = b + arrugas(u, .0016, 2.0)
-        f = smin(f, b, np.maximum(F(.11) * np.clip(1 - (d - F(.07)) / F(.13), 0, 1), F(.004)))
+        f = smin(f, b, np.maximum(F(.06) * np.clip(1 - (d - F(.07)) / F(.13), 0, 1), F(.004)))
     pon('camiseta', m, f, 'torax')
 
     # Pantalón corto, o cintura de las mallas
@@ -413,8 +448,8 @@ def pantalon(P, m, extra=0.0):
 
 def ojos(P):
     """Centro, mirada y radio de cada ojo."""
-    R, p = P.hueso['cabeza']; e = 1.0 if P.c.mujer else 1.05
-    return [(p + R @ (V(.0795, s * .0315, .1010) * e), R, .0140 * e) for s in (1, -1)]
+    R, p = P.hueso['cabeza']; e = ESC(P.c.mujer)
+    return [(p + R @ (V(OJO[0], s * OJO[1], OJO[2]) * e), R, R_OJO * e) for s in (1, -1)]
 
 
 def de_pie(c, **k):

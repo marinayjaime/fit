@@ -87,10 +87,23 @@ export const primerEntreno = (d: Datos, desde: FechaCivil = ''): FechaCivil => d
 
 export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {
   if (i.km) return `${kmFmt(i.km)} mínimo`
-  const rango = i.min === i.max ? `${i.max}` : `${i.min}-${i.max}`
   const u = e.medida === 'segundos' ? ' s' : e.medida === 'minutos' ? ' min' : ' rep.'
+  // Con repeticiones distintas en cada serie se escriben todas: «12-12-10-10 rep.».
+  if (i.reps) return `${i.reps.join('-')}${u}${e.porLado ? ' por lado' : ''}`
+  const rango = i.min === i.max ? `${i.max}` : `${i.min}-${i.max}`
   return `${i.series > 1 ? `${i.series} × ` : ''}${rango}${u}${e.porLado ? ' por lado' : ''}`
 }
+
+/** Los ejercicios que se hacen seguidos con este, sin descanso entre ellos: él solo si no va en biserie. */
+export const grupoDe = (xs: readonly ItemSesion[], i: ItemSesion): ItemSesion[] => (i.bloque ? xs.filter((x) => x.bloque === i.bloque) : [i])
+
+export const nombreBloque = (n: number): string => (n === 2 ? 'Biserie' : n === 3 ? 'Triserie' : 'Circuito')
+
+/** «Biserie» o «Triserie» en el primer ejercicio de cada bloque, para rotularlo en las listas. */
+export const rotuloBloque = (xs: readonly ItemSesion[], i: ItemSesion): string => { const g = grupoDe(xs, i); return g.length > 1 && g[0] === i ? nombreBloque(g.length) : '' }
+
+/** Si va en un bloque, para marcarlo en las listas. */
+export const enBloque = (xs: readonly ItemSesion[], i: ItemSesion): boolean => grupoDe(xs, i).length > 1
 
 /** «50 min + 5 km» si la ficha acaba con la cinta, o solo «5 km» si no tiene otra cosa: los kilómetros van aparte de los minutos. */
 export const duracionVersion = (v: Pick<VersionSesion, 'principal' | 'minutos'>): string => {

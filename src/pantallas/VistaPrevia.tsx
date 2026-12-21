@@ -15,7 +15,7 @@ import { Boton, Opciones } from '../ui/base.tsx'
 import { MiniFigura } from '../ui/figura.tsx'
 import { Letra } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { dosisTexto, duracionVersion, mayuscula, previsualizarPlan, semanaTexto } from './comun.ts'
+import { dosisTexto, duracionVersion, enBloque, mayuscula, previsualizarPlan, rotuloBloque, semanaTexto } from './comun.ts'
 
 export function VistaPrevia() {
   const { almacen, datos, yo } = useFit()
@@ -110,7 +110,7 @@ function ResumenSesion({ s, corta }: { s: SesionGenerada; corta?: boolean }) {
     <details className="ficha" style={{ padding: '10px 14px' }}>
       <summary style={{ gap: 12 }}><Letra clase={s.contenido.clase} mini /><span className="crece"><strong>{mayuscula(formatear(s.fecha, 'largo'))}</strong><br /><span className="peq suave">{s.contenido.titulo} · {duracionVersion(v)}</span></span></summary>
       <p className="peq suave">{NOMBRE_CLASE[s.contenido.clase]}{!corta && ` · Con prisa, ${s.contenido.corta.minutos} min`}</p>
-      <ul className="pila g6">{v.principal.map((i) => <li className="fila" key={i.clave}><MiniFigura id={i.ejercicioId} /><span>{ejercicioPorId[i.ejercicioId]!.nombre}<br /><span className="suave num">{dosisTexto(i, ejercicioPorId[i.ejercicioId]!)}</span></span></li>)}</ul>
+      <ul className="pila g6">{v.principal.map((i) => <li className={`fila${enBloque(v.principal, i) ? ' en-bloque' : ''}`} key={i.clave}><MiniFigura id={i.ejercicioId} /><span>{rotuloBloque(v.principal, i) && <span className="rotulo bloque">{rotuloBloque(v.principal, i)}</span>}{ejercicioPorId[i.ejercicioId]!.nombre}<br /><span className="suave num">{dosisTexto(i, ejercicioPorId[i.ejercicioId]!)}</span></span></li>)}</ul>
     </details>
   )
 }

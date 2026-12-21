@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ejercicioPorId as CAT } from '../../src/contenido/ejercicios.ts'
-import type { ContenidoSesion, DiaSemana, Objetivo, Patron, RespuestasEntreno, SesionGenerada } from '../../src/dominio/tipos.ts'
-import { alternativasDe, generarPlan, generarSemana, minutosVersion, versionEnCasa } from '../../src/dominio/entreno.ts'
+import type { ContenidoSesion, DiaSemana, ItemSesion, Objetivo, Patron, RespuestasEntreno, SesionGenerada } from '../../src/dominio/tipos.ts'
+import { alternativasDe, conSeries, generarPlan, generarSemana, kmCinta, minutosVersion, versionEnCasa } from '../../src/dominio/entreno.ts'
 import { anotarVisita, contarVisitas, apuntadoEnId, fusionar, idConNombre, nombreEnId, resumenSemana, aplicarDesde, type SesionGuardada, type Visita } from '../../src/dominio/planificacion.ts'
 import { ajustarSemana } from '../../src/dominio/semana.ts'
 import { PASOS, proponerDias, sugerirPatrones, validarRespuestas, respuestasIniciales, normalizarRespuestas } from '../../src/dominio/cuestionario.ts'
@@ -16,6 +16,8 @@ const patrones = (c: ContenidoSesion, v: 'habitual' | 'corta' = 'habitual') => c
 const inferior = (p: Patron[]) => p.includes('rodilla') || p.includes('bisagra')
 const superior = (p: Patron[]) => p.some((x) => x.startsWith('empuje') || x.startsWith('traccion'))
 const semana1 = (s: SesionGenerada[]) => s.filter((x) => x.semana === LUN)
+/** Lo que la rutina pide con barra, colgado, con rueda o con peso en una pierna: Marina hace su variante suave. */
+const DURAS = ['sentadilla-barra', 'zancada-mancuernas', 'hip-thrust-barra', 'rodillas-pecho-colgado', 'rueda-abdominal', 'sentadilla-bulgara']
 
 describe('fechas civiles', () => {
   it('no se desplazan con el cambio de año ni de hora', () => {
@@ -39,8 +41,8 @@ describe('fechas civiles', () => {
 })
 
 describe('dos respuestas distintas producen planes distintos', () => {
-  const m = plan(MARINA_FICTICIA.entreno, 'm')
-  const j = plan(JAIME_FICTICIO.entreno, 'j')
+  const m = plan(MARINA_FICTICIA.entreno, 'marina')
+  const j = plan(JAIME_FICTICIO.entreno, 'jaime')
 
   it('Marina: dos sesiones el 22 y el 26 dentro de 35/20 min', () => {
     const s = semana1(m.sesiones)
@@ -50,7 +52,8 @@ describe('dos respuestas distintas producen planes distintos', () => {
       expect(x.contenido.habitual.minutos).toBeLessThanOrEqual(35)
       expect(x.contenido.corta.minutos).toBeLessThanOrEqual(20)
       expect(x.contenido.habitual.minutos).toBeGreaterThan(20)
-      for (const i of x.contenido.habitual.principal) expect(CAT[i.ejercicioId]!.nivel).toBe(1)
+      for (const i of x.contenido.habitual.principal) expect(DURAS, i.ejercicioId).not.toContain(i.ejercicioId)
+      expect(Math.max(...x.contenido.habitual.principal.map((i) => i.series)), 'quien empieza no pasa de tres series').toBeLessThanOrEqual(3)
     }
   })
   it('Jaime: tres el 21, 23 y 26 dentro de 50/25 min, sin el ejercicio excluido', () => {
@@ -61,13 +64,13 @@ describe('dos respuestas distintas producen planes distintos', () => {
     }
     // El cuestionario ya no lo pregunta, pero el motor sigue sabiendo dejar fuera un ejercicio.
     const fuera = j.sesiones[0]!.contenido.habitual.principal[0]!.ejercicioId
-    const sin = plan({ ...JAIME_FICTICIO.entreno, evitar: { ...JAIME_FICTICIO.entreno.evitar, ejercicios: [fuera] } }, 'j')
+    const sin = plan({ ...JAIME_FICTICIO.entreno, evitar: { ...JAIME_FICTICIO.entreno.evitar, ejercicios: [fuera] } }, 'jaime')
     expect(JSON.stringify(sin.sesiones)).not.toContain(`"${fuera}"`)
   })
   it('el contenido se adapta y es determinista', () => {
     const ids = (s: SesionGenerada) => s.contenido.habitual.principal.map((i) => i.ejercicioId)
     expect(ids(m.sesiones[0]!)).not.toEqual(ids(j.sesiones[0]!))
-    expect(plan(MARINA_FICTICIA.entreno, 'm')).toEqual(m)
+    expect(plan(MARINA_FICTICIA.entreno, 'marina')).toEqual(m)
   })
   it('entrega 12 sesiones en las cuatro semanas base', () => {
     expect(j.sesiones).toHaveLength(12)
@@ -87,7 +90,9 @@ describe('cobertura y límites', () => {
       expect(todos).toContain('tronco')
       expect(todos.some((p) => p.startsWith('empuje'))).toBe(true)
       expect(todos.some((p) => p.startsWith('traccion'))).toBe(true)
-      for (const x of s) for (const v of ['habitual', 'corta'] as const) expect([inferior(patrones(x.contenido, v)), superior(patrones(x.contenido, v))]).toEqual([true, true])
+      // Tren inferior, tren superior y, con tres días, cuerpo completo: también con prisa.
+      expect(s.map((x) => x.contenido.titulo)).toEqual(['Tren inferior', 'Tren superior', 'Cuerpo completo'].slice(0, n))
+      for (const v of ['habitual', 'corta'] as const) expect(s.map((x) => [inferior(patrones(x.contenido, v)), superior(patrones(x.contenido, v))])).toEqual([[true, false], [false, true], [true, true]].slice(0, n))
     }
   })
 
@@ -111,25 +116,25 @@ describe('cobertura y límites', () => {
   it('un día: una sesión con todo lo esencial', () => {
     const s = semana1(plan(con({ diasPorSemana: 1, dias: [3] })).sesiones)
     expect(s).toHaveLength(1)
-    expect(s[0]!.contenido.clase).toBe('U')
-    expect(patrones(s[0]!.contenido)).toEqual(expect.arrayContaining(['rodilla', 'bisagra', 'empuje-horizontal', 'traccion-horizontal', 'tronco']))
+    expect([s[0]!.contenido.clase, s[0]!.contenido.titulo]).toEqual(['U', 'Cuerpo completo'])
+    expect(patrones(s[0]!.contenido)).toEqual(expect.arrayContaining(['rodilla', 'bisagra', 'traccion-horizontal', 'traccion-vertical', 'tronco']))
   })
 
   it.each([
-    ['empiezo', 4, 3], ['empiezo', 5, 4], ['empiezo', 7, 4], ['a-veces', 4, 4], ['a-veces', 6, 5], ['regular', 4, 4], ['regular', 5, 5], ['regular', 7, 5],
-  ] as const)('%s, %i días: %i de fuerza y el resto complementarias', (experiencia, n, fuerza) => {
+    ['empiezo', 4, 3], ['empiezo', 7, 3], ['a-veces', 6, 3], ['regular', 4, 3], ['regular', 5, 3], ['regular', 7, 3],
+  ] as const)('%s, %i días: los %i de la rutina y el resto complementarias', (experiencia, n, fuerza) => {
     const s = semana1(plan(con({ experiencia, diasPorSemana: n, dias: ([0, 1, 2, 3, 4, 5, 6] as DiaSemana[]).slice(0, n) })).sesiones)
     expect(s).toHaveLength(n)
     expect(s.filter((x) => x.tipo === 'fuerza')).toHaveLength(fuerza)
     for (const x of s.filter((y) => y.tipo === 'complementaria')) expect(x.contenido.habitual.principal.every((i) => ['movilidad', 'cardio'].includes(CAT[i.ejercicioId]!.patron))).toBe(true)
   })
 
-  it('todos los entrenos de fuerza acaban con 5 km de cinta, que no cuentan en los minutos', () => {
+  it('todos los entrenos de fuerza acaban con la cinta, de 5 km o más, que no cuenta en los minutos', () => {
     for (const r of [con({}), con({ objetivo: 'fuerza', objetivo2: null, experiencia: 'regular' }), con({ objetivo: 'habito', experiencia: 'empiezo', diasPorSemana: 1, dias: [2] }), con({ diasPorSemana: 5, dias: [0, 1, 2, 3, 4] })]) {
       const sesiones = plan(r).sesiones
       for (const s of sesiones.filter((x) => x.tipo === 'fuerza')) for (const v of [s.contenido.habitual, s.contenido.corta]) {
         const ultimo = v.principal.at(-1)!
-        expect([ultimo.ejercicioId, ultimo.km, ultimo.clave]).toEqual(['caminar-cinta', 5, 'cinta'])
+        expect([ultimo.ejercicioId, ultimo.km, ultimo.clave]).toEqual(['caminar-cinta', kmCinta(r), 'cinta'])
         expect(v.principal.filter((i) => i.km)).toHaveLength(1)
         expect(v.principal.filter((i) => CAT[i.ejercicioId]!.patron === 'cardio'), 'sin otro tramo de cardio además de la cinta').toHaveLength(1)
         expect(v.minutos).toBe(minutosVersion({ ...v, principal: v.principal.slice(0, -1) }, CAT))
@@ -145,18 +150,94 @@ describe('cobertura y límites', () => {
     expect(ficha('fuerza').principal[0]!.descansoS).toBeGreaterThan(ficha('resistencia').principal[0]!.descansoS)
   })
 
-  it('quien entrena con regularidad tiene un trabajo exigente que llena el tiempo', () => {
-    const series = (experiencia: 'empiezo' | 'regular', n = 5) => semana1(plan(con({ objetivo: 'peso', objetivo2: null, experiencia, diasPorSemana: n, dias: ([0, 1, 2, 3, 4, 5, 6] as DiaSemana[]).slice(0, n), minutos: 60 })).sesiones).filter((s) => s.tipo === 'fuerza')
-    for (const s of series('regular')) {
-      expect(s.contenido.habitual.principal.reduce((t, i) => t + i.series, 0)).toBeGreaterThanOrEqual(20)
-      expect(s.contenido.habitual.minutos).toBeGreaterThanOrEqual(50)
-      expect(s.contenido.habitual.minutos).toBeLessThanOrEqual(60)
+  it('con cada uno de los cuatro objetivos sale un entreno distinto, para Marina y para Jaime', () => {
+    for (const quien of ['marina', 'jaime']) for (const experiencia of ['empiezo', 'a-veces', 'regular'] as const) {
+      const fichas = objetivos.map((objetivo) => JSON.stringify(semana1(plan(con({ objetivo, objetivo2: null, experiencia, minutos: 90 }), quien).sesiones).map((s) => s.contenido.habitual.principal)))
+      expect(new Set(fichas).size, `${quien} ${experiencia}`).toBe(4)
     }
-    for (const s of series('empiezo')) for (const i of s.contenido.habitual.principal.slice(0, 2)) expect(i.series).toBe(3)
-    // Con días seguidos, la misma zona no se repite de un día para otro.
-    const zona = (s: ReturnType<typeof series>[number]) => CAT[s.contenido.habitual.principal[0]!.ejercicioId]!.patron.match(/rodilla|bisagra/) ? 'pierna' : 'torso'
-    const zonas = series('regular').map(zona)
-    zonas.slice(1).forEach((z, i) => expect(z).not.toBe(zonas[i]))
+    const de = (objetivo: Objetivo) => semana1(plan(con({ objetivo, objetivo2: null, minutos: 90 }), 'jaime').sesiones)[0]!.contenido.habitual.principal
+    const [peso, habito, fuerza, resistencia] = objetivos.map(de) as [ItemSesion[], ItemSesion[], ItemSesion[], ItemSesion[]]
+    // Perder peso: como está escrita, con descansos cortos y más cinta. Hábito: una serie menos. Fuerza: menos repeticiones y más descanso. Resistencia: más repeticiones y más cinta.
+    expect([peso[0]!.reps, peso[0]!.descansoS, peso.at(-1)!.km]).toEqual([[12, 12, 10, 10], 60, 6])
+    expect([habito[0]!.reps, habito[2]!.series, habito.at(-1)!.km]).toEqual([[12, 10, 10], 2, 5])
+    expect([fuerza[0]!.reps, fuerza[0]!.descansoS, fuerza.at(-1)!.km]).toEqual([[10, 10, 8, 8], 120, 5])
+    expect([resistencia[0]!.reps, resistencia[0]!.descansoS, resistencia.at(-1)!.km]).toEqual([[15, 15, 12, 12], 45, 7])
+    expect([kmCinta({ objetivo: 'peso' }), kmCinta({ objetivo: 'habito' }), kmCinta({ objetivo: 'fuerza' }), kmCinta({ objetivo: 'resistencia' })]).toEqual([6, 5, 5, 7])
+  })
+
+  describe('la rutina del entrenador', () => {
+    const tal = con({ objetivo: 'peso', objetivo2: null, experiencia: 'regular', minutos: 90, minutosPrisa: 30 })
+    const dia = (quien: string, k: number, r = tal) => semana1(plan(r, quien).sesiones)[k]!.contenido.habitual.principal.slice(0, -1)
+    const resumen = (xs: ItemSesion[]) => xs.map((i) => `${i.ejercicioId} ${i.reps ? i.reps.join('-') : `${i.series}x${i.max}`}${i.bloque ? ` ${i.bloque}` : ''}`)
+
+    it('Jaime, con tiempo, la tiene tal como está escrita', () => {
+      expect(resumen(dia('jaime', 0))).toEqual([
+        'sentadilla-barra 12-12-10-10', 'zancada-mancuernas 3x10', 'peso-muerto-mancuernas 3x15', 'hip-thrust-barra 12-12-10-10',
+        'extension-cuadriceps 12-12-10 a', 'rodillas-pecho-colgado 3x25 a',
+      ])
+      expect(resumen(dia('jaime', 1))).toEqual([
+        'jalon-pecho 15-15-12-10', 'press-hombro-mancuernas 3x12', 'face-pull 3x15', 'remo-polea 12-12-10-10', 'press-mancuernas-banco 3x12', 'rueda-abdominal 3x15',
+      ])
+      expect(resumen(dia('jaime', 2))).toEqual([
+        'step-up 3x10 a', 'remo-mancuerna 3x10 a', 'sentadilla-bulgara 3x12 b', 'fondos-banco 3x15 b', 'pullover-mancuerna 3x15 c', 'triceps-polea 3x15 c',
+        'prensa-piernas 3x12 d', 'curl-femoral-maquina 3x15 d', 'sit-up 3x20 e', 'giro-ruso 3x20 e', 'elevacion-piernas-tumbado 3x20 e',
+      ])
+      // Lo que va por lado se cuenta por lado: 3 × 20 (10/10) son 10 por lado.
+      for (const id of ['zancada-mancuernas', 'step-up', 'remo-mancuerna', 'sentadilla-bulgara']) expect(CAT[id]!.porLado, id).toBe(true)
+    })
+
+    it('Marina hace la misma estructura con variantes más suaves', () => {
+      for (const k of [0, 1, 2]) {
+        const j = dia('jaime', k), m = dia('marina', k)
+        expect(m.map((i) => [i.clave, i.bloque])).toEqual(j.map((i) => [i.clave, i.bloque]))
+        for (const i of m) expect(DURAS, i.ejercicioId).not.toContain(i.ejercicioId)
+      }
+      const cambia = (k: number) => dia('marina', k).filter((i, n) => i.ejercicioId !== dia('jaime', k)[n]!.ejercicioId).map((i) => i.ejercicioId)
+      expect(cambia(0)).toEqual(['sentadilla-goblet', 'zancada-atras', 'hip-thrust', 'rodillas-pecho-tumbado'])
+      expect(cambia(1)).toEqual(['plancha-frontal'])
+      expect(cambia(2)).toEqual(['zancada-atras'])
+      expect(dia('marina', 1).at(-1)).toMatchObject({ series: 3, min: 30, max: 30 })
+      // Cada variante se puede cambiar por la otra dentro de la sesión.
+      for (const [dura, suave] of [['sentadilla-barra', 'sentadilla-goblet'], ['zancada-mancuernas', 'zancada-atras'], ['hip-thrust-barra', 'hip-thrust'], ['rodillas-pecho-colgado', 'rodillas-pecho-tumbado'], ['rueda-abdominal', 'plancha-frontal'], ['sentadilla-bulgara', 'zancada-atras']] as const) {
+        const de = (id: string) => { const a = alternativasDe(id, tal, CAT); return [...a.gimnasio, ...a.casa].map((e) => e.id) }
+        expect(de(dura), dura).toContain(suave)
+        expect(de(suave), suave).toContain(dura)
+      }
+    })
+
+    it('en una biserie o triserie solo se descansa al acabar la vuelta', () => {
+      for (const quien of ['marina', 'jaime']) for (const objetivo of objetivos) for (const minutos of [30, 45, 60, 90]) for (const s of plan(con({ objetivo, objetivo2: null, minutos, minutosPrisa: 20 }), quien).sesiones) for (const v of [s.contenido.habitual, s.contenido.corta]) {
+        const xs = v.principal
+        xs.forEach((i, k) => {
+          if (!i.bloque) return
+          const grupo = xs.filter((x) => x.bloque === i.bloque)
+          expect(grupo.length, 'un bloque de uno no es una biserie').toBeGreaterThan(1)
+          expect(xs.indexOf(grupo.at(-1)!) - xs.indexOf(grupo[0]!), 'van seguidos').toBe(grupo.length - 1)
+          expect(new Set(grupo.map((x) => x.series)).size, 'las mismas vueltas').toBe(1)
+          expect(i.descansoS > 0).toBe(xs[k + 1]?.bloque !== i.bloque)
+        })
+        for (const i of xs.filter((x) => !x.bloque && !x.km)) expect(i.descansoS).toBeGreaterThan(0)
+      }
+    })
+
+    it('las series con repeticiones propias cuadran con el resto de la ficha', () => {
+      for (const quien of ['marina', 'jaime']) for (const objetivo of objetivos) for (const experiencia of ['empiezo', 'regular'] as const) for (const minutos of [25, 45, 90]) for (const s of plan(con({ objetivo, objetivo2: null, experiencia, minutos, minutosPrisa: 15 }), quien).sesiones) for (const v of [s.contenido.habitual, s.contenido.corta]) for (const i of v.principal) {
+        if (!i.reps) { expect(i.nota ?? '').not.toContain('Sube el peso'); continue }
+        expect(i.reps).toHaveLength(i.series)
+        expect([Math.min(...i.reps), Math.max(...i.reps)]).toEqual([i.min, i.max])
+        expect(i.min).toBeLessThan(i.max)
+        expect([...i.reps].sort((a, b) => b - a), 'nunca suben').toEqual(i.reps)
+        expect(i.nota).toContain('Sube el peso cuando bajan las repeticiones.')
+      }
+      expect(conSeries({ clave: 'x', ejercicioId: 'jalon-pecho', series: 4, min: 10, max: 15, descansoS: 60, reps: [15, 15, 12, 10] }, 3)).toMatchObject({ series: 3, reps: [15, 12, 10], min: 10, max: 15 })
+      expect(conSeries({ clave: 'x', ejercicioId: 'jalon-pecho', series: 4, min: 10, max: 15, descansoS: 60, reps: [15, 15, 12, 10] }, 1)).toEqual({ clave: 'x', ejercicioId: 'jalon-pecho', series: 1, min: 15, max: 15, descansoS: 60 })
+    })
+
+    it('si no cabe en el tiempo, dice qué ejercicio queda fuera', () => {
+      const c = semana1(plan(con({ objetivo: 'peso', objetivo2: null, minutos: 60 }), 'jaime').sesiones)[2]!.contenido.habitual
+      expect(c.minutos).toBeLessThanOrEqual(60)
+      expect(c.avisos).toEqual(['En 60 min no cabe todo. Queda fuera: Extensión de tríceps en polea.'])
+    })
   })
 
   it('evita ejercicios y patrones, y avisa si un patrón se queda sin opciones', () => {

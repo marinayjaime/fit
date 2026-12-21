@@ -723,3 +723,12 @@ button, a, summary, label { touch-action: manipulation; }
 .fila.par > * { flex: 1 1 auto; }
 .hoja .semana-dias.pares { grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); }
 .hoja .semana-dias.pares button { min-height: 54px; }
+
+/* Biseries y triseries: los ejercicios que se hacen seguidos llevan una misma banda a la izquierda. */
+.rotulo.bloque { display: block; margin-top: 10px; padding-left: 12px; border-left: 4px solid var(--azul); font-size: .8rem; }
+.ficha > .rotulo.bloque:first-child { margin-top: 4px; }
+.en-bloque { padding-left: 12px; border-left: 4px solid var(--azul); }
+.item.en-bloque, .item.compacto.en-bloque { border-top: 0; border-left: 4px solid var(--azul); }
+.series th .sub { display: block; font-size: .75rem; font-weight: 500; line-height: 1.1; }
+li.en-bloque .rotulo.bloque { margin: 0; padding: 0; border: 0; }
+.aviso-bloque { margin-top: 6px; padding: 8px 12px; border-radius: 12px; background: #e2eeff; }

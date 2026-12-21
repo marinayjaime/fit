@@ -74,7 +74,7 @@ test.describe('¿Qué tal ha ido el entreno?', () => {
   })
 
   for (const [respuesta, campo] of [['Demasiado fácil', 'pesoKg'], ['Demasiado exigente', 'series']] as const) {
-    test(`aceptar dos veces cambia una vez y solo la próxima sesión de Jaime: ${respuesta}`, async ({ page }) => {
+    test(`aceptar dos veces cambia una vez y solo la siguiente sesión parecida de Jaime: ${respuesta}`, async ({ page }) => {
       await pregunta(page).getByRole('button', { name: respuesta }).click()
       const aceptar = page.getByRole('button', { name: 'Aceptar ajuste' })
       await expect(aceptar).toBeVisible()
@@ -85,12 +85,14 @@ test.describe('¿Qué tal ha ido el entreno?', () => {
       await expect.poll(async () => JSON.stringify(await sesionesDe(page, 'jaime')) === JSON.stringify(antes.jaime)).toBe(false)
       const ahora = await sesionesDe(page, 'jaime')
       const cambiadas = ahora.filter((s, k) => JSON.stringify(s) !== JSON.stringify(antes.jaime[k]))
-      expect(cambiadas.map((s) => s['fecha'])).toEqual(['2026-12-23'])
+      // Tras el tren inferior, el tren superior no se parece: el ajuste va al cuerpo completo del sábado.
+      expect(cambiadas.map((s) => s['fecha'])).toEqual(['2026-12-26'])
       expect(ahora.map((s) => [s['id'], s['fecha'], s['orden'], s['manual']])).toEqual(antes.jaime.map((s) => [s['id'], s['fecha'], s['orden'], s['manual']]))
       const items = (s: Fila) => (s['contenido'] as { habitual: { principal: Record<string, number>[] } }).habitual.principal
       const previa = items(antes.jaime.find((s) => s['id'] === cambiadas[0]!['id'])!)
       const distintos = items(cambiadas[0]!).flatMap((i, k) => (JSON.stringify(i) === JSON.stringify(previa[k]) ? [] : [[i, previa[k]!] as const]))
-      expect(distintos.length).toBe(campo === 'pesoKg' ? 1 : 2)
+      // Con menos series bajan dos ejercicios y el compañero de biserie de uno de ellos.
+      expect(distintos.length).toBe(campo === 'pesoKg' ? 1 : 3)
       for (const [i, p] of distintos) {
         if (campo === 'series') expect(i['series'], 'una serie menos, no dos').toBe(p['series']! - 1)
         else expect(i['pesoKg']).toBeGreaterThan(0)
@@ -101,7 +103,7 @@ test.describe('¿Qué tal ha ido el entreno?', () => {
       await page.reload()
       expect(await sesionesDe(page, 'jaime')).toEqual(ahora)
       // El día de esa sesión, el ajuste es lo que se entrena.
-      await cambiarFecha(page, '2026-12-23')
+      await cambiarFecha(page, '2026-12-26')
       await page.goto(`./#/sesion/${String(cambiadas[0]!['id'])}`)
       await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
       if (campo === 'pesoKg') await expect(page.locator('.peso-hoy').filter({ hasText: 'como aceptaste' })).toHaveCount(1)

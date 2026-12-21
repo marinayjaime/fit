@@ -6,7 +6,7 @@ Hacen falta Blender 5.3, `ffmpeg` y Python con Pillow. La app no los necesita: l
 | --- | --- |
 | `persona.py` | Cuerpo, ropa y articulaciones. Codos y rodillas se calculan a partir de manos y pies |
 | `escena.py` | Luces, materiales, máquinas y accesorios |
-| `ejercicios.py` | Los 38 movimientos: postura en cada instante, aparato, cámara y duración |
+| `ejercicios.py` | Los 53 movimientos: postura en cada instante, aparato, cámara y duración |
 | `grabar.py` | Encuadra y graba los fotogramas |
 | `montar.py` | Une los fotogramas en el vídeo y saca las dos fotos |
 
@@ -19,3 +19,5 @@ Hacen falta Blender 5.3, `ffmpeg` y Python con Pillow. La app no los necesita: l
 5. Comprueba los archivos: `npx vitest run tests/unidad/ejercicios.test.ts`.
 
 Usa una carpeta de fuera del proyecto para los fotogramas: ocupan mucho.
+
+Para grabarlos todos se pueden lanzar varias tandas a la vez, cada una con sus identificadores. No más de tres: con cuatro, la gráfica se quedó sin memoria y una tanda se cortó.

@@ -11,11 +11,12 @@ import type { VersionSesion } from '../src/dominio/tipos.ts'
 import { JAIME_FICTICIO, MARINA_FICTICIA } from '../tests/unidad/ejemplos.ts'
 
 const LUNES = '2026-12-21'
-const M = { id: 'marina-ficticia', nombre: 'Marina (ficticia)', r: MARINA_FICTICIA }
-const J = { id: 'jaime-ficticio', nombre: 'Jaime (ficticio)', r: JAIME_FICTICIO }
+// El perfil decide la variante de la rutina: la suave para Marina y la del entrenador para Jaime.
+const M = { id: 'marina', nombre: 'Marina (ficticia)', r: MARINA_FICTICIA }
+const J = { id: 'jaime', nombre: 'Jaime (ficticio)', r: JAIME_FICTICIO }
 type Persona = typeof M
 const tabla = (cab: string[], filas: string[][]) => [cab, cab.map(() => '---'), ...filas].map((f) => `| ${f.join(' | ')} |`).join('\n')
-const ejercicios = (v: VersionSesion) => v.principal.map((i) => `${ejercicioPorId[i.ejercicioId]!.nombre} ${i.km ? `${i.km} km mínimo` : `${i.series} × ${i.min === i.max ? i.max : `${i.min}-${i.max}`}`}`).join('; ')
+const ejercicios = (v: VersionSesion) => v.principal.map((i) => `${ejercicioPorId[i.ejercicioId]!.nombre} ${i.km ? `${i.km} km mínimo` : i.reps ? i.reps.join('-') : `${i.series} × ${i.min === i.max ? i.max : `${i.min}-${i.max}`}`}${i.bloque ? ` [${i.bloque}]` : ''}`).join('; ')
 
 function respuestas({ nombre, r: { entreno: e } }: Persona): string {
   return `### Respuestas de ${nombre}\n\n${tabla(['Pregunta', 'Respuesta'], [

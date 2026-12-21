@@ -1,17 +1,17 @@
 import type { DiaSemana, Experiencia, Objetivo, Patron, Respuestas } from './tipos.ts'
 
 export const OBJETIVOS: { id: Objetivo; nombre: string; efecto: string }[] = [
-  { id: 'peso', nombre: 'Perder peso de forma sostenible', efecto: 'Fuerza y un tramo de cardio al final.' },
-  { id: 'habito', nombre: 'Coger hábito', efecto: 'Los mismos movimientos cada semana, para que sea fácil de mantener.' },
-  { id: 'fuerza', nombre: 'Ganar fuerza', efecto: 'Más series en los movimientos principales y descansos más largos.' },
-  { id: 'resistencia', nombre: 'Mejorar la resistencia', efecto: 'Más repeticiones, descansos breves y un bloque suave de cardio.' },
+  { id: 'peso', nombre: 'Perder peso de forma sostenible', efecto: 'La rutina completa, con descansos cortos y 6 km de cinta.' },
+  { id: 'habito', nombre: 'Coger hábito', efecto: 'La misma rutina con una serie menos: más corta.' },
+  { id: 'fuerza', nombre: 'Ganar fuerza', efecto: 'Menos repeticiones, más peso y descansos largos.' },
+  { id: 'resistencia', nombre: 'Mejorar la resistencia', efecto: 'Más repeticiones, descansos breves y 7 km de cinta.' },
 ]
 
 export const EXPERIENCIAS: { id: Experiencia; nombre: string; efecto: string; nivel: 1 | 2 | 3 }[] = [
-  { id: 'empiezo', nombre: 'Empiezo', efecto: 'Máquinas guiadas y movimientos fáciles de aprender.', nivel: 1 },
-  { id: 'retomando', nombre: 'Estoy retomándolo', efecto: 'Como al empezar, con series que suben poco a poco.', nivel: 1 },
-  { id: 'a-veces', nombre: 'Entreno a veces', efecto: 'Máquinas y mancuernas, con más trabajo cada semana.', nivel: 2 },
-  { id: 'regular', nombre: 'Entreno con regularidad', efecto: 'Más peso libre, más series y cargas exigentes.', nivel: 3 },
+  { id: 'empiezo', nombre: 'Empiezo', efecto: 'Pesos ligeros y tres series como mucho.', nivel: 1 },
+  { id: 'retomando', nombre: 'Estoy retomándolo', efecto: 'Como al empezar: pesos ligeros y tres series.', nivel: 1 },
+  { id: 'a-veces', nombre: 'Entreno a veces', efecto: 'Pesos medios y todas las series.', nivel: 2 },
+  { id: 'regular', nombre: 'Entreno con regularidad', efecto: 'Pesos exigentes y todas las series.', nivel: 3 },
 ]
 
 export function respuestasIniciales(): Respuestas {

@@ -1,9 +1,9 @@
 import type {
-  ClasePlantilla, ContenidoSesion, DiaSemana, Ejercicio, FechaCivil, ItemSesion, ModoSemana, Patron, PlanGenerado,
+  ClasePlantilla, ContenidoSesion, DiaSemana, Ejercicio, FechaCivil, ItemSesion, ModoSemana, Objetivo, Patron, PlanGenerado,
   RespuestasEntreno, SesionGenerada, VersionSesion,
 } from './tipos.ts'
 import { diaDeSemana, diasEntre, enumerar, listaDias, lunesDe, sumarDias } from './fechas.ts'
-import { sinPeso } from './cargas.ts'
+import { llevaCarga, sinPeso, sinReps } from './cargas.ts'
 import { EXPERIENCIAS, repartirDias } from './cuestionario.ts'
 import { uuidDe } from './ids.ts'
 
@@ -11,7 +11,7 @@ import { uuidDe } from './ids.ts'
  * Motor de entrenamiento: determinista y sin efectos. Mismas respuestas, mismo
  * catálogo y misma fecha de inicio producen siempre la misma propuesta.
  */
-export const VERSION_MOTOR = 3
+export const VERSION_MOTOR = 4
 export const SEMANAS_BLOQUE = 4
 const SEG_REPETICION = 4
 const SEG_TRANSICION = 60
@@ -19,147 +19,69 @@ const SEG_TRANSICION_SUAVE = 15
 
 export type Catalogo = Record<string, Ejercicio>
 
-// ───────────── Plantillas ─────────────
+// ───────────── Rutina ─────────────
 
+/**
+ * La rutina de tres días que un entrenador personal preparó para Jaime, tal como la escribió.
+ * Marina hace la misma estructura con la variante suave de cada hueco, más fácil de aprender.
+ */
 interface Hueco {
   clave: string
-  patron: Patron
-  /** Un ejercicio preferido por nivel (1, 2 y 3). El orden de los huecos es el orden de prioridad. */
-  preferidos: [string, string, string]
+  /** El ejercicio de la rutina y su variante suave. El orden de los huecos es el de la rutina. */
+  ids: [string, string]
+  /** Repeticiones de cada serie, por lado si el ejercicio lo es. `repsSuave`: las de la variante suave, si son otras. */
+  reps: number[]
+  repsSuave?: number[]
+  /** Los que comparten bloque se hacen seguidos, sin descanso entre ellos: biserie o triserie. */
+  bloque?: string
+  /** `accesorio` es lo primero que se recorta si falta tiempo; `tronco` no cambia con el objetivo. */
   papel: 'principal' | 'tronco' | 'accesorio'
-  /** Solo para quien ya entrena: llena el tiempo con trabajo, y es lo primero que se recorta. */
-  extra?: boolean
 }
 
-const h = (clave: string, patron: Patron, a: string, b: string, c: string, papel: Hueco['papel'] = 'principal'): Hueco =>
-  ({ clave, patron, preferidos: [a, b, c], papel })
+const h = (clave: string, id: string | [string, string], reps: number[], extra: Partial<Pick<Hueco, 'bloque' | 'papel' | 'repsSuave'>> = {}): Hueco =>
+  ({ clave, ids: typeof id === 'string' ? [id, id] : id, reps, papel: 'principal', ...extra })
 
-const x = (clave: string, patron: Patron, b: string, c: string): Hueco => ({ ...h(clave, patron, b, b, c, 'accesorio'), extra: true })
-
-type Plantilla = 'A' | 'B' | 'C' | 'U' | 'T1' | 'P1' | 'T2' | 'P2' | 'T3'
+type Plantilla = 'A' | 'B' | 'C'
 const PLANTILLAS: Record<Plantilla, { titulo: string; enfasis: string; huecos: Hueco[] }> = {
   A: {
-    titulo: 'Piernas y empuje',
-    enfasis: 'Sentadilla, empuje horizontal y remo',
+    titulo: 'Tren inferior',
+    enfasis: 'Sentadilla, zancada, peso muerto y empuje de cadera',
     huecos: [
-      h('rodilla', 'rodilla', 'prensa-piernas', 'sentadilla-goblet', 'sentadilla-goblet'),
-      h('empuje', 'empuje-horizontal', 'press-pecho-maquina', 'press-mancuernas-banco', 'press-mancuernas-banco'),
-      h('traccion', 'traccion-horizontal', 'remo-polea', 'remo-polea', 'remo-mancuerna'),
-      h('bisagra', 'bisagra', 'puente-gluteos', 'puente-gluteos', 'hip-thrust'),
-      h('tronco', 'tronco', 'plancha-rodillas', 'plancha-frontal', 'plancha-frontal', 'tronco'),
-      h('accesorio', 'accesorio', 'elevacion-gemelos', 'elevacion-gemelos', 'elevacion-gemelos', 'accesorio'),
-      x('extra-1', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho'),
-      x('extra-2', 'rodilla', 'prensa-piernas', 'prensa-piernas'),
+      h('sentadilla', ['sentadilla-barra', 'sentadilla-goblet'], [12, 12, 10, 10]),
+      h('zancada', ['zancada-mancuernas', 'zancada-atras'], [10, 10, 10]),
+      h('peso-muerto', 'peso-muerto-mancuernas', [15, 15, 15]),
+      h('cadera', ['hip-thrust-barra', 'hip-thrust'], [12, 12, 10, 10]),
+      h('cuadriceps', 'extension-cuadriceps', [12, 12, 10], { bloque: 'a', papel: 'accesorio' }),
+      h('abdomen', ['rodillas-pecho-colgado', 'rodillas-pecho-tumbado'], [25, 25, 25], { bloque: 'a', papel: 'tronco', repsSuave: [15, 15, 15] }),
     ],
   },
   B: {
-    titulo: 'Cadera y espalda',
-    enfasis: 'Bisagra de cadera, jalón y empuje vertical',
+    titulo: 'Tren superior',
+    enfasis: 'Jalón, press de hombros, remo y press de pecho',
     huecos: [
-      h('bisagra', 'bisagra', 'curl-femoral-maquina', 'peso-muerto-mancuernas', 'peso-muerto-mancuernas'),
-      h('traccion', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho', 'jalon-pecho'),
-      h('empuje', 'empuje-vertical', 'press-hombro-maquina', 'press-hombro-mancuernas', 'press-hombro-mancuernas'),
-      h('rodilla', 'rodilla', 'sentadilla-banco', 'step-up', 'zancada-atras'),
-      h('tronco', 'tronco', 'bird-dog', 'press-pallof', 'press-pallof', 'tronco'),
-      h('accesorio', 'accesorio', 'paseo-granjero', 'paseo-granjero', 'paseo-granjero', 'accesorio'),
-      x('extra-1', 'traccion-horizontal', 'remo-polea', 'remo-polea'),
-      x('extra-2', 'bisagra', 'curl-femoral-maquina', 'curl-femoral-maquina'),
+      h('jalon', 'jalon-pecho', [15, 15, 12, 10]),
+      h('hombro', 'press-hombro-mancuernas', [12, 12, 12]),
+      h('face-pull', 'face-pull', [15, 15, 15], { papel: 'accesorio' }),
+      h('remo', 'remo-polea', [12, 12, 10, 10]),
+      h('pecho', 'press-mancuernas-banco', [12, 12, 12]),
+      h('abdomen', ['rueda-abdominal', 'plancha-frontal'], [15, 15, 15], { papel: 'tronco', repsSuave: [30, 30, 30] }),
     ],
   },
   C: {
     titulo: 'Cuerpo completo',
-    enfasis: 'Remo, piernas y estabilidad',
+    enfasis: 'Cuatro biseries y una triserie de abdomen',
     huecos: [
-      h('rodilla', 'rodilla', 'prensa-piernas', 'prensa-piernas', 'step-up'),
-      h('traccion', 'traccion-horizontal', 'remo-polea', 'remo-mancuerna', 'remo-polea'),
-      h('empuje', 'empuje-horizontal', 'flexion-inclinada', 'flexion-inclinada', 'flexion-inclinada'),
-      h('bisagra', 'bisagra', 'puente-gluteos', 'hip-thrust', 'curl-femoral-maquina'),
-      h('tronco', 'tronco', 'dead-bug', 'dead-bug', 'plancha-lateral-rodillas', 'tronco'),
-      h('accesorio', 'accesorio', 'elevacion-gemelos', 'paseo-granjero', 'paseo-granjero', 'accesorio'),
-      x('extra-1', 'empuje-vertical', 'press-hombro-maquina', 'press-hombro-maquina'),
-      x('extra-2', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho'),
-    ],
-  },
-  U: {
-    titulo: 'Lo esencial',
-    enfasis: 'Todos los patrones en una sola visita',
-    huecos: [
-      h('rodilla', 'rodilla', 'prensa-piernas', 'sentadilla-goblet', 'sentadilla-goblet'),
-      h('traccion', 'traccion-horizontal', 'remo-polea', 'remo-polea', 'remo-mancuerna'),
-      h('empuje', 'empuje-horizontal', 'press-pecho-maquina', 'press-mancuernas-banco', 'press-mancuernas-banco'),
-      h('bisagra', 'bisagra', 'puente-gluteos', 'peso-muerto-mancuernas', 'peso-muerto-mancuernas'),
-      h('tronco', 'tronco', 'plancha-rodillas', 'plancha-frontal', 'plancha-frontal', 'tronco'),
-      h('vertical', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho', 'jalon-pecho', 'accesorio'),
-      x('extra-1', 'empuje-vertical', 'press-hombro-mancuernas', 'press-hombro-mancuernas'),
-    ],
-  },
-  // Con cuatro o más días de fuerza se alternan torso y pierna: más trabajo por zona y un día de descanso para cada una.
-  T1: {
-    titulo: 'Torso: pecho y espalda',
-    enfasis: 'Press, remo y jalón',
-    huecos: [
-      h('empuje', 'empuje-horizontal', 'press-pecho-maquina', 'press-mancuernas-banco', 'press-mancuernas-banco'),
-      h('traccion', 'traccion-horizontal', 'remo-polea', 'remo-polea', 'remo-mancuerna'),
-      h('empuje-2', 'empuje-vertical', 'press-hombro-maquina', 'press-hombro-mancuernas', 'press-hombro-mancuernas'),
-      h('traccion-2', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho', 'jalon-pecho'),
-      h('tronco', 'tronco', 'plancha-rodillas', 'plancha-frontal', 'plancha-frontal', 'tronco'),
-      h('accesorio', 'accesorio', 'paseo-granjero', 'paseo-granjero', 'paseo-granjero', 'accesorio'),
-      x('extra-1', 'empuje-horizontal', 'press-pecho-maquina', 'press-pecho-maquina'),
-      x('extra-2', 'traccion-horizontal', 'remo-mancuerna', 'remo-polea'),
-    ],
-  },
-  P1: {
-    titulo: 'Pierna y glúteo',
-    enfasis: 'Sentadilla, peso muerto y gemelo',
-    huecos: [
-      h('rodilla', 'rodilla', 'prensa-piernas', 'sentadilla-goblet', 'sentadilla-goblet'),
-      h('bisagra', 'bisagra', 'curl-femoral-maquina', 'peso-muerto-mancuernas', 'peso-muerto-mancuernas'),
-      h('rodilla-2', 'rodilla', 'sentadilla-banco', 'step-up', 'zancada-atras'),
-      h('bisagra-2', 'bisagra', 'puente-gluteos', 'curl-femoral-maquina', 'curl-femoral-maquina'),
-      h('tronco', 'tronco', 'dead-bug', 'press-pallof', 'press-pallof', 'tronco'),
-      h('accesorio', 'accesorio', 'elevacion-gemelos', 'elevacion-gemelos', 'elevacion-gemelos', 'accesorio'),
-      x('extra-1', 'rodilla', 'prensa-piernas', 'prensa-piernas'),
-    ],
-  },
-  T2: {
-    titulo: 'Torso: espalda y hombro',
-    enfasis: 'Jalón, press de hombro y remo',
-    huecos: [
-      h('traccion', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho', 'jalon-pecho'),
-      h('empuje', 'empuje-vertical', 'press-hombro-maquina', 'press-hombro-mancuernas', 'press-hombro-mancuernas'),
-      h('traccion-2', 'traccion-horizontal', 'remo-polea', 'remo-mancuerna', 'remo-polea'),
-      h('empuje-2', 'empuje-horizontal', 'flexion-inclinada', 'press-pecho-maquina', 'press-pecho-maquina'),
-      h('tronco', 'tronco', 'bird-dog', 'plancha-lateral-rodillas', 'plancha-lateral-rodillas', 'tronco'),
-      h('accesorio', 'accesorio', 'paseo-granjero', 'paseo-granjero', 'paseo-granjero', 'accesorio'),
-      x('extra-1', 'traccion-horizontal', 'remo-polea', 'remo-mancuerna'),
-      x('extra-2', 'empuje-horizontal', 'flexion-inclinada', 'flexion-inclinada'),
-    ],
-  },
-  P2: {
-    titulo: 'Pierna: cadera y glúteo',
-    enfasis: 'Empuje de cadera, prensa y femoral',
-    huecos: [
-      h('bisagra', 'bisagra', 'puente-gluteos', 'hip-thrust', 'hip-thrust'),
-      h('rodilla', 'rodilla', 'prensa-piernas', 'prensa-piernas', 'prensa-piernas'),
-      h('bisagra-2', 'bisagra', 'curl-femoral-maquina', 'peso-muerto-mancuernas', 'peso-muerto-mancuernas'),
-      h('rodilla-2', 'rodilla', 'sentadilla-banco', 'sentadilla-goblet', 'step-up'),
-      h('tronco', 'tronco', 'plancha-rodillas', 'dead-bug', 'plancha-frontal', 'tronco'),
-      h('accesorio', 'accesorio', 'elevacion-gemelos', 'elevacion-gemelos', 'elevacion-gemelos', 'accesorio'),
-      x('extra-1', 'bisagra', 'curl-femoral-maquina', 'curl-femoral-maquina'),
-    ],
-  },
-  T3: {
-    titulo: 'Torso y abdomen',
-    enfasis: 'Flexiones, remo y tronco',
-    huecos: [
-      h('empuje', 'empuje-horizontal', 'press-pecho-maquina', 'press-pecho-maquina', 'press-mancuernas-banco'),
-      h('traccion', 'traccion-horizontal', 'remo-polea', 'remo-mancuerna', 'remo-mancuerna'),
-      h('traccion-2', 'traccion-vertical', 'jalon-pecho', 'jalon-pecho', 'jalon-pecho'),
-      h('empuje-2', 'empuje-vertical', 'press-hombro-maquina', 'press-hombro-maquina', 'press-hombro-maquina'),
-      h('tronco', 'tronco', 'plancha-rodillas', 'press-pallof', 'press-pallof', 'tronco'),
-      h('tronco-2', 'tronco', 'dead-bug', 'plancha-frontal', 'plancha-frontal', 'tronco'),
-      x('extra-1', 'empuje-horizontal', 'flexion-inclinada', 'flexion-inclinada'),
-      x('extra-2', 'accesorio', 'paseo-granjero', 'paseo-granjero'),
+      h('subida', 'step-up', [10, 10, 10], { bloque: 'a' }),
+      h('remo', 'remo-mancuerna', [10, 10, 10], { bloque: 'a' }),
+      h('bulgara', ['sentadilla-bulgara', 'zancada-atras'], [12, 12, 12], { bloque: 'b' }),
+      h('fondos', 'fondos-banco', [15, 15, 15], { bloque: 'b', papel: 'accesorio', repsSuave: [10, 10, 10] }),
+      h('pullover', 'pullover-mancuerna', [15, 15, 15], { bloque: 'c' }),
+      h('triceps', 'triceps-polea', [15, 15, 15], { bloque: 'c', papel: 'accesorio' }),
+      h('prensa', 'prensa-piernas', [12, 12, 12], { bloque: 'd' }),
+      h('femoral', 'curl-femoral-maquina', [15, 15, 15], { bloque: 'd' }),
+      h('sit-up', 'sit-up', [20, 20, 20], { bloque: 'e', papel: 'tronco', repsSuave: [15, 15, 15] }),
+      h('giro', 'giro-ruso', [20, 20, 20], { bloque: 'e', papel: 'tronco', repsSuave: [16, 16, 16] }),
+      h('piernas', 'elevacion-piernas-tumbado', [20, 20, 20], { bloque: 'e', papel: 'tronco', repsSuave: [12, 12, 12] }),
     ],
   },
 }
@@ -187,20 +109,22 @@ export const nivelDe = (r: RespuestasEntreno): 1 | 2 | 3 => EXPERIENCIAS.find((e
 const permitido = (e: Ejercicio | undefined, r: RespuestasEntreno): e is Ejercicio =>
   !!e && !r.evitar.ejercicios.includes(e.id) && !r.evitar.patrones.includes(e.patron)
 
-function elegir(hueco: Hueco, r: RespuestasEntreno, cat: Catalogo, usados: ReadonlySet<string>): Ejercicio | null {
-  const nivel = nivelDe(r)
+const patronDe = (hueco: Hueco, cat: Catalogo): Patron => cat[hueco.ids[0]]!.patron
+
+/** El ejercicio de la rutina o su variante suave; si la persona lo evita, el más parecido que quede. */
+function elegir(hueco: Hueco, r: RespuestasEntreno, cat: Catalogo, usados: ReadonlySet<string>, suave: boolean): Ejercicio | null {
   const sirve = (id: string) => permitido(cat[id], r) && !usados.has(id)
+  const [rutina, facil] = hueco.ids
+  const patron = patronDe(hueco, cat)
   const candidatos = [
-    hueco.preferidos[nivel - 1]!,
-    ...[...hueco.preferidos].reverse().filter((id) => (cat[id]?.nivel ?? 9) <= nivel),
-    ...(cat[hueco.preferidos[nivel - 1]!]?.alternativas ?? []).filter((id) => cat[id]?.patron === hueco.patron && cat[id]!.nivel <= nivel && !cat[id]!.casa),
-    ...Object.values(cat).filter((e) => e.patron === hueco.patron && e.nivel <= nivel).map((e) => e.id),
+    suave ? facil : rutina, suave ? rutina : facil,
+    ...(cat[rutina]?.alternativas ?? []).filter((id) => cat[id]?.patron === patron && !cat[id]!.casa),
+    ...Object.values(cat).filter((e) => e.patron === patron).map((e) => e.id),
   ]
   const id = candidatos.find(sirve)
   if (id) return cat[id]!
-  const afin = AFIN[hueco.patron]
-  if (!afin) return null
-  return Object.values(cat).find((e) => e.patron === afin && e.nivel <= nivel && sirve(e.id)) ?? null
+  const afin = AFIN[patron]
+  return afin ? Object.values(cat).find((e) => e.patron === afin && sirve(e.id)) ?? null : null
 }
 
 export interface Alternativas {
@@ -224,8 +148,9 @@ export function alternativasDe(id: string, r: RespuestasEntreno, cat: Catalogo):
 
 export function segundosItem(it: ItemSesion, e: Ejercicio, suave = false): number {
   const lados = e.porLado ? 2 : 1
-  const trabajo = e.medida === 'minutos' ? it.max * 60 : e.medida === 'segundos' ? it.max * lados : it.max * SEG_REPETICION * lados
-  return it.series * trabajo + (it.series - 1) * it.descansoS + (suave ? SEG_TRANSICION_SUAVE : SEG_TRANSICION)
+  const cuenta = it.reps ? it.reps.reduce((a, b) => a + b, 0) : it.series * it.max
+  const trabajo = e.medida === 'minutos' ? cuenta * 60 : e.medida === 'segundos' ? cuenta * lados : cuenta * SEG_REPETICION * lados
+  return trabajo + (it.series - 1) * it.descansoS + (suave ? SEG_TRANSICION_SUAVE : SEG_TRANSICION)
 }
 
 export function minutosVersion(v: Pick<VersionSesion, 'calentamiento' | 'principal' | 'calma'>, cat: Catalogo): number {
@@ -236,23 +161,45 @@ export function minutosVersion(v: Pick<VersionSesion, 'calentamiento' | 'princip
 
 // ───────────── Construcción de una ficha ─────────────
 
-function dosis(e: Ejercicio, papel: Hueco['papel'], r: RespuestasEntreno, semanaBloque: number): Pick<ItemSesion, 'series' | 'min' | 'max' | 'descansoS'> {
+/** Lo que cambia el objetivo: las repeticiones que escribió el entrenador se bajan para ganar fuerza y se suben para la resistencia. */
+const REPS: Record<Objetivo, Record<number, number>> = {
+  peso: {}, habito: {},
+  fuerza: { 10: 8, 12: 10, 15: 12, 20: 15, 25: 20 },
+  resistencia: { 10: 12, 12: 15, 15: 20, 20: 25, 25: 30 },
+}
+
+/** Al quitar series se conservan la primera y la última: lo que se sube de peso sigue subiendo. */
+const repartir = (reps: number[], n: number): number[] => (n >= reps.length ? reps : n <= 1 ? reps.slice(0, 1) : Array.from({ length: n }, (_, k) => reps[Math.round((k * (reps.length - 1)) / (n - 1))]!))
+
+/** El mismo ejercicio con menos series: si cada una tenía sus repeticiones, se reparten otra vez. */
+export function conSeries(it: ItemSesion, n: number): ItemSesion {
+  const x: ItemSesion = { ...it, series: n }
+  if (!it.reps) return x
+  const reps = repartir(it.reps, n)
+  x.min = Math.min(...reps); x.max = Math.max(...reps)
+  if (x.min < x.max) x.reps = reps
+  else delete x.reps
+  return x
+}
+
+const descansoDe = (hueco: Hueco, r: RespuestasEntreno): number =>
+  hueco.papel === 'tronco' ? 45 : { peso: 60, habito: 75, fuerza: hueco.papel === 'principal' && nivelDe(r) > 1 ? 120 : 90, resistencia: 45 }[r.objetivo]
+
+function dosis(e: Ejercicio, hueco: Hueco, r: RespuestasEntreno, suave: boolean, corta: boolean): Pick<ItemSesion, 'series' | 'min' | 'max' | 'descansoS' | 'reps'> {
   const nivel = nivelDe(r)
-  const i = semanaBloque % SEMANAS_BLOQUE
-  const principal = papel === 'principal'
-  let series: number = [[3, 3, 3, 3], [3, 3, 4, 4], [4, 4, 5, 4]][nivel - 1]![i]!
-  if (!principal) series = nivel === 1 ? 2 : 3
-  if (principal && r.objetivo === 'fuerza' && nivel >= 2) series = Math.min(5, series + 1)
   if (e.medida === 'minutos') return { series: 1, min: 5, max: 8, descansoS: 0 }
-  if (e.medida === 'segundos') {
-    const [min, max] = ([[20, 30], [30, 45], [45, 60]] as const)[nivel - 1]!
-    return { series, min, max, descansoS: 45 }
-  }
-  const rango: [number, number] = !principal ? [12, 15]
-    : r.objetivo === 'fuerza' ? (nivel === 1 ? [10, 12] : [8, 10])
-    : r.objetivo === 'resistencia' ? [15, 20] : [12, 15]
-  const descansoS = !principal ? 45 : r.objetivo === 'fuerza' ? (nivel === 1 ? 90 : 120) : r.objetivo === 'resistencia' ? 45 : nivel === 1 ? 75 : 60
-  return { series, min: rango[0], max: rango[1], descansoS }
+  let reps = (suave || e.id !== hueco.ids[0]) && hueco.repsSuave ? hueco.repsSuave : hueco.reps
+  // Si acabó siendo otro ejercicio, de aguantar: segundos en lugar de repeticiones.
+  if (e.medida === 'segundos' && !hueco.ids.includes(e.id)) reps = reps.map(() => 30)
+  if (e.medida === 'repeticiones' && hueco.papel !== 'tronco') reps = reps.map((n) => REPS[r.objetivo][n] ?? n)
+  let series = reps.length
+  // Coger hábito: la misma rutina con una serie menos. Quien empieza no pasa de tres.
+  if (r.objetivo === 'habito') series = Math.max(2, series - 1)
+  if (nivel === 1) series = Math.min(3, series)
+  if (corta) series = Math.min(nivel === 1 ? 2 : 3, series)
+  reps = repartir(reps, series)
+  const min = Math.min(...reps), max = Math.max(...reps)
+  return { series, min, max, descansoS: descansoDe(hueco, r), ...(min < max ? { reps } : {}) }
 }
 
 const item = (clave: string, ejercicioId: string, series: number, min: number, max: number, descansoS = 0, nota?: string): ItemSesion =>
@@ -282,25 +229,42 @@ const quiereCardio = (r: RespuestasEntreno) => [r.objetivo, r.objetivo2].some((o
 
 /** Todos los entrenos de fuerza acaban igual: cinta, caminando o corriendo, con una distancia mínima. */
 export const KM_CINTA = 5
+/** Con perder peso o mejorar la resistencia como objetivo, la cinta del final es más larga. */
+export const kmCinta = (r: Pick<RespuestasEntreno, 'objetivo'>): number => (r.objetivo === 'resistencia' ? 7 : r.objetivo === 'peso' ? 6 : KM_CINTA)
 const itemCinta = (km: number = KM_CINTA): ItemSesion => ({ ...item('cinta', 'caminar-cinta', 1, 30, 50, 0, 'Caminando o corriendo, a tu ritmo.'), km })
-const cinta = (r: RespuestasEntreno, cat: Catalogo): ItemSesion[] => (permitido(cat['caminar-cinta'], r) ? [itemCinta()] : [])
+const cinta = (r: RespuestasEntreno, cat: Catalogo): ItemSesion[] => (permitido(cat['caminar-cinta'], r) ? [itemCinta(kmCinta(r))] : [])
 
 function construirVersion(
-  huecos: { hueco: Hueco; ejercicio: Ejercicio }[], r: RespuestasEntreno, cat: Catalogo, limite: number, semanaBloque: number, corta: boolean,
+  huecos: { hueco: Hueco; ejercicio: Ejercicio }[], r: RespuestasEntreno, cat: Catalogo, limite: number, suave: boolean, corta: boolean,
 ): VersionSesion {
   const v = { calentamiento: calentamiento(r, cat, corta || limite < 30), principal: [] as ItemSesion[], calma: [] as ItemSesion[] }
   const nivel = nivelDe(r)
-  const usados = huecos.filter(({ hueco }) => !(hueco.papel === 'accesorio' && (corta || (nivel === 1 && (hueco.extra || r.objetivo === 'habito')))))
-  v.principal = usados.map(({ hueco, ejercicio }) => {
-    const d = dosis(ejercicio, hueco.papel, r, semanaBloque)
-    return item(hueco.clave, ejercicio.id, corta ? Math.min(nivel === 1 ? 2 : 3, d.series) : d.series, d.min, d.max, d.descansoS)
-  })
-  if (nivel > 1 && !corta && v.principal[0] && cat[v.principal[0].ejercicioId]!.medida === 'repeticiones') v.principal[0].nota = 'Antes, haz una serie con la mitad de peso para entrar en calor.'
+  // Con prisa se quedan los movimientos principales y el abdomen.
+  const usados = huecos.filter(({ hueco }) => !(hueco.papel === 'accesorio' && corta))
+  const huecoDe = (it: ItemSesion) => usados.find((u) => u.hueco.clave === it.clave)!.hueco
+  v.principal = usados.map(({ hueco, ejercicio }) => ({ ...item(hueco.clave, ejercicio.id, 1, 1, 1), ...dosis(ejercicio, hueco, r, suave, corta), ...(hueco.bloque ? { bloque: hueco.bloque } : {}) }))
+  // Solo si lo primero lleva peso: sin él no hay mitad que valga.
+  if (nivel > 1 && !corta && v.principal[0] && llevaCarga(cat[v.principal[0].ejercicioId]!)) v.principal[0].nota = 'Antes, haz una serie con la mitad de peso para entrar en calor.'
+  // En una biserie o triserie solo se descansa al acabar la vuelta. Si un bloque se queda con un ejercicio, deja de serlo.
+  // Y todos dan las mismas vueltas: las del que menos series tiene.
+  const bloques = () => {
+    v.principal = v.principal.map((it) => {
+      const grupo = it.bloque ? v.principal.filter((x) => x.bloque === it.bloque) : []
+      const vueltas = Math.min(it.series, ...grupo.map((x) => x.series))
+      const x = vueltas < it.series ? conSeries(it, vueltas) : { ...it }
+      if (grupo.length < 2) delete x.bloque
+      return x
+    })
+    v.principal.forEach((it, k) => { it.descansoS = it.bloque && v.principal[k + 1]?.bloque === it.bloque ? 0 : descansoDe(huecoDe(it), r) })
+  }
+  bloques()
   const dura = () => minutosVersion(v, cat)
-  const papel = (it: ItemSesion) => usados.find((u) => u.hueco.clave === it.clave)!.hueco.papel
+  const papel = (it: ItemSesion) => huecoDe(it).papel
+  // Una serie menos: las repeticiones de cada serie se reparten otra vez.
+  const menos = (it: ItemSesion, n = it.series - 1) => { v.principal = v.principal.map((x) => (x === it ? conSeries(it, n) : x)); bloques() }
 
   // Recortes de menos a más importantes. Los descansos no se tocan.
-  const quitar = (clave: string) => { v.principal = v.principal.filter((it) => it.clave !== clave) }
+  const quitar = (clave: string) => { v.principal = v.principal.filter((it) => it.clave !== clave); bloques() }
   while (dura() > limite) {
     const alReves = [...v.principal].reverse()
     const accesorio = alReves.find((it) => papel(it) === 'accesorio')
@@ -308,9 +272,9 @@ function construirVersion(
     const largo = alReves.filter((it) => it.series > 2).sort((a, b) => b.series - a.series)[0]
     const basicos = v.principal.filter((it) => papel(it) === 'principal')
     if (accesorio) quitar(accesorio.clave)
-    else if (largo) largo.series -= 1
+    else if (largo) menos(largo)
     else if (v.principal.length > 3) quitar(alReves[0]!.clave)
-    else if (alReves.some((it) => it.series > 1)) alReves.find((it) => it.series > 1)!.series = 1
+    else if (alReves.some((it) => it.series > 1)) menos(alReves.find((it) => it.series > 1)!, 1)
     else if (basicos.length > 2) quitar(basicos[basicos.length - 1]!.clave)
     else if (v.calentamiento.length > 1) v.calentamiento.pop()
     else break
@@ -324,6 +288,9 @@ function construirVersion(
     const dentro = v.principal.map((it) => PALABRA_PATRON[cat[it.ejercicioId]!.patron])
     avisos.push(`En ${limite} min priorizamos ${enumerar([...new Set(dentro)])}. Queda fuera: ${enumerar(fuera)}.`)
   }
+  // En la versión habitual se dice también qué ejercicio de la rutina no ha cabido.
+  const sinSitio = usados.filter(({ hueco }) => !v.principal.some((it) => it.clave === hueco.clave)).map(({ ejercicio }) => ejercicio.nombre)
+  if (!corta && !fuera.length && sinSitio.length) avisos.push(`En ${limite} min no cabe todo. Queda fuera: ${enumerar(sinSitio)}.`)
 
   if (!corta) {
     const c = calma(r, cat)
@@ -331,6 +298,7 @@ function construirVersion(
     if (dura() > limite) v.calma = c.slice(0, 1)
     if (dura() > limite) v.calma = []
   }
+  for (const it of v.principal) if (it.reps) it.nota = [it.nota, 'Sube el peso cuando bajan las repeticiones.'].filter(Boolean).join(' ')
   v.principal.push(...cinta(r, cat))
   return { ...v, minutos: dura(), avisos }
 }
@@ -346,30 +314,31 @@ const CONSEJOS: Record<'inicio' | 'fuerte', [string, string, string, string]> = 
   fuerte: [
     'Empieza con el peso indicado: al acabar cada serie solo deberían quedarte 2 repeticiones. Si te sobran más, sube.',
     'Si llegas al máximo de repeticiones en todas las series, sube el peso más pequeño que puedas.',
-    'Semana fuerte: una serie más en lo principal. Quédate a 1 repetición de no poder, con buena técnica.',
+    'Semana fuerte: quédate a 1 repetición de no poder, con buena técnica.',
     'Intenta mejorar el peso o las repeticiones de la primera semana.',
   ],
 }
 
-function fichaFuerza(clase: ClasePlantilla, plantilla: Plantilla, r: RespuestasEntreno, cat: Catalogo, semanaBloque: number, avisos: Set<string>): ContenidoSesion {
+function fichaFuerza(clase: ClasePlantilla, plantilla: Plantilla, r: RespuestasEntreno, cat: Catalogo, semanaBloque: number, avisos: Set<string>, suave: boolean): ContenidoSesion {
   const p = PLANTILLAS[plantilla]
   const usados = new Set<string>()
   const huecos: { hueco: Hueco; ejercicio: Ejercicio }[] = []
   for (const hueco of p.huecos) {
-    const ejercicio = elegir(hueco, r, cat, usados)
+    const ejercicio = elegir(hueco, r, cat, usados, suave)
+    const patron = patronDe(hueco, cat)
     if (ejercicio) {
       usados.add(ejercicio.id)
       huecos.push({ hueco, ejercicio })
-      if (ejercicio.patron !== hueco.patron && hueco.papel === 'principal')
-        avisos.add(`Sin opciones de ${PALABRA_PATRON[hueco.patron]}: lo cambiamos por ${PALABRA_PATRON[ejercicio.patron]}.`)
+      if (ejercicio.patron !== patron && hueco.papel === 'principal')
+        avisos.add(`Sin opciones de ${PALABRA_PATRON[patron]}: lo cambiamos por ${PALABRA_PATRON[ejercicio.patron]}.`)
     } else if (hueco.papel !== 'accesorio') {
-      avisos.add(`No queda ningún ejercicio de ${PALABRA_PATRON[hueco.patron]} compatible con lo que evitas. Las fichas van sin él.`)
+      avisos.add(`No queda ningún ejercicio de ${PALABRA_PATRON[patron]} compatible con lo que evitas. Las fichas van sin él.`)
     }
   }
   return {
     version: 1, clase, titulo: p.titulo, enfasis: p.enfasis, consejo: CONSEJOS[nivelDe(r) === 1 ? 'inicio' : 'fuerte'][semanaBloque % SEMANAS_BLOQUE]!,
-    habitual: construirVersion(huecos, r, cat, r.minutos, semanaBloque, false),
-    corta: construirVersion(huecos, r, cat, r.minutosPrisa, semanaBloque, true),
+    habitual: construirVersion(huecos, r, cat, r.minutos, suave, false),
+    corta: construirVersion(huecos, r, cat, r.minutosPrisa, suave, true),
   }
 }
 
@@ -402,21 +371,21 @@ function fichaSuave(clase: 'MOV' | 'CAR', r: RespuestasEntreno, cat: Catalogo, a
 
 // ───────────── Plan ─────────────
 
-/** Cuántos días son de fuerza: crecen con los días que se entrena y con la experiencia. Siempre queda alguno suave a partir de seis. */
-export function diasDeFuerza(r: RespuestasEntreno, n: number): number {
-  if (n <= 3) return n
-  // Alternar torso y pierna necesita poder trabajar las dos zonas.
-  const evita = (...ps: Patron[]) => ps.every((p) => r.evitar.patrones.includes(p))
-  if (evita('rodilla') || evita('bisagra') || evita('empuje-horizontal', 'empuje-vertical') || evita('traccion-horizontal', 'traccion-vertical')) return 3
-  return nivelDe(r) === 1 ? (n === 4 ? 3 : 4) : nivelDe(r) === 2 ? (n <= 5 ? 4 : 5) : Math.min(n, 5)
+/** Cuántos días son de fuerza: la rutina tiene tres. Con más días, los demás son de cardio o movilidad. */
+export function diasDeFuerza(_r: RespuestasEntreno, n: number): number {
+  return Math.min(n, 3)
 }
+
+/** Marina hace la rutina con las variantes suaves; Jaime, tal como la escribió su entrenador. */
+export const esSuave = (usuarioId: string): boolean => usuarioId === 'marina'
 
 const CLASES: ClasePlantilla[] = ['A', 'B', 'C', 'D', 'E']
 function repartoSemanal(r: RespuestasEntreno, dias: readonly DiaSemana[]): { dia: DiaSemana; clase: ClasePlantilla; plantilla?: Plantilla }[] {
   const n = dias.length
   const cuantos = diasDeFuerza(r, n)
   const fuerza = n <= 3 ? [...dias] : repartirDias(cuantos, dias)
-  const plantillas: Plantilla[] = n === 1 ? ['U'] : cuantos <= 3 ? ['A', 'B', 'C'] : ['T1', 'P1', 'T2', 'P2', 'T3']
+  // Un solo día: el de cuerpo completo. Dos: tren inferior y superior.
+  const plantillas: Plantilla[] = n === 1 ? ['C'] : ['A', 'B', 'C']
   const suaves: ClasePlantilla[] = quiereCardio(r) || nivelDe(r) > 1 ? ['CAR', 'MOV'] : ['MOV', 'CAR']
   let f = 0
   let s = 0
@@ -443,7 +412,7 @@ export function generarSemana(args: {
   const sesiones = reparto.map(({ dia, clase, plantilla }, i): SesionGenerada => ({
     id: uuidDe(`${usuarioId}|${semana}|${i + 1}`), semana, orden: i + 1, fecha: diaDeSemana(semana, dia),
     tipo: plantilla ? 'fuerza' : 'complementaria',
-    contenido: !plantilla ? fichaSuave(clase === 'CAR' ? 'CAR' : 'MOV', r, catalogo, semanaBloque) : fichaFuerza(clase, plantilla, r, catalogo, semanaBloque, avisos),
+    contenido: !plantilla ? fichaSuave(clase === 'CAR' ? 'CAR' : 'MOV', r, catalogo, semanaBloque) : fichaFuerza(clase, plantilla, r, catalogo, semanaBloque, avisos, esSuave(usuarioId)),
   }))
   return { semana, modo, objetivo: sesiones.length, sesiones }
 }
@@ -470,22 +439,20 @@ export function generarPlan(args: {
   }
 }
 
-const NUMERO = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco']
-const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-
 function explicar(r: RespuestasEntreno): string[] {
   const n = r.diasPorSemana
   const x = [`${n === 1 ? 'Un entrenamiento' : `${n} entrenamientos`} de hasta ${r.minutos} min: ${listaDias([...r.dias].sort((a, b) => a - b))}.`]
-  const f = diasDeFuerza(r, n)
-  if (n >= 4) x.push(`${f === n ? 'Todos' : mayuscula(NUMERO[f]!)} son de fuerza${f > 3 ? ', alternando torso y pierna' : ''}${f === n ? '' : `; ${n - f === 1 ? 'el otro es' : 'los demás son'} de cardio o movilidad`}.`)
-  x.push(nivelDe(r) === 1 ? 'Empiezas con máquinas y movimientos fáciles de aprender.' : nivelDe(r) === 2 ? 'Combinas máquinas y mancuernas, con variantes intermedias.' : 'Usas más peso libre, 4 o 5 series en lo principal y cargas exigentes.')
+  const partes = n === 1 ? 'cuerpo completo' : n === 2 ? 'tren inferior y tren superior' : 'tren inferior, tren superior y cuerpo completo'
+  x.push(`Es la rutina de un entrenador personal: ${partes}.`)
+  if (n >= 4) x.push(`Tres son de fuerza; ${n === 4 ? 'el otro es' : 'los demás son'} de cardio o movilidad.`)
   x.push({
-    peso: 'Fuerza con descansos cortos para no parar.',
-    habito: 'Los movimientos se repiten de una semana a otra para que entrenar sea fácil de mantener.',
-    fuerza: 'Más series en los movimientos principales y descansos más largos.',
-    resistencia: 'Más repeticiones y descansos breves.',
+    peso: 'Tal como está escrita, con descansos cortos.',
+    habito: 'Con una serie menos en cada ejercicio: más corta y fácil de mantener.',
+    fuerza: 'Con menos repeticiones, más peso y descansos largos.',
+    resistencia: 'Con más repeticiones y descansos breves.',
   }[r.objetivo])
-  x.push(`Cada entrenamiento de fuerza acaba con ${KM_CINTA} km de cinta, como mínimo, caminando o corriendo. Van aparte de los minutos.`)
+  x.push(nivelDe(r) === 1 ? 'Empiezas con pesos ligeros y tres series como mucho.' : nivelDe(r) === 2 ? 'Empiezas con pesos medios.' : 'Empiezas con pesos exigentes.')
+  x.push(`Cada entrenamiento de fuerza acaba con ${kmCinta(r)} km de cinta, como mínimo, caminando o corriendo. Van aparte de los minutos.`)
   x.push(`Con prisa, cada ficha tiene una versión de hasta ${r.minutosPrisa} min con los mismos movimientos principales.`)
   if (r.evitar.ejercicios.length || r.evitar.patrones.length) x.push('Hemos quitado lo que prefieres evitar y puesto alternativas del mismo tipo cuando las hay.')
   return x
@@ -522,8 +489,8 @@ export function versionEnCasa(v: VersionSesion, r: RespuestasEntreno, cat: Catal
     usados.add(destino.id)
     if (destino.id === e.id) return [it]
     // Un peso ajustado es del ejercicio, no del hueco.
-    const resto = sinPeso(it)
-    if (destino.medida === e.medida) return [{ ...resto, ejercicioId: destino.id }]
+    if (destino.medida === e.medida) return [{ ...sinPeso(it), ejercicioId: destino.id }]
+    const resto = sinReps(sinPeso(it))
     const [min, max] = destino.medida === 'segundos' ? [20, 30] : destino.medida === 'minutos' ? [4, 8] : [8, 12]
     return [{ ...resto, ejercicioId: destino.id, min: min!, max: max! }]
   }

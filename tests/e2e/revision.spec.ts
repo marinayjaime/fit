@@ -18,7 +18,7 @@ test('F6 · una sesión eliminada deja de ser lo de hoy, su día queda libre y n
   await page.goto('./#/entreno')
   await dia(page, 'lunes, 21 de diciembre').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Eliminar entreno' }).click()
-  await expect(page.getByRole('dialog', { name: 'Eliminar entreno' })).toContainText('Se quita Piernas y empuje del lunes, 21 de diciembre.')
+  await expect(page.getByRole('dialog', { name: 'Eliminar entreno' })).toContainText('Se quita Tren inferior del lunes, 21 de diciembre.')
   await page.getByRole('dialog', { name: 'Eliminar entreno' }).getByRole('button', { name: 'Eliminar entreno' }).click()
   await expect(page.getByText('Entreno eliminado.')).toBeVisible()
   await expect(page.getByText('0 de 2 sesiones').first()).toBeVisible()

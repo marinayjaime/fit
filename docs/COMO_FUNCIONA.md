@@ -4,18 +4,35 @@ La propuesta se calcula con reglas fijas, sin IA: las mismas respuestas, con el 
 
 ## Entrenamiento
 
+### La rutina
+
+El plan es una rutina de tres días que un entrenador personal preparó para Jaime. Él la tiene tal como está escrita. Marina hace la misma estructura con una variante más suave donde la rutina pide barra, colgarse, rueda o peso en una pierna. El perfil decide la variante; dentro de la sesión, «Cambiar» permite pasar de una a otra.
+
+| Día | Rutina (Jaime) | Variante suave (Marina) |
+| --- | --- | --- |
+| A. Tren inferior | Sentadilla con barra 12-12-10-10; zancada hacia atrás con mancuernas 3 × 10 por lado; peso muerto rumano con mancuernas 3 × 15; empuje de cadera con barra 12-12-10-10; biserie de extensión de cuádriceps 12-12-10 y rodillas al pecho colgado 3 × 25 | Sentadilla con mancuerna al pecho; zancada hacia atrás sin peso; empuje de cadera con mancuerna; rodillas al pecho tumbada 3 × 15 |
+| B. Tren superior | Jalón al pecho 15-15-12-10; press de hombros con mancuernas 3 × 12; face pull 3 × 15; remo sentado 12-12-10-10; press de pecho con mancuernas 3 × 12; rueda abdominal 3 × 15 | Plancha frontal 3 × 30 s en lugar de la rueda |
+| C. Cuerpo completo | Biseries de subida al cajón y remo a una mano (3 × 10 por lado); sentadilla búlgara 3 × 12 por lado y fondos en banco 3 × 15; pullover y tríceps en polea 3 × 15; prensa 3 × 12 y curl femoral 3 × 15. Triserie de sit-up, giro ruso y elevación de piernas, 3 × 20 | Zancada hacia atrás en lugar de la búlgara; fondos 3 × 10; abdomen con 15, 16 y 12 repeticiones |
+
+Lo que la rutina escribe como «3 × 20 (10/10)» se cuenta por lado: 10 con cada pierna o brazo.
+
+- **Series con peso creciente.** «12-12-10-10» son las repeticiones de cada serie. Cuando bajan, la app propone un salto más de peso en esa serie y avisa: «Sube el peso cuando bajan las repeticiones».
+- **Biseries y triseries.** Los ejercicios del bloque se hacen seguidos, sin descanso entre ellos, y se descansa al acabar la vuelta. En la sesión, al marcar una serie del primero se pasa sola al siguiente; al marcar la del último empieza el descanso y se vuelve al primero. Todos dan las mismas vueltas.
+
 ### 1. Objetivo
+
+La rutina es la misma; el objetivo cambia cuánto se hace de cada cosa.
 
 | Objetivo | Efecto |
 | --- | --- |
-| Perder peso de forma sostenible | 12-15 repeticiones y 60 s de descanso. Al empezar, 75 s |
-| Coger hábito | 12-15 repeticiones. Quien empieza no tiene accesorios, para que la ficha sea corta |
-| Ganar fuerza | 8-10 repeticiones y 120 s de descanso, con una serie más (máximo 5). Al empezar: 10-12 y 90 s |
-| Mejorar la resistencia | 15-20 repeticiones y 45 s de descanso |
+| Perder peso de forma sostenible | Tal como está escrita, con 60 s de descanso y 6 km de cinta |
+| Coger hábito | Una serie menos en cada ejercicio (mínimo dos), 75 s de descanso y 5 km de cinta |
+| Ganar fuerza | Menos repeticiones (20→15, 15→12, 12→10, 10→8), para usar más peso, y 120 s de descanso en lo principal (90 s al empezar y en accesorios). 5 km de cinta |
+| Mejorar la resistencia | Más repeticiones (10→12, 12→15, 15→20, 20→25), 45 s de descanso y 7 km de cinta |
 
-El segundo objetivo, opcional, solo influye en el orden de los días suaves.
+El abdomen no cambia con el objetivo y siempre descansa 45 s. El segundo objetivo, opcional, solo influye en el orden de los días suaves. La adaptación por objetivo y la variante suave son criterio de este proyecto: el entrenador solo escribió la rutina. Ver [FUENTES.md](FUENTES.md).
 
-Todos los entrenos de fuerza, también en la versión con prisa, acaban con la cinta: 5 km como mínimo, caminando o corriendo. Es el último ejercicio antes de estirar, se mide en kilómetros y va aparte de los minutos de la ficha («50 min + 5 km»). Ya no hay otro tramo de cardio dentro de la sesión.
+Todos los entrenos de fuerza, también en la versión con prisa, acaban con la cinta: 5 km como mínimo (6 o 7 según el objetivo), caminando o corriendo. Es el último ejercicio antes de estirar, se mide en kilómetros y va aparte de los minutos de la ficha («50 min + 5 km»). Ya no hay otro tramo de cardio dentro de la sesión.
 
 No existe forma de elegir de dónde se pierde grasa, así que la app no lo ofrece. Ver [FUENTES.md](FUENTES.md).
 
@@ -25,44 +42,36 @@ Primero se elige cuántos y después cuáles, en «Seleccionar días»: la app n
 
 | Días | Sesiones |
 | --- | --- |
-| 1 | Una sesión única con los patrones principales |
-| 2 | A y B |
-| 3 | A, B y C |
-| 4 a 7 | Más fuerza cuanta más experiencia (tabla siguiente) y el resto, cardio o movilidad |
+| 1 | Cuerpo completo |
+| 2 | Tren inferior y tren superior |
+| 3 | Tren inferior, tren superior y cuerpo completo |
+| 4 a 7 | Los tres de la rutina y el resto, cardio o movilidad |
 
-| Días de fuerza con | 4 días | 5 días | 6 días | 7 días |
-| --- | --- | --- | --- | --- |
-| Empiezo, Estoy retomándolo | 3 | 4 | 4 | 4 |
-| Entreno a veces | 4 | 4 | 5 | 5 |
-| Entreno con regularidad | 4 | 5 | 5 | 5 |
-
-Con cuatro o cinco días de fuerza se alternan torso y pierna, para que cada zona descanse un día. Si se evita una zona entera, se queda en tres días de cuerpo completo. El cardio de quien ya entrena es por intervalos: 1 min fuerte y 2 min cómodos.
+El cardio de quien ya entrena es por intervalos: 1 min fuerte y 2 min cómodos.
 
 Al principio no hay ningún día elegido. Al tocar cuántos, la app pone los que mejor reparten el descanso y la persona los cambia si quiere. El número y los días van siempre a la par.
 
 ### 3. Tiempo
 
-Cada ficha tiene versión habitual y versión con prisa, construidas desde los mismos ejercicios. La duración suma calentamiento, series, descansos y cambios de ejercicio.
+Cada ficha tiene versión habitual y versión con prisa, construidas desde los mismos ejercicios. La duración suma calentamiento, series, descansos y cambios de ejercicio. La versión con prisa deja fuera los accesorios y no pasa de tres series.
 
-Si no cabe todo, se recorta en este orden: accesorios, series a partir de la tercera (empezando por el ejercicio que más tiene), ejercicios del final, series restantes y calentamiento. Los descansos no se acortan. Si un patrón queda fuera, la vista previa lo dice.
+Si no cabe todo, se recorta en este orden: accesorios, series a partir de la tercera (empezando por el ejercicio que más tiene), ejercicios del final, series restantes y calentamiento. Los descansos no se acortan. Al quitar una serie a un ejercicio con repeticiones propias se conservan la primera y la última. La ficha dice qué ejercicio de la rutina ha quedado fuera. El día de cuerpo completo, entero, pide algo más de una hora.
 
 El tiempo es un máximo. Una ficha puede durar menos si ya incluye todo lo necesario.
 
 ### 4. Experiencia
 
-| Respuesta | Nivel | Series principales en las 4 semanas |
+| Respuesta | Nivel | Efecto |
 | --- | --- | --- |
-| Empiezo, Estoy retomándolo | 1: máquinas y movimientos fáciles de aprender | 3, 3, 3, 3 |
-| Entreno a veces | 2: máquinas y mancuernas | 3, 3, 4, 4 |
-| Entreno con regularidad | 3: más peso libre | 4, 4, 5, 4 |
+| Empiezo, Estoy retomándolo | 1 | Pesos de partida ligeros y tres series como mucho |
+| Entreno a veces | 2 | Pesos de partida medios y todas las series |
+| Entreno con regularidad | 3 | Pesos de partida exigentes y todas las series |
 
-Accesorios y tronco llevan dos series al empezar y tres en los otros niveles, que además suman uno o dos ejercicios si queda tiempo.
+**Peso de cada ejercicio.** Todo lo que lleva barra, mancuernas, máquina o polea dice con cuánto hacerlo (`src/dominio/cargas.ts`):
 
-**Peso de cada ejercicio.** Todo lo que lleva mancuernas, máquina o polea dice con cuánto hacerlo (`src/dominio/cargas.ts`):
-
-- La primera vez es una parte del peso corporal, según el ejercicio y la experiencia, redondeada hacia abajo. Sin peso apuntado se cuenta con 60 kg. Son valores orientativos de este proyecto, sin validar por un profesional.
+- La primera vez es una parte del peso corporal, según el ejercicio y la experiencia, redondeada hacia abajo. Sin peso apuntado se cuenta con 60 kg. Con barra nunca es menos de 20 kg, lo que pesa la barra sola. Son valores orientativos de este proyecto, sin validar por un profesional.
 - Después, lo que se levantó la última vez.
-- Si en todas las series se llegó al máximo de repeticiones, se propone el siguiente peso: 1 o 2 kg en mancuernas, 2,5 en polea y 5 en máquina.
+- Si en todas las series se llegó a las repeticiones pedidas, se propone el siguiente peso: 1 o 2 kg en mancuernas, 2,5 en polea o con barra y 5 en máquina. En las series con peso creciente la referencia es el peso de la primera.
 
 Siempre se puede escribir otro. La referencia es cuánto cuesta: quien empieza acaba cada serie pudiendo hacer 2 o 3 repeticiones más; el resto, 1 o 2.
 
@@ -74,15 +83,15 @@ Activada a mitad de semana, el objetivo es lo ya hecho más lo que todavía cabe
 
 ### Después de cada entreno
 
-Al finalizar se pregunta «¿Qué tal ha ido el entreno?». Se puede saltar: el entreno ya está guardado. La respuesta queda en el propio entreno y se ve en Progreso. Nada cambia hasta pulsar «Aceptar ajuste», y solo cambia la siguiente sesión pendiente de esa persona.
+Al finalizar se pregunta «¿Qué tal ha ido el entreno?». Se puede saltar: el entreno ya está guardado. La respuesta queda en el propio entreno y se ve en Progreso. Nada cambia hasta pulsar «Aceptar ajuste», y solo cambia una sesión de esa persona: la primera pendiente que repite algún movimiento del entreno de hoy. Tras el tren inferior, por ejemplo, el ajuste va al cuerpo completo y no al tren superior.
 
 | Respuesta | Qué se propone |
 |---|---|
 | Demasiado fácil | En un ejercicio del mismo movimiento, el siguiente peso si sube como mucho un 15 %; si no, 2 repeticiones más, siempre que la sesión siga cabiendo en el tiempo elegido. Lo que ya iba a subir no sube dos veces |
 | Justo | «Seguimos con el plan previsto» |
-| Demasiado exigente | Una serie menos en uno o dos ejercicios del mismo movimiento, sin bajar de dos series. Si no se puede, la versión con prisa |
+| Demasiado exigente | Una serie menos en uno o dos ejercicios del mismo movimiento, y en sus compañeros de biserie, sin bajar de dos series. Si no se puede, la versión con prisa |
 
-El plan se queda como está si la siguiente sesión se movió a mano o es de una semana complicada, si no comparte movimientos con la de hoy (sin contar abdomen, accesorios, cardio ni movilidad) o si ya lleva un ajuste. Volver a hacer el plan descarta el ajuste. Las reglas están en `src/dominio/ajuste.ts`.
+El plan se queda como está si esa sesión se movió a mano, es de una semana complicada o ya lleva un ajuste, o si no queda ninguna que comparta movimientos con la de hoy (sin contar abdomen, accesorios, cardio ni movilidad). Volver a hacer el plan descarta el ajuste. Las reglas están en `src/dominio/ajuste.ts`.
 
 ## Lo que ya no se pregunta
 

@@ -1,5 +1,5 @@
 import { llevaCarga, pesoTexto, salto, type PesoSugerido } from './cargas.ts'
-import { minutosVersion, type Catalogo } from './entreno.ts'
+import { conSeries, minutosVersion, type Catalogo } from './entreno.ts'
 import { protegida, type Contexto, type SemanaGuardada, type SesionGuardada } from './planificacion.ts'
 import type { ClasePlantilla, ContenidoSesion, Ejercicio, FechaCivil, ItemSesion, RespuestasEntreno, VersionSesion } from './tipos.ts'
 
@@ -20,16 +20,20 @@ const AUMENTO_MAXIMO = 0.15
 const REPETICIONES_MAS = 2
 const EJERCICIOS_MENOS = 2
 
-/** La siguiente sesión por hacer, de hoy en adelante. */
-export function siguientePendiente(sesiones: readonly SesionGuardada[], c: Contexto, hoy: FechaCivil, actual: string | null): SesionGuardada | undefined {
+/** Las sesiones por hacer, de hoy en adelante y en orden. */
+function pendientes(sesiones: readonly SesionGuardada[], c: Contexto, hoy: FechaCivil, actual: string | null): SesionGuardada[] {
   return [...sesiones].sort((a, b) => a.fecha.localeCompare(b.fecha))
-    .find((s) => s.id !== actual && s.fecha >= hoy && s.estado === 'planificada' && !c.conVisita.has(s.id) && !c.conEntreno.has(s.id))
+    .filter((s) => s.id !== actual && s.fecha >= hoy && s.estado === 'planificada' && !c.conVisita.has(s.id) && !c.conEntreno.has(s.id))
 }
+
+/** La siguiente sesión por hacer, de hoy en adelante. */
+export const siguientePendiente = (sesiones: readonly SesionGuardada[], c: Contexto, hoy: FechaCivil, actual: string | null): SesionGuardada | undefined => pendientes(sesiones, c, hoy, actual)[0]
 
 const rango = (i: Pick<ItemSesion, 'min' | 'max'>) => (i.min === i.max ? `${i.max}` : `${i.min}-${i.max}`)
 
 /**
- * Qué cambiaría en la siguiente sesión según cómo ha ido esta. No guarda nada ni
+ * Qué cambiaría según cómo ha ido este entreno. La rutina reparte el cuerpo por días, así que el
+ * ajuste va a la primera sesión por hacer que repite alguno de sus movimientos. No guarda nada ni
  * encadena ajustes: como mucho uno por sesión, y siempre calculado sobre el plan.
  */
 export function proponerAjuste(args: {
@@ -41,24 +45,25 @@ export function proponerAjuste(args: {
   peso: (i: ItemSesion, e: Ejercicio) => PesoSugerido | null
 }): Propuesta {
   const { valoracion, entreno, respuestas: r, catalogo: cat } = args
-  const sesion = siguientePendiente(args.sesiones, args.contexto, args.hoy, entreno.sesionId)
+  const cola = pendientes(args.sesiones, args.contexto, args.hoy, entreno.sesionId)
   if (valoracion === 'justo') return { tipo: 'igual', motivo: null }
-  if (!sesion) return { tipo: 'igual', motivo: 'No queda ninguna sesión pendiente.' }
+  if (!cola.length) return { tipo: 'igual', motivo: 'No queda ninguna sesión pendiente.' }
+  const distinta: Propuesta = { tipo: 'igual', motivo: 'No hay por delante una sesión parecida.' }
+  const evitado = (e: Ejercicio) => r.evitar.ejercicios.includes(e.id) || r.evitar.patrones.includes(e.patron)
+  const hechos = entreno.contenido.ficha.principal.flatMap((i) => cat[i.ejercicioId] ?? [])
+  const comparablesDe = (c: ContenidoSesion) => c.habitual.principal.flatMap((i) => {
+    const e = cat[i.ejercicioId]
+    return e && !evitado(e) && !COMUNES.includes(e.patron) && hechos.some((x) => x.patron === e.patron) ? [{ i, e, mismo: hechos.some((x) => x.id === e.id) }] : []
+  })
+  const esSuave = SUAVES.includes(entreno.contenido.clase)
+  const sesion = cola.find((s) => (esSuave ? s.contenido.clase === entreno.contenido.clase : !SUAVES.includes(s.contenido.clase) && comparablesDe(s.contenido).length > 0))
+  if (!sesion) return distinta
   const { contenido } = sesion
   if (contenido.ajuste?.entreno === entreno.id) return { tipo: 'aceptado', sesion }
   if (contenido.ajuste) return { tipo: 'igual', motivo: 'Tu próxima sesión ya está ajustada.' }
   if (protegida(sesion, args.contexto, args.hoy) || args.semanas.some((s) => s.semana === sesion.semana && s.manual)) return { tipo: 'igual', motivo: 'La próxima la cambiaste tú: se queda como está.' }
 
-  const distinta: Propuesta = { tipo: 'igual', motivo: 'La próxima sesión es muy distinta.' }
-  const suave = SUAVES.includes(contenido.clase)
-  if (suave !== SUAVES.includes(entreno.contenido.clase) || (suave && contenido.clase !== entreno.contenido.clase)) return distinta
-  const evitado = (e: Ejercicio) => r.evitar.ejercicios.includes(e.id) || r.evitar.patrones.includes(e.patron)
-  const hechos = entreno.contenido.ficha.principal.flatMap((i) => cat[i.ejercicioId] ?? [])
-  const comparables = contenido.habitual.principal.flatMap((i) => {
-    const e = cat[i.ejercicioId]
-    return e && !evitado(e) && !COMUNES.includes(e.patron) && hechos.some((x) => x.patron === e.patron) ? [{ i, e, mismo: hechos.some((x) => x.id === e.id) }] : []
-  })
-  if (!suave && !comparables.length) return distinta
+  const comparables = comparablesDe(contenido)
 
   const conAjuste = (x: Partial<ContenidoSesion>, cambios: string[], version?: 'corta'): Propuesta =>
     ({ tipo: 'ajuste', sesion, cambios, contenido: { ...contenido, ...x, ajuste: { entreno: entreno.id, ...(version ? { version } : {}) } } })
@@ -80,7 +85,7 @@ export function proponerAjuste(args: {
         return conAjuste({ habitual: poner(contenido.habitual), corta: poner(contenido.corta) }, [`${e.nombre}: ${pesoTexto(e, pesoKg)}, en lugar de ${peso.kg.toLocaleString('es-ES')} kg.`])
       }
       if (e.medida !== 'repeticiones') continue
-      const subir = (v: VersionSesion) => cambiar(v, [i.clave], (x) => ({ ...x, min: x.min + REPETICIONES_MAS, max: x.max + REPETICIONES_MAS }))
+      const subir = (v: VersionSesion) => cambiar(v, [i.clave], (x) => ({ ...x, min: x.min + REPETICIONES_MAS, max: x.max + REPETICIONES_MAS, ...(x.reps ? { reps: x.reps.map((n) => n + REPETICIONES_MAS) } : {}) }))
       const habitual = subir(contenido.habitual), corta = subir(contenido.corta)
       if (habitual.minutos > r.minutos) continue
       return conAjuste({ habitual, corta: corta.minutos > r.minutosPrisa ? contenido.corta : corta }, [`${e.nombre}: ${i.min + REPETICIONES_MAS}-${i.max + REPETICIONES_MAS} repeticiones, en lugar de ${rango(i)}.`])
@@ -90,8 +95,10 @@ export function proponerAjuste(args: {
 
   const menos = comparables.filter(({ i }) => i.series > 2).sort((a, b) => b.i.series - a.i.series).slice(0, EJERCICIOS_MENOS)
   if (menos.length) {
-    const habitual = cambiar(contenido.habitual, menos.map(({ i }) => i.clave), (i) => ({ ...i, series: i.series - 1 }))
-    return conAjuste({ habitual }, [...menos.map(({ i, e }) => `${e.nombre}: ${i.series - 1} series, en lugar de ${i.series}.`), `Duración: ${habitual.minutos} min, en lugar de ${contenido.habitual.minutos}.`])
+    // En una biserie todos dan las mismas vueltas: si baja uno, bajan sus compañeros.
+    const bajan = contenido.habitual.principal.filter((x) => menos.some(({ i }) => i.clave === x.clave || (!!i.bloque && i.bloque === x.bloque)))
+    const habitual = cambiar(contenido.habitual, bajan.map((i) => i.clave), (i) => conSeries(i, i.series - 1))
+    return conAjuste({ habitual }, [...bajan.map((i) => `${cat[i.ejercicioId]!.nombre}: ${i.series - 1} series, en lugar de ${i.series}.`), `Duración: ${habitual.minutos} min, en lugar de ${contenido.habitual.minutos}.`])
   }
   if (contenido.corta.minutos < contenido.habitual.minutos) return conAjuste({}, [`Versión con prisa: ${contenido.corta.minutos} min, en lugar de ${contenido.habitual.minutos}.`], 'corta')
   return { tipo: 'igual', motivo: null }

@@ -35,6 +35,14 @@ Se retiró toda la parte de alimentación: Menú, Recetas, Compra y las pregunta
 - Con la sesión en marcha, deslizar hacia un lado también pasa de ejercicio.
 - Al abrir una hoja, el foco va al título y no a la X.
 
+## La rutina en la sesión (21-12-2026)
+
+- Los entrenos del plan se llaman «Tren inferior», «Tren superior» y «Cuerpo completo».
+- Si cada serie tiene sus repeticiones se escriben todas, «12-12-10-10 rep.», y cada fila de la tabla propone las suyas y el peso que toca.
+- Una biserie o triserie va rotulada, con una banda azul que une sus ejercicios, en la ficha, en «Lista completa» y en la vista previa del plan.
+- Con la sesión en marcha, el ejercicio dice con cuál va seguido. Al marcar una serie se pasa solo al siguiente del bloque; al acabar la vuelta empieza el descanso y se vuelve al primero.
+- La ficha avisa del ejercicio de la rutina que no ha cabido en el tiempo elegido.
+
 ## Las seis preguntas
 
 Objetivo, peso (opcional), días de entreno, tiempo, experiencia y semana complicada. Una por pantalla, con barra de avance y «Siguiente» siempre abajo. Sin la barra de secciones mientras se contesta.

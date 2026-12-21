@@ -2,10 +2,10 @@
 
 **Autoría:** los vídeos y las fotos de los ejercicios son originales de FIT. La persona, las máquinas y los movimientos se modelan y se graban con Blender desde `scripts/videos/`. No se usan modelos, fotos ni vídeos de terceros, así que no hay licencias externas que cumplir.
 
-- **Archivos:** en `public/videos/`, `<id>.mp4` (movimiento completo, ida y vuelta), `<id>-1.webp` (inicio) y `<id>-2.webp` (final). 38 movimientos.
+- **Archivos:** en `public/videos/`, `<id>.mp4` (movimiento completo, ida y vuelta), `<id>-1.webp` (inicio) y `<id>-2.webp` (final). 53 movimientos.
 - **Formato:** vídeo H.264 de 960 × 720 a 30 fotogramas por segundo, sin sonido y en bucle. Fotos de 640 × 480.
 - **Sin conexión:** la app los guarda al abrirse por primera vez.
-- **Fecha de revisión:** 2026-12-16, en fotogramas de inicio, mitad y final de cada movimiento.
+- **Fecha de revisión:** 2026-12-21, en fotogramas de inicio, mitad y final de cada movimiento. Ese día se rehízo la figura (cara, piel, músculo y ropa), se volvieron a grabar todos los vídeos y se añadieron los 15 de la rutina.
 - **Alcance:** las referencias se consultaron para contrastar la técnica; no se copió ninguna imagen ni texto. Es una revisión editorial, no una validación de un profesional sanitario o del ejercicio.
 
 | Id | Movimiento | Patrón | Referencia de técnica consultada |
@@ -48,6 +48,21 @@
 | `rotacion-toracica` | Rotación de espalda a cuatro apoyos | Movilidad | Sin referencia externa abierta; revisión visual propia |
 | `estiramiento-pecho-pared` | Estiramiento de pecho en el marco | Movilidad | Sin referencia externa abierta; revisión visual propia |
 | `estiramiento-gemelo-pared` | Estiramiento de gemelo en la pared | Movilidad | [orthoinfo.org](https://www.orthoinfo.org/bodypart/kneelower-leg/knee-conditioning-program/) |
+| `sentadilla-barra` | Sentadilla con barra | Piernas (rodilla) | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `zancada-mancuernas` | Zancada hacia atrás con mancuernas | Piernas (rodilla) | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `hip-thrust-barra` | Empuje de cadera con barra | Bisagra de cadera | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `extension-cuadriceps` | Extensión de cuádriceps en máquina | Piernas (rodilla) | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `sentadilla-bulgara` | Sentadilla búlgara | Piernas (rodilla) | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `face-pull` | Face pull en polea | Remo | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `pullover-mancuerna` | Pullover con mancuerna | Jalón | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `fondos-banco` | Fondos de tríceps en banco | Accesorios | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `triceps-polea` | Extensión de tríceps en polea | Accesorios | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `rodillas-pecho-colgado` | Rodillas al pecho colgado | Tronco | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `rodillas-pecho-tumbado` | Rodillas al pecho tumbado | Tronco | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `elevacion-piernas-tumbado` | Elevación de piernas tumbado | Tronco | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `rueda-abdominal` | Rueda abdominal | Tronco | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `sit-up` | Sit-up con peso | Tronco | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
+| `giro-ruso` | Giro ruso con peso | Tronco | Sin referencia externa abierta; ejercicio de la rutina del entrenador, revisión visual propia |
 
 ## Cómo cambiar o añadir un vídeo
 

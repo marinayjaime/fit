@@ -1,4 +1,4 @@
-"""Los 38 movimientos. Cada uno es una función del tiempo: t = 0 posición inicial, t = 1 posición final.
+"""Los 53 movimientos. Cada uno es una función del tiempo: t = 0 posición inicial, t = 1 posición final.
 
 `ciclo` = True para los que no van y vuelven (andar, pedalear): t recorre la vuelta entera.
 Coordenadas en metros, con la persona mirando hacia +x y su izquierda en +y.
@@ -592,3 +592,215 @@ def f(c, t):
     d['pieD'] = {'p': V(fijo, -c.cadera_y - .01, c.tobillo), 'rodilla': V(1, 0, 0), 'rot': Z(-1)}
     for l, s in (('I', 1), ('D', -1)): d['mano' + l] = mano((.545, s * .20, 1.27), (-.5, s * .6, -1), (.10, 0, 1), (1, 0, 0), .04)
     return d, lambda: pared(.590)
+
+
+# ───────────── Rutina de tres días ─────────────
+
+def barra(c, largo=1.86, disco=.205, eje=(0, 1, 0)):
+    """Barra larga con un disco a cada lado."""
+    c = np.asarray(c, float); e = norm(np.asarray(eje, float)); o = [tubo(c - e * largo / 2, c + e * largo / 2, .0135, ACERO())]
+    for s in (1, -1):
+        a = c + e * s * (largo / 2 - .30)
+        o += [tubo(a - e * s * .014, a + e * s * .008, .034, ACERO()), tubo(a, c + e * s * largo / 2, .024, ACERO()), tubo(a + e * s * .010, a + e * s * .055, disco, NEGRO(), 56), tubo(a + e * s * .052, a + e * s * .060, disco * .42, AZUL(), 40)]
+    return o
+
+
+def a_los_lados(d, c, pel, R, sep=.075):
+    """Una mancuerna en cada mano, con los brazos caídos. Devuelve dónde va cada una."""
+    hs = pel + R @ V(-.018, 0, c.hombro_z - c.z_pelvis); o = {}
+    for l, s in (('I', 1), ('D', -1)):
+        p = V(hs[0] + .03, s * (c.hombro_y + sep), hs[2] - c.brazo - c.ante - .060); o[l] = p
+        d['mano' + l] = agarre(p, (1, 0, 0), (-1, s * .4, 0), (0, 0, -1), l, palma=(0, -s, 0))
+    return o
+
+
+def banco_cruzado(x, z=.45):
+    """Banco puesto de través: se ve su lado largo."""
+    o = [cojin((x, 0, z - .05), (.30, 1.10, .10)), tubo((x, -.45, z - .15), (x, .45, z - .15), .028, AZUL())]
+    for s in (1, -1): o += [tubo((x, s * .38, .03), (x, s * .38, z - .11), .028, AZUL()), tubo((x - .20, s * .38, .028), (x + .20, s * .38, .028), .028, AZUL())]
+    return o
+
+
+def al_pecho(d, pel, R, q, y=None):
+    """Las dos manos sujetan una mancuerna contra el pecho, en `q`."""
+    arr = R @ V(0, 0, 1); ad = R @ V(1, 0, 0); lat = R @ V(0, 1, 0)
+    for l, s in (('I', 1), ('D', -1)): d['mano' + l] = mano(q + arr * (-.075) + lat * s * .060 - ad * .01, R @ V(-.2, s * .55, -1), norm(arr * .9 + ad * .35), -lat * s + arr * .3, .25)
+    return lambda: mancuerna(q + arr * .02, arr, .062, .16)
+
+
+@ejercicio('sentadilla-barra', cam=((0, 0, .86), 38, 5, 5.8))
+def f(c, t):
+    h = grados(c.z_pelvis - .012, .50, t); x = grados(0, -.24, t); inc = grados(4, 40, t); L = c.hombro_z - c.z_pelvis
+    R = Y(inc); pel = V(x, 0, h); d = {'pelvis': pel, 'rot': R, 'vientre': Y(0), 'torax': Y(grados(0, -4, t)), 'cuello': Y(-inc * .5), 'cabeza': Y(-inc * .3)}
+    pies(d, c, .02, .085, polo=.45, giro=20)
+    b = pel + R @ V(-.092, 0, L + .028)
+    for l, s in (('I', 1), ('D', -1)): d['mano' + l] = agarre(b + V(0, s * .36, 0), (0, 1, 0), R @ V(-.45, s * .35, -1), R @ V(.12, 0, 1), l, palma=R @ V(1, 0, -.12))
+    return d, lambda: barra(b)
+
+
+@ejercicio('zancada-mancuernas', mujer=True, cam=((-.14, 0, .85), 55, 5, 5.4), seg=4.6)
+def f(c, t):
+    pel = V(grados(0, -.27, t), 0, grados(c.z_pelvis - .012, .565, t)); R = Y(grados(1, 7, t)); d = {'pelvis': pel, 'rot': R, 'cuello': Y(-3)}
+    o = a_los_lados(d, c, pel, R)
+    d['pieI'] = {'p': V(.07, c.cadera_y + .012, c.tobillo), 'rodilla': V(1, .08, 0), 'rot': Z(4)}
+    alto = .10 * np.sin(np.pi * t); g = grados(0, 58, np.clip(t * 1.3, 0, 1))
+    d['pieD'] = {'p': V(grados(.0, -.74, t), -c.cadera_y - .012, talon(c, g) + alto), 'rodilla': V(1, -.04, -.2), 'rot': Z(-2) @ Y(g), 'dedos': g * .85}
+    return d, lambda: sum([mancuerna(p, (1, 0, 0), .056, .15) for p in o.values()], [])
+
+
+@ejercicio('hip-thrust-barra', cam=((.10, 0, .48), 60, 11, 5.2))
+def f(c, t):
+    piv = V(-.34, 0, .475); inc = grados(-40, 0, t); R = Y(-90 - inc); L = .40
+    pel = piv - R @ V(-.118, 0, L); d = {'pelvis': pel, 'rot': R, 'torax': Y(grados(0, 6, t)), 'cuello': Y(grados(16, 22, t)), 'cabeza': Y(grados(10, 20, t))}
+    q = pel + R @ V(.150, 0, .0); q = V(q[0], 0, q[2])
+    for l, s in (('I', 1), ('D', -1)):
+        d['pie' + l] = {'p': V(.50, s * .15, c.tobillo), 'rodilla': V(0, s * .10, 1), 'rot': Z(s * 8)}
+        d['mano' + l] = agarre(q + V(0, s * .30, 0), (0, 1, 0), (-.1, s * 1, .2), (1, 0, -.35), l, palma=(-.3, 0, -1))
+    return d, lambda: banco_cruzado(-.46) + barra(q, 1.80, .175) + [tubo(q - V(0, .17, 0), q + V(0, .17, 0), .034, CUERO())]
+
+
+@ejercicio('extension-cuadriceps', mujer=True, cam=((.22, 0, .72), 62, 10, 4.9))
+def f(c, t):
+    R = Y(-16); pel = V(0, 0, .62); d = {'pelvis': pel, 'rot': R, 'vientre': Y(3), 'torax': Y(3), 'cuello': Y(6), 'cabeza': Y(4)}
+    g = np.radians(grados(86, 6, t)); k = V(.40, 0, .665); o = V(np.cos(g), 0, -np.sin(g)); n = V(np.sin(g), 0, np.cos(g))
+    for l, s in (('I', 1), ('D', -1)):
+        d['pie' + l] = {'p': k + o * c.pierna + V(0, s * .10, 0), 'rodilla': V(.3, s * .02, 1), 'rot': Y(np.degrees(g) - 90 - 8)}
+        d['mano' + l] = agarre((.16, s * .255, .72), (1, 0, 0), (-1, s * .6, -.2), (.3, 0, -1), l, palma=(0, -s, 0))
+    r = k + o * (c.pierna - .050) + n * .100; ej = k + V(0, 0, -.02)
+    def eq():
+        o2 = [cojin((-.185, 0, .99), (.10, .38, .74), Y(-15)), cojin((.14, 0, .505), (.50, .40, .10), Y(-4))]
+        o2 += [tubo(r - V(0, .20, 0), r + V(0, .20, 0), .052, CUERO()), tubo(r - V(0, .235, 0), r + V(0, .235, 0), .014, ACERO())]
+        for s in (1, -1):
+            y = s * .235
+            o2 += [tubo(ej + V(0, y, 0), r + V(0, y, 0), .020, AZUL()), tubo(ej + V(0, y - s * .02, 0), ej + V(0, y + s * .035, 0), .050, NEGRO()), tubo((.42, y, .62), (.36, s * .24, .05), .028, BLANCO()), tubo((-.44, s * .24, .035), (.70, s * .24, .035), .030, BLANCO()), tubo((.10, s * .255, .72), (.24, s * .255, .72), .018, GOMA()), tubo((.10, s * .245, .52), (.10, s * .255, .72), .014, NEGRO())]
+        o2 += [tubo((-.42, -.24, .035), (-.42, .24, .035), .030, BLANCO()), tubo((-.30, 0, .04), (-.28, 0, 1.15), .034, AZUL()), tubo((-.28, 0, .40), (.20, 0, .44), .032, AZUL())]
+        return o2 + torre(-.62, 0, 1.40, .22 * t)
+    return d, eq
+
+
+@ejercicio('rodillas-pecho-colgado', cam=((.05, 0, 1.22), 52, 4, 6.6))
+def f(c, t):
+    zb = 2.30; L = c.hombro_z - c.z_pelvis; hom = V(0, 0, zb - .082 - c.brazo - c.ante + .012); R = Y(grados(1, -14, t))
+    pel = hom - R @ V(-.018, 0, L) + V(grados(0, -.02, t), 0, 0)
+    d = {'pelvis': pel, 'rot': R, 'vientre': Y(grados(0, 12, t)), 'torax': Y(grados(0, 8, t)), 'cuello': Y(grados(-4, 4, t)), 'cabeza': Y(grados(-4, 0, t))}
+    a = np.radians(grados(84, -18, t)); b = np.radians(grados(88, 96, t))
+    for l, s in (('I', 1), ('D', -1)):
+        cad = pel + R @ V(0, s * c.cadera_y, 0); k = cad + c.muslo * V(np.cos(a), 0, -np.sin(a))
+        d['pie' + l] = {'p': k + c.pierna * V(np.cos(b), 0, -np.sin(b)), 'rodilla': V(1, s * .06, .3), 'rot': Z(s * 4) @ Y(grados(28, 18, t))}
+        d['mano' + l] = agarre((0, s * .30, zb), (0, 1, 0), (.25, s * 1, -.5), (0, s * .10, 1), l, palma=(1, 0, 0), alza=.05)
+    def eq():
+        o = [tubo((0, -.66, zb), (0, .66, zb), .016, ACERO())]
+        for s in (1, -1): o += [tubo((0, s * .66, .03), (0, s * .66, zb + .05), .032, AZUL()), tubo((-.36, s * .66, .028), (.36, s * .66, .028), .030, AZUL()), tubo((0, s * .66, zb - .32), (-.0, s * .40, zb), .018, AZUL())]
+        return o + [tubo((0, -.66, .09), (0, .66, .09), .024, AZUL())]
+    return d, eq
+
+
+def boca_arriba(c, z=None):
+    """Tumbado en la esterilla, con las palmas apoyadas junto a la cadera."""
+    d = tumbado({}, c, 0, z or (.140 if c.mujer else .150)); d['cuello'] = Y(4)
+    for l, s in (('I', 1), ('D', -1)): d['mano' + l] = mano((.0, s * (c.hombro_y + .11), .055), (-.2, s * 1, .25), (1, s * .05, -.04), (0, 0, -1), .08)
+    return d
+
+
+@ejercicio('rodillas-pecho-tumbado', mujer=True, cam=((-.05, 0, .40), 58, 13, 4.8))
+def f(c, t):
+    d = boca_arriba(c); z = d['pelvis'][2]; d['rot'] = Y(-90 - grados(0, 10, t)); th = np.radians(grados(13, 112, t)); sh = np.radians(grados(7, -4, t))
+    for l, s in (('I', 1), ('D', -1)):
+        k = V(c.muslo * np.cos(th), s * .095, z + c.muslo * np.sin(th))
+        d['pie' + l] = {'p': k + c.pierna * V(np.cos(sh), 0, np.sin(sh)), 'rodilla': V(-.2, 0, 1), 'rot': Z(s * 3) @ Y(grados(-80, -70, t))}
+    return d, lambda: esterilla(-.98, .92)
+
+
+@ejercicio('elevacion-piernas-tumbado', cam=((-.05, 0, .52), 58, 12, 5.2))
+def f(c, t):
+    d = boca_arriba(c); z = d['pelvis'][2]; g = grados(9, 84, t); th = np.radians(g); leg = (c.muslo + c.pierna) * .997
+    for l, s in (('I', 1), ('D', -1)):
+        d['pie' + l] = {'p': V(leg * np.cos(th), s * .085, z + leg * np.sin(th)), 'rodilla': V(-np.sin(th), 0, np.cos(th)), 'rot': Z(s * 3) @ Y(-82 - g)}
+    return d, lambda: esterilla(-.98, .98)
+
+
+@ejercicio('face-pull', mujer=True, cam=((.42, 0, 1.02), 58, 6, 6.0))
+def f(c, t):
+    pel = V(grados(0, -.03, t), 0, c.z_pelvis - .03); R = Y(grados(2, -5, t)); d = {'pelvis': pel, 'rot': R, 'cuello': Y(2), 'cabeza': Y(grados(0, 3, t))}
+    pies(d, c, -.01, .06, polo=.15, giro=8); zh = pel[2] + c.hombro_z - c.z_pelvis; o = {}; pol = V(1.20, 0, zh + .28)
+    for l, s in (('I', 1), ('D', -1)):
+        p = V(grados(.50, .07, t), s * grados(.075, .215, t), zh + grados(.10, .165, t)); ded = norm(mez((1, -s * .05, .05), (.50, -s * .50, .62), t)); o[l] = p + ded * .085
+        d['mano' + l] = mano(p, mez((-.3, s * .5, -.6), (-.35, s * 1, .30), t), ded, (0, -s, 0), .92, alza=grados(0, .012, t))
+    def eq():
+        n = (o['I'] + o['D']) / 2 + V(.11, 0, .0); obs = cable(n, pol + V(-.045, 0, 0))
+        for p in o.values(): obs += [tubo(p - norm(n - p) * .09, n, .010, BLANCO(), 16), tubo(p - norm(n - p) * .105, p - norm(n - p) * .085, .017, GOMA())]
+        return obs + polea(pol) + [tubo(pol, pol + V(.14, 0, 0), .014, ACERO())] + torre(1.42, 0, 2.05, .10 + .30 * t)
+    return d, eq
+
+
+@ejercicio('rueda-abdominal', cam=((.32, 0, .30), 62, 10, 5.2), pausa=.18)
+def f(c, t):
+    rr = .085; brazo = c.brazo + c.ante - .030; L = c.hombro_z - c.z_pelvis; rx = -.34
+    a = np.radians(grados(5, 57, t)); fi = np.radians(grados(2, 67, t))
+    cad = V(rx + c.muslo * np.sin(a), 0, .073 + c.muslo * np.cos(a)); hz = rr + .020 + brazo * np.cos(fi); be = np.arcsin(np.clip((hz - cad[2]) / L, -1, 1))
+    hom = cad + L * V(np.cos(be), 0, np.sin(be)); wx = hom[0] + brazo * np.sin(fi); u = V(np.sin(fi), 0, -np.cos(fi))
+    d = {'pelvis': cad, 'rot': Y(90 - np.degrees(be)), 'vientre': Y(grados(8, 0, t)), 'torax': Y(grados(8, 0, t)), 'cuello': Y(grados(-16, -10, t)), 'cabeza': Y(-6)}
+    w = V(wx, 0, rr)
+    for l, s in (('I', 1), ('D', -1)):
+        de_rodillas(d, l, rx, s * .10, c)
+        d['mano' + l] = agarre(w + V(0, s * .135, 0), (0, 1, 0), (-.3, s * .5, -1) if t < .5 else (-.2, s * .6, .6), u, l, palma=(-np.cos(fi), 0, -np.sin(fi)))
+    def eq(): return esterilla(-.95, .30) + [tubo(w - V(0, .022, 0), w + V(0, .022, 0), rr, GOMA(), 56), tubo(w - V(0, .026, 0), w + V(0, .026, 0), rr * .55, AZUL(), 40), tubo(w - V(0, .21, 0), w + V(0, .21, 0), .0135, ACERO())] + [tubo(w + V(0, s * .075, 0), w + V(0, s * .20, 0), .0165, GOMA()) for s in (1, -1)]
+    return d, eq
+
+
+@ejercicio('sentadilla-bulgara', cam=((-.30, 0, .80), 60, 5, 5.8), seg=4.6)
+def f(c, t):
+    pel = V(grados(-.14, -.22, t), 0, grados(c.z_pelvis - .045, .575, t)); R = Y(grados(3, 15, t)); d = {'pelvis': pel, 'rot': R, 'cuello': Y(grados(-2, -8, t)), 'cabeza': Y(-2)}
+    o = a_los_lados(d, c, pel, R)
+    d['pieI'] = {'p': V(.12, c.cadera_y + .012, c.tobillo), 'rodilla': V(1, .08, 0), 'rot': Z(4)}
+    d['pieD'] = {'p': V(-.70, -c.cadera_y - .012, .515), 'rodilla': V(1, -.03, -.75), 'rot': Y(156), 'dedos': 0}
+    return d, lambda: banco_cruzado(-.86) + sum([mancuerna(p, (1, 0, 0), .060, .16) for p in o.values()], [])
+
+
+@ejercicio('fondos-banco', mujer=True, cam=((.05, 0, .56), 62, 9, 5.2))
+def f(c, t):
+    L = c.hombro_z - c.z_pelvis; brazo = c.brazo + c.ante; zm = .475; baja = grados(0, .19, t)
+    hom = V(grados(-.215, -.175, t), 0, zm + brazo - .030 - baja); R = Y(grados(-4, 3, t)); pel = hom - R @ V(-.018, 0, L)
+    d = {'pelvis': pel, 'rot': R, 'vientre': Y(2), 'torax': Y(0), 'cuello': Y(4), 'cabeza': Y(2)}
+    for l, s in (('I', 1), ('D', -1)):
+        d['mano' + l] = mano((-.265, s * (c.hombro_y + .045), zm), (-1, s * .12, .1), (1, 0, -.12), (0, 0, -1), .30)
+        d['pie' + l] = {'p': V(.44, s * .10, c.tobillo), 'rodilla': V(.3, s * .05, 1), 'rot': Z(s * 5)}
+    return d, lambda: banco_cruzado(-.40, .455)
+
+
+@ejercicio('pullover-mancuerna', cam=((-.30, 0, .66), 55, 13, 5.2))
+def f(c, t):
+    d = {'pelvis': V(.16, 0, .575), 'rot': Y(-90), 'vientre': Y(0), 'torax': Y(grados(-2, -7, t)), 'cuello': Y(4), 'cabeza': Y(0)}
+    hom = V(.16 - (c.hombro_z - c.z_pelvis), 0, .600); g = np.radians(grados(4, 104, t)); u = V(-np.sin(g), 0, np.cos(g)); n = V(np.cos(g), 0, np.sin(g)); q = hom + u * .485
+    for l, s in (('I', 1), ('D', -1)):
+        d['pie' + l] = {'p': V(.60, s * .24, c.tobillo), 'rodilla': V(.6, s * .25, 1), 'rot': Z(s * 12)}
+        d['mano' + l] = mano(q - u * .075 + V(0, s * .060, 0) + n * .01, n * .8 + V(0, s * .7, 0) + u * -.2, norm(u * .9 - n * .30), V(0, -s, 0) + u * .3, .25, alza=grados(0, .03, t))
+    return d, lambda: banco(-.66, .34, .455) + mancuerna(q + u * .02, u, .064, .17)
+
+
+@ejercicio('triceps-polea', mujer=True, cam=((.22, 0, 1.02), 58, 6, 6.0))
+def f(c, t):
+    pel = V(0, 0, c.z_pelvis - .03); R = Y(7); d = {'pelvis': pel, 'rot': R, 'cuello': Y(-2), 'cabeza': Y(4)}; pies(d, c, -.02, .05, polo=.15, giro=8)
+    hom = pel + R @ V(-.018, 0, c.hombro_z - c.z_pelvis); g = np.radians(grados(38, -68, t)); u = V(np.cos(g), 0, np.sin(g)); pal = V(np.sin(g), 0, -np.cos(g))
+    cod = V(hom[0] + .055, 0, hom[2] - c.brazo + .012); b = cod + u * (c.ante + .082) + pal * .030; pol = V(.46, 0, 2.02)
+    for l, s in (('I', 1), ('D', -1)): d['mano' + l] = agarre(b + V(0, s * .115, 0), (0, 1, 0), (-1, s * .12, -.1), u, l, palma=pal)
+    def eq(): return [tubo(b - V(0, .20, 0), b + V(0, .20, 0), .0145, ACERO()), tubo(b, b - pal * .05, .008, NEGRO())] + [tubo(b + V(0, s * .06, 0), b + V(0, s * .19, 0), .0165, GOMA()) for s in (1, -1)] + cable(b - pal * .05, pol + V(-.045, 0, 0)) + polea(pol) + [tubo(pol, pol + V(.16, 0, 0), .014, ACERO())] + torre(.70, 0, 2.10, .10 + .30 * t)
+    return d, eq
+
+
+@ejercicio('sit-up', cam=((-.12, 0, .44), 58, 12, 5.0))
+def f(c, t):
+    al = grados(0, 68, t); R = Y(-90 + al); pel = V(0, 0, .150 - .02 * t); b = np.sin(np.pi * t)
+    d = {'pelvis': pel, 'rot': R, 'vientre': Y(grados(0, 6, t) + 10 * b), 'torax': Y(grados(0, 4, t) + 10 * b), 'cuello': Y(grados(8, 0, t) + 8 * b), 'cabeza': Y(4)}
+    for l, s in (('I', 1), ('D', -1)): d['pie' + l] = {'p': V(.50, s * .12, c.tobillo), 'rodilla': V(0, s * .05, 1), 'rot': Z(s * 5)}
+    Rt = R @ Y(grados(0, 10, t) + 20 * b); q = pel + R @ V(.02, 0, .12) + Rt @ V(.19, 0, .23)
+    return d, (lambda eq: lambda: esterilla(-.98, .82) + eq())(al_pecho(d, pel, Rt, q))
+
+
+@ejercicio('giro-ruso', mujer=True, cam=((.10, 0, .46), 30, 14, 5.0), ciclo=True, seg=3.2)
+def f(c, t):
+    a = 58 * np.cos(2 * np.pi * t); R = Y(-90 + 52); pel = V(0, 0, .135)
+    d = {'pelvis': pel, 'rot': R, 'vientre': Y(8) @ Z(a * .40), 'torax': Y(6) @ Z(a * .45), 'cuello': Y(6) @ Z(a * .12), 'cabeza': Y(4)}
+    for l, s in (('I', 1), ('D', -1)): d['pie' + l] = {'p': V(.47, s * .10, c.tobillo), 'rodilla': V(0, s * .05, 1), 'rot': Z(s * 5)}
+    Rt = R @ Y(14) @ Z(a * .95); q = pel + R @ V(.02, 0, .10) + Rt @ V(.255, 0, .13)
+    return d, (lambda eq: lambda: esterilla(-.70, .80) + eq())(al_pecho(d, pel, Rt, q))

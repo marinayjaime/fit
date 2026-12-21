@@ -5,9 +5,9 @@ import { abrir, cambiarPersona, cambiarFecha, preparar, sinDesborde } from './ay
 
 /** Ruta, título de la pantalla y un texto que solo aparece en ella. */
 const PANTALLAS: [ruta: string, titulo: string | RegExp, propio: string | RegExp][] = [
-  ['hoy', 'Lunes, 21 de diciembre', 'Piernas y empuje'],
+  ['hoy', 'Lunes, 21 de diciembre', 'Tren inferior'],
   ['entreno', 'Entreno', '21-27 de diciembre'],
-  ['entreno?vista=mes', 'Entreno', 'Piernas y empuje'],
+  ['entreno?vista=mes', 'Entreno', 'Tren inferior'],
   ['entreno?vista=catalogo&grupo=pierna', 'Entreno', ejercicioPorId['prensa-piernas']!.nombre],
   ['ejercicio/prensa-piernas', ejercicioPorId['prensa-piernas']!.nombre, 'Volver'],
   ['progreso', 'Progreso', /2 series/],

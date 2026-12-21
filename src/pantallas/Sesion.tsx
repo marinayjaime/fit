@@ -54,15 +54,13 @@ function Previa({ s }: { s: SesionGuardada }) {
     <>
       <Cabecera titulo={s.contenido.titulo} color="entreno" volver sub={`${NOMBRE_CLASE[s.contenido.clase]}, ${formatear(s.fecha, 'largo')}`} />
       <main className="contenido">
-        <p>{s.contenido.consejo}</p>
         {visita && <p className="nota verde">Hecha el {formatear(visita.fecha, 'largo')}. Puedes añadir las series si quieres.</p>}
         <Segmento etiqueta="Tiempo" valor={version} cambiar={setVersion} opciones={[{ id: 'habitual', nombre: `Normal, ${s.contenido.habitual.minutos} min` }, { id: 'corta', nombre: `Con prisa, ${s.contenido.corta.minutos} min` }]} />
         {ficha.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
         {casa && casa.sinOpcion.length > 0 && <p className="nota ambar">Sin equivalente para casa: {casa.sinOpcion.join(', ')}.</p>}
         {puede ? (
           <div className="pila g6"><Boton primario ancho onClick={empezar}>{!visita && s.fecha > f ? 'Adelantar a hoy' : 'Empezar entrenamiento'}</Boton>
-            {!visita && s.fecha <= f && <MarcarHecha sesion={s} />}
-            {!visita && s.fecha !== f && <p className="peq suave">Si empiezas ahora, se registrará con fecha de hoy, {formatear(f, 'largo')}.</p>}</div>
+            {!visita && s.fecha <= f && <MarcarHecha sesion={s} />}</div>
         ) : <p className="nota">Podrás registrarla a partir del {formatear(primerEntreno(datos), 'dia-mes')}. Mientras, mira la técnica de cada ejercicio.</p>}
         <details className="ficha"><summary>Ejercicios · {todos.length}</summary>
         {([['Calentamiento', ficha.calentamiento], ['Trabajo principal', ficha.principal], ['Vuelta a la calma (opcional)', ficha.calma]] as const).map(([t, xs]) => xs.length > 0 && (

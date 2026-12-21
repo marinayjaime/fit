@@ -20,6 +20,7 @@ Se retiró toda la parte de alimentación: Menú, Recetas, Compra y las pregunta
 - Un entreno hecho en otro día (adelantado, por ejemplo) solo marca en el calendario el día en que se hizo. El día previsto dice «Hecha el…».
 - Bajo cada día que ya ha llegado, «Añadir entreno»: se elige de un toque uno de los entrenos del plan u otro (caminar, correr…). Sin preguntar dónde.
 - Progreso enseña dos cifras: entrenos desde el principio y esta semana. Fuera «Entrenos en casa» y «Plan cumplido».
+- La ficha de la sesión empieza por el tiempo y el botón: sin el consejo de cabecera ni la frase «Si empiezas ahora, se registrará con fecha de hoy».
 
 ## Las fichas de ejercicio (20-12-2026)
 

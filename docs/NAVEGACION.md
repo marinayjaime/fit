@@ -63,3 +63,4 @@ Objetivo, peso (opcional), días de entreno, tiempo, experiencia y semana compli
 - Cada cosa tiene un solo sitio. Desde los demás se enlaza, no se repite.
 - El mismo gesto hace lo mismo en todas partes: un día abre lo que se puede hacer con él.
 - Hoy solo avisa si no quedan sesiones.
+- Arriba, bajo la fecha, Hoy saluda por su nombre a quien ha entrado: «Hola, Marina.» o «Hola, Jaime.» (21-12-2026).

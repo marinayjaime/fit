@@ -17,6 +17,7 @@ test.describe('Criterio 1: acceso', () => {
     await expect(page.getByText('Pregunta 1 de 6')).toBeVisible()
     await cambiarPersona(page, 'marina')
     await expect(page, 'ya respondió: directo a Hoy').toHaveURL(/#\/hoy$/)
+    await expect(page.locator('.fecha-hoy strong'), 'saluda por su nombre a quien entra').toHaveText('Hola, Marina.')
     await semanaEnEntreno(page, '0 de 2 sesiones')
     // Solo ejercicio: cuatro pestañas, y las direcciones antiguas de comida vuelven a Hoy.
     await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Hoy', 'Entreno', 'Progreso', 'Perfil'])

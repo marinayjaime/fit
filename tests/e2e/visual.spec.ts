@@ -50,6 +50,7 @@ test('Criterio 11: sin desbordes ni fallos de accesibilidad', async ({ page }, i
     await page.goto(`./#/${ruta}`)
     // El título y algo que solo tiene esa pantalla: una redirección o un error también tienen su propio h1.
     await expect(page.getByRole('heading', { level: 1 }), ruta).toHaveText(titulo)
+    if (ruta === 'hoy') await expect(page.locator('.fecha-hoy strong')).toHaveText('Hola, Jaime.')
     await expect(page.getByText(propio).filter({ visible: true }).first(), ruta).toBeVisible()
     expect(new URL(page.url()).hash, 'sin redirección').toBe(`#/${ruta}`)
     await revisar(ruta)

@@ -12,7 +12,7 @@ import { duracion, duracionVersion, entrenoDe, mayuscula } from './comun.ts'
 
 /** Dos cosas: la próxima sesión y un calendario con los entrenos de cada día. */
 export function Hoy() {
-  const { datos } = useFit()
+  const { datos, yo } = useFit()
   const f = hoy()
   const enCurso = new Set(datos.entrenos.filter((e) => e.estado === 'en-curso' && e.sesionId).map((e) => e.sesionId!))
   const deHoy = datos.sesiones.find((s) => s.fecha === f)
@@ -26,7 +26,7 @@ export function Hoy() {
 
   return (
     <>
-      <Cabecera destacado="Hoy" titulo={mayuscula(formatear(f, 'largo'))} />
+      <Cabecera destacado={`Hola, ${yo.nombre}.`} titulo={mayuscula(formatear(f, 'largo'))} />
       <main className="contenido inicio">
         {sesion ? (
           <section className="portada-dia" aria-labelledby="prox">

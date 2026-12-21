@@ -159,6 +159,12 @@ test('programar entreno: un día futuro libre recibe uno del plan o cardio, y el
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Correr')
   await page.getByText(/^Ejercicios · 1$/).click()
   await expect(page.locator('main .item.compacto')).toHaveText(['Caminar o correr en cinta'])
+  // Hoy, aunque esté libre, solo se añade lo hecho: programar es para los días que vienen.
+  await cambiarFecha(page, '2026-12-22')
+  await page.goto('./#/hoy')
+  await dia('martes, 22 de diciembre').click()
+  await expect(page.locator('.agenda-dia').getByRole('button')).toHaveText(['Añadir entreno'])
+  await cambiarFecha(page, '2026-12-21')
   // Cuentan en la semana, y siguen ahí al recargar.
   await page.reload()
   await page.goto('./#/entreno')

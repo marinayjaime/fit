@@ -55,7 +55,7 @@ export function Agenda({ conVacio = false }: { conVacio?: boolean }) {
         <div className="dia-acciones">
           {sesion && sePuedeCambiar(datos, sesion, f) && <button type="button" className="boton chico texto" onClick={() => setHoja('cambiar')}><Icono n="refrescar" t={18} />Cambiar entreno</button>}
           {dia <= f && dia >= datos.hogar.inicio && <button type="button" className="boton chico texto" onClick={() => setHoja('visita')}><Icono n="mas" t={18} />Añadir entreno</button>}
-          {dia >= f && !sesion && <button type="button" className="boton chico texto" onClick={() => setHoja('programar')}><Icono n="calendario" t={18} />Programar entreno</button>}
+          {dia > f && !sesion && <button type="button" className="boton chico texto" onClick={() => setHoja('programar')}><Icono n="calendario" t={18} />Programar entreno</button>}
         </div>
       </div>
       <HojaDia key={hoja} fecha={hoja && dia} inicial={hoja ?? 'ver'} cerrar={() => setHoja(null)} />

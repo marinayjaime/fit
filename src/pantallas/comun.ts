@@ -46,13 +46,14 @@ export const nombreVisita = (d: Datos, v: Visita): string => d.sesiones.find((s)
 
 /** Los entrenos del plan, uno por título: los de la semana de ese día o, si no tiene, los de la última planificada antes. */
 export function entrenosDelPlan(d: Datos, fecha: FechaCivil): SesionGuardada[] {
-  const semanas = [...new Set(d.sesiones.map((s) => s.semana))].sort()
-  const cual = semanas.filter((s) => s <= lunesDe(fecha)).at(-1) ?? semanas[0]
+  const semana = lunesDe(fecha)
   const hecha = (s: SesionGuardada) => d.visitas.some((v) => v.sesionId === s.id)
-  // Entre dos con el mismo título, la pendiente: es la que el entreno añadido puede completar.
   // De un día cambiado por cardio, el entreno que tocaba; el cardio programado a mano no es del plan.
-  const xs = d.sesiones.filter((s) => s.semana === cual && (s.base ?? s.contenido).clase !== 'CAR').map((s) => (s.base ? { ...s, contenido: s.base } : s)).sort((a, b) => Number(hecha(a)) - Number(hecha(b)) || a.fecha.localeCompare(b.fecha))
-  return xs.filter((s, k) => xs.findIndex((x) => x.contenido.titulo === s.contenido.titulo) === k).sort((a, b) => a.fecha.localeCompare(b.fecha))
+  const todas = [...d.sesiones, ...d.eliminadas].map((s) => (s.base ? { ...s, contenido: s.base } : s)).filter((s) => s.contenido.clase !== 'CAR')
+  // De cada entreno, mejor el de esa semana que sigue pendiente (es el que un entreno añadido puede completar); si esa semana ya no está, el de la más cercana.
+  const lejos = (s: SesionGuardada) => Math.abs(diasEntre(semana, s.semana))
+  const xs = todas.sort((a, b) => lejos(a) - lejos(b) || Number(a.estado === 'omitida') - Number(b.estado === 'omitida') || Number(hecha(a)) - Number(hecha(b)) || a.fecha.localeCompare(b.fecha))
+  return xs.filter((s, k) => xs.findIndex((x) => x.contenido.titulo === s.contenido.titulo) === k).sort((a, b) => a.contenido.clase.localeCompare(b.contenido.clase) || a.contenido.titulo.localeCompare(b.contenido.titulo))
 }
 
 export const contextoDe = (d: Datos): Contexto => ({
@@ -70,12 +71,12 @@ export function previsualizarPlan(d: Datos, usuario: string, r: Respuestas, desd
   const ultima = d.semanas.map((s) => s.semana).sort().at(-1)
   const faltan = ultima && ultima >= lunesDe(desde) ? Math.round(diasEntre(lunesDe(desde), ultima) / 7) + 1 : 0
   const plan = generarPlan({ usuarioId: usuario, respuestas: r.entreno, desde, catalogo: ejercicioPorId, semanas: Math.max(SEMANAS_BLOQUE, faltan), ancla: anclaDe(d, desde) })
-  return { plan, fusion: fusionar({ usuarioId: usuario, desde, existentes: d.sesiones, semanasExistentes: d.semanas, propuesta: plan, contexto: contextoDe(d), mantener }) }
+  return { plan, fusion: fusionar({ usuarioId: usuario, desde, existentes: [...d.sesiones, ...d.eliminadas], semanasExistentes: d.semanas, propuesta: plan, contexto: contextoDe(d), mantener }) }
 }
 
 export function previsualizarSemana(d: Datos, usuario: string, r: Respuestas, semana: FechaCivil, modo: ModoSemana, sesiones: number, hoy: FechaCivil): Fusion {
   return ajustarSemana({
-    usuarioId: usuario, respuestas: r.entreno, semana, modo, sesiones, hoy, catalogo: ejercicioPorId, existentes: d.sesiones, semanasExistentes: d.semanas, contexto: contextoDe(d),
+    usuarioId: usuario, respuestas: r.entreno, semana, modo, sesiones, hoy, catalogo: ejercicioPorId, existentes: [...d.sesiones, ...d.eliminadas], semanasExistentes: d.semanas, contexto: contextoDe(d),
     diasConVisita: new Set(d.visitas.map((v) => v.fecha)),
     semanaBloque: Math.max(0, Math.round(diasEntre(anclaDe(d, sumarDias(semana, 1)), semana) / 7)),
   })
@@ -85,7 +86,7 @@ export function previsualizarSemana(d: Datos, usuario: string, r: Respuestas, se
 export const primerEntreno = (d: Datos, desde: FechaCivil = ''): FechaCivil => d.sesiones.map((s) => s.fecha).filter((f) => f >= desde).sort()[0] ?? (desde || d.hogar.inicio)
 
 export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {
-  if (i.km) return `${i.km} km mínimo`
+  if (i.km) return `${kmFmt(i.km)} mínimo`
   const rango = i.min === i.max ? `${i.max}` : `${i.min}-${i.max}`
   const u = e.medida === 'segundos' ? ' s' : e.medida === 'minutos' ? ' min' : ' rep.'
   return `${i.series > 1 ? `${i.series} × ` : ''}${rango}${u}${e.porLado ? ' por lado' : ''}`
@@ -94,7 +95,7 @@ export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {
 /** «50 min + 5 km» si la ficha acaba con la cinta, o solo «5 km» si no tiene otra cosa: los kilómetros van aparte de los minutos. */
 export const duracionVersion = (v: Pick<VersionSesion, 'principal' | 'minutos'>): string => {
   const km = v.principal.reduce((s, i) => s + (i.km ?? 0), 0)
-  return v.minutos > 0 || !km ? `${v.minutos} min${km ? ` + ${km} km` : ''}` : `${km} km`
+  return v.minutos > 0 || !km ? `${v.minutos} min${km ? ` + ${kmFmt(km)}` : ''}` : kmFmt(km)
 }
 
 /** Lo que dura la sesión prevista: los minutos de fuerza y, aparte, los kilómetros de cinta. */

@@ -282,7 +282,7 @@ const quiereCardio = (r: RespuestasEntreno) => [r.objetivo, r.objetivo2].some((o
 
 /** Todos los entrenos de fuerza acaban igual: cinta, caminando o corriendo, con una distancia mínima. */
 export const KM_CINTA = 5
-const itemCinta = (): ItemSesion => ({ ...item('cinta', 'caminar-cinta', 1, 30, 50, 0, 'Caminando o corriendo, a tu ritmo.'), km: KM_CINTA })
+const itemCinta = (km: number = KM_CINTA): ItemSesion => ({ ...item('cinta', 'caminar-cinta', 1, 30, 50, 0, 'Caminando o corriendo, a tu ritmo.'), km })
 const cinta = (r: RespuestasEntreno, cat: Catalogo): ItemSesion[] => (permitido(cat['caminar-cinta'], r) ? [itemCinta()] : [])
 
 function construirVersion(
@@ -494,11 +494,18 @@ function explicar(r: RespuestasEntreno): string[] {
 /** El cardio que se puede programar o poner en lugar de un entreno: lo que tiene máquina y vídeo en el gimnasio. */
 export const CARDIO: Readonly<Record<string, string>> = { Caminar: 'caminar-cinta', Correr: 'caminar-cinta', Bicicleta: 'bici-estatica' }
 
-/** La ficha de ese cardio: la cinta se mide en kilómetros, como la del final de cada entreno; la bicicleta, en minutos. Sin versión corta distinta. */
-export function fichaCardio(titulo: string, cat: Catalogo): ContenidoSesion {
+/** Si ese cardio se mide en kilómetros (la cinta) o en minutos (la bicicleta). */
+export const cardioEnKm = (titulo: string): boolean => (CARDIO[titulo] ?? 'caminar-cinta') === 'caminar-cinta'
+
+/**
+ * La ficha de ese cardio: la cinta se mide en kilómetros, como la del final de cada entreno; la bicicleta, en minutos.
+ * Con `km` o `min`, lo que la persona dijo que haría; si no, 5 km o 30-45 min. Sin versión corta distinta.
+ */
+export function fichaCardio(titulo: string, cat: Catalogo, km?: number | null, min?: number | null): ContenidoSesion {
   const ejercicio = CARDIO[titulo] ?? 'caminar-cinta'
-  const v = { calentamiento: [] as ItemSesion[], principal: ejercicio === 'caminar-cinta' ? [itemCinta()] : [item('cardio', ejercicio, 1, 30, 45)], calma: [] as ItemSesion[] }
-  const version: VersionSesion = { ...v, minutos: minutosVersion(v, cat), avisos: [] }
+  const v = { calentamiento: [] as ItemSesion[], principal: cardioEnKm(titulo) ? [itemCinta(km && km > 0 ? km : KM_CINTA)] : [item('cardio', ejercicio, 1, min && min > 0 ? min : 30, min && min > 0 ? min : 45)], calma: [] as ItemSesion[] }
+  // Con el tiempo elegido, ese es el que dura: sin el margen que se añade a una ficha con varios ejercicios.
+  const version: VersionSesion = { ...v, minutos: !cardioEnKm(titulo) && min && min > 0 ? min : minutosVersion(v, cat), avisos: [] }
   return { version: 1, clase: 'CAR', titulo, enfasis: 'Cardio', consejo: '', habitual: version, corta: version }
 }
 

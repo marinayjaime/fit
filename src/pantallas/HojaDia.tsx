@@ -4,7 +4,7 @@ import type { Datos } from '../datos/almacen.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
-import { fichaCardio, NOMBRE_CLASE } from '../dominio/entreno.ts'
+import { cardioEnKm, fichaCardio, KM_CINTA, NOMBRE_CLASE } from '../dominio/entreno.ts'
 import { diasDeSemana, festivo, formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { apuntadoEnId, estadoSesion, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
 import type { FechaCivil } from '../dominio/tipos.ts'
@@ -27,6 +27,7 @@ function Contenido({ fecha, inicial, cerrar }: { fecha: FechaCivil; inicial: Mod
   const [elegida, setElegida] = useState<Visita | null>(null)
   const [quitar, setQuitar] = useState<Visita | null>(null)
   const [quitarSesion, setQuitarSesion] = useState(false)
+  const [cardio, setCardio] = useState<SesionGuardada | null>(null)
   const f = hoy()
   const sesion = datos.sesiones.find((s) => s.fecha === fecha)
   const delDia = datos.visitas.filter((v) => v.fecha === fecha)
@@ -53,6 +54,10 @@ function Contenido({ fecha, inicial, cerrar }: { fecha: FechaCivil; inicial: Mod
       <p>Se quita {sesion.contenido.titulo} del {formatear(sesion.fecha, 'largo')}.</p>
     </Confirmar>
   )
+  if (cardio) return (
+    <DatosEntreno titulo="Editar" previsto nombre={cardio.contenido.titulo} fecha={cardio.fecha} inicial={previsto(cardio)} cerrar={cerrar} volver={() => setCardio(null)}
+      guardar={(km, min) => void almacen.editarCardio(cardio.id, km, min).then((ok) => { if (ok) cerrar() })} />
+  )
   if (modo === 'mover' && sesion) return <Mover sesion={sesion} cerrar={cerrar} volver={() => setModo('ver')} />
   if (modo === 'cambiar' && sesion) return <Cambiar sesion={sesion} cerrar={cerrar} volver={() => setModo('ver')} />
   if (modo === 'visita') return <Anadir fecha={fecha} cerrar={cerrar} />
@@ -77,10 +82,9 @@ function Contenido({ fecha, inicial, cerrar }: { fecha: FechaCivil; inicial: Mod
               {registrable && <MarcarHecha sesion={sesion} despues={cerrar} />}
               {!entreno && <div className="acciones">
                 {sePuedeCambiar(datos, sesion, f) && <button type="button" onClick={() => setModo('cambiar')}><Icono n="refrescar" /><span>Cambiar entreno</span><Icono n="der" t={18} /></button>}
+                {sesion.contenido.clase === 'CAR' && <button type="button" onClick={() => setCardio(sesion)}><Icono n="lapiz" /><span>Editar</span><Icono n="der" t={18} /></button>}
                 <button type="button" onClick={() => setModo('mover')}><Icono n="calendario" /><span>Mover sesión</span><Icono n="der" t={18} /></button>
-                {sesion.contenido.anadida
-                  ? <button type="button" className="peligro" onClick={() => setQuitarSesion(true)}><Icono n="papelera" /><span>Eliminar entreno</span></button>
-                  : <button type="button" onClick={() => void almacen.hacer((b) => b.rpc('omitir_sesion', { p_sesion: sesion.id, p_omitir: estado !== 'omitida' }), estado === 'omitida' ? 'Sesión recuperada.' : 'Sesión omitida. No hace falta recuperarla.').then((ok) => { if (ok) cerrar() })}><Icono n="saltar" /><span>{estado === 'omitida' ? 'Recuperar la sesión' : 'Omitir esta sesión'}</span></button>}
+                <button type="button" className="peligro" onClick={() => setQuitarSesion(true)}><Icono n="papelera" /><span>Eliminar entreno</span></button>
               </div>}
             </>
           )}
@@ -94,7 +98,7 @@ function Contenido({ fecha, inicial, cerrar }: { fecha: FechaCivil; inicial: Mod
           return (
             <section key={v.id} className="pila g6" aria-label={que}>
               {(visitas.length > 1 || !s || s.id !== sesion?.id) && <div><h3>{que}</h3>{s && s.id !== sesion?.id && <p className="peq suave">Completa {NOMBRE_CLASE[s.contenido.clase]} del {formatear(s.fecha, 'medio')}.</p>}{!s && detalleVisita(v) && <p className="peq suave num">{detalleVisita(v)}</p>}</div>}
-              <div className="fila envuelve par"><Boton onClick={() => { setElegida(v); setModo('corregir') }}>Editar</Boton><Boton peligro onClick={() => setQuitar(v)}>Eliminar entreno</Boton></div>
+              <div className="fila envuelve par"><Boton onClick={() => { if (s && s.contenido.clase === 'CAR' && !entrenoDe(datos, s.id)) setCardio(s); else { setElegida(v); setModo('corregir') } }}>Editar</Boton><Boton peligro onClick={() => setQuitar(v)}>Eliminar entreno</Boton></div>
             </section>
           )
         })}
@@ -132,6 +136,8 @@ function Cambiar({ sesion, cerrar, volver }: { sesion: SesionGuardada; cerrar: (
   const { datos, almacen } = useFit()
   const otros = otrosEntrenos(datos, sesion, hoy())
   const hecho = (ok: boolean) => { if (ok) cerrar() }
+  const [otro, setOtro] = useState<string | null>(null)
+  if (otro) return <DatosEntreno titulo="Cambiar entreno" previsto nombre={otro} fecha={sesion.fecha} inicial={{ km: KM_CINTA, min: null }} cerrar={cerrar} volver={() => setOtro(null)} guardar={(km, min) => void almacen.cambiarPor(sesion.id, otro, km, min).then(hecho)} />
   return (
     <Hoja titulo="Cambiar entreno" abierta cerrar={cerrar}>
       <QueSesion s={sesion} />
@@ -149,8 +155,8 @@ function Cambiar({ sesion, cerrar, volver }: { sesion: SesionGuardada; cerrar: (
       </>}
       <h3 className="etq" id="ca-otros">Otros</h3>
       <ul className="semana-dias pares" aria-labelledby="ca-otros">
-        {PROGRAMABLES.filter((a) => a !== sesion.contenido.titulo).map((a) => <li key={a}><button type="button" className="con-sesion" aria-label={`Cambiar por ${a}`} onClick={() => void almacen.cambiarPor(sesion.id, a).then(hecho)}>
-          <span className="crece"><strong>{a}</strong></span><Icono n="refrescar" t={18} /></button></li>)}
+        {PROGRAMABLES.filter((a) => a !== sesion.contenido.titulo).map((a) => <li key={a}><button type="button" className="con-sesion" aria-label={`Cambiar por ${a}`} onClick={() => setOtro(a)}>
+          <span className="crece"><strong>{a}</strong></span><Icono n="der" t={18} /></button></li>)}
       </ul>
       <Boton texto onClick={volver}>Volver</Boton>
     </Hoja>
@@ -200,14 +206,22 @@ const aNumero = (s: string): number | null | undefined => {
   const v = Number(s.trim().replace(',', '.'))
   return Number.isFinite(v) ? v : undefined
 }
+/** Lo que pide la ficha de un cardio del calendario: los kilómetros de la cinta o los minutos de la bicicleta, si son fijos. */
+const previsto = (s: SesionGuardada): { km: number | null; min: number | null } => {
+  const i = s.contenido.habitual.principal[0]
+  return { km: i?.km ?? null, min: i && !i.km && i.min === i.max ? i.min : null }
+}
 const aTexto = (v: number | null | undefined) => (v == null ? '' : String(v).replace('.', ','))
 
 /** Cuánto fue: la distancia, de lo que suma kilómetros a pie, y el tiempo. Vale para apuntarlo y para corregirlo. */
-function DatosEntreno({ titulo, nombre, fecha, inicial, guardar, cerrar, volver }: {
+function DatosEntreno({ titulo, nombre, fecha, inicial, guardar, cerrar, volver, previsto = false }: {
   titulo: string; nombre: string; fecha: FechaCivil; inicial?: { km: number | null; min: number | null }
   guardar: (km: number | null, min: number | null) => void; cerrar: () => void; volver?: () => void
+  /** Un cardio del calendario: la cinta, en kilómetros; la bicicleta, en minutos. */
+  previsto?: boolean
 }) {
-  const conKm = CON_DISTANCIA.includes(nombre)
+  const conKm = previsto ? cardioEnKm(nombre) : CON_DISTANCIA.includes(nombre)
+  const conMin = !previsto || !conKm
   const [km, setKm] = useState(aTexto(inicial?.km))
   const [min, setMin] = useState(aTexto(inicial?.min))
   const [visto, setVisto] = useState(false)
@@ -218,8 +232,8 @@ function DatosEntreno({ titulo, nombre, fecha, inicial, guardar, cerrar, volver 
     <Hoja titulo={titulo} abierta cerrar={cerrar}>
       <div><h3>{nombre}</h3><p className="peq suave">{mayuscula(formatear(fecha, 'largo'))}</p></div>
       {conKm && <Campo etiqueta="Distancia (km)" error={visto && malKm ? 'Escribe los kilómetros, entre 0,1 y 200.' : null}>{(p) => <input {...p} inputMode="decimal" autoComplete="off" value={km} onChange={(e) => setKm(e.target.value)} />}</Campo>}
-      <Campo etiqueta="Tiempo (min)" error={visto && malMin ? 'Escribe los minutos, entre 1 y 999.' : null}>{(p) => <input {...p} inputMode="numeric" autoComplete="off" value={min} onChange={(e) => setMin(e.target.value)} />}</Campo>
-      <Boton primario ancho onClick={() => { setVisto(true); if (!malKm && !malMin) guardar(conKm ? nKm ?? null : null, nMin ?? null) }}>Guardar</Boton>
+      {conMin && <Campo etiqueta="Tiempo (min)" error={visto && malMin ? 'Escribe los minutos, entre 1 y 999.' : null}>{(p) => <input {...p} inputMode="numeric" autoComplete="off" value={min} onChange={(e) => setMin(e.target.value)} />}</Campo>}
+      <Boton primario ancho onClick={() => { setVisto(true); if (!malKm && !(conMin && malMin)) guardar(conKm ? nKm ?? null : null, conMin ? nMin ?? null : null) }}>Guardar</Boton>
       {volver && <Boton texto onClick={volver}>Volver</Boton>}
     </Hoja>
   )
@@ -242,10 +256,11 @@ function Anadir({ fecha, cerrar, programar = false }: { fecha: FechaCivil; cerra
       void almacen.programarEntreno(fecha, s.tipo, contenido)
     }
     // Si esa semana sigue pendiente, queda hecha con la fecha real; si no, es uno más con su nombre.
-    else if (s.semana === lunesDe(fecha) && !s.base && !datos.visitas.some((v) => v.sesionId === s.id)) almacen.marcarAsistencia(fecha, 'gimnasio', s.id)
+    else if (s.semana === lunesDe(fecha) && !s.base && datos.sesiones.some((x) => x.id === s.id) && !datos.visitas.some((v) => v.sesionId === s.id)) almacen.marcarAsistencia(fecha, 'gimnasio', s.id)
     else almacen.anadirEntreno(fecha, s.contenido.titulo)
     cerrar()
   }
+  if (otro && programar) return <DatosEntreno titulo="Programar entreno" previsto nombre={otro} fecha={fecha} inicial={{ km: KM_CINTA, min: null }} cerrar={cerrar} volver={() => setOtro(null)} guardar={(km, min) => { void almacen.programarEntreno(fecha, 'complementaria', fichaCardio(otro, ejercicioPorId, km, min)); cerrar() }} />
   if (otro) return <DatosEntreno titulo="Añadir entreno" nombre={otro} fecha={fecha} cerrar={cerrar} volver={() => setOtro(null)} guardar={(km, min) => { almacen.anadirEntreno(fecha, otro, km, min); cerrar() }} />
   return (
     <Hoja titulo={programar ? 'Programar entreno' : 'Añadir entreno'} abierta cerrar={cerrar}>
@@ -260,8 +275,8 @@ function Anadir({ fecha, cerrar, programar = false }: { fecha: FechaCivil; cerra
       </>}
       <h3 className="etq" id="an-otros">Otros</h3>
       <ul className="semana-dias pares" aria-labelledby="an-otros">
-        {(programar ? PROGRAMABLES : ACTIVIDADES).map((a) => <li key={a}><button type="button" className="con-sesion" onClick={() => { if (programar) { void almacen.programarEntreno(fecha, 'complementaria', fichaCardio(a, ejercicioPorId)); cerrar() } else setOtro(a) }}>
-          <span className="crece"><strong>{a}</strong></span><Icono n={programar ? 'mas' : 'der'} t={18} /></button></li>)}
+        {(programar ? PROGRAMABLES : ACTIVIDADES).map((a) => <li key={a}><button type="button" className="con-sesion" onClick={() => setOtro(a)}>
+          <span className="crece"><strong>{a}</strong></span><Icono n="der" t={18} /></button></li>)}
       </ul>
     </Hoja>
   )

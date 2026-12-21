@@ -140,6 +140,7 @@ test.describe('con el plan de Marina hecho', () => {
     expect(libre).not.toBe('')
     await programar.click()
     await p.getByRole('dialog', { name: 'Programar entreno' }).getByRole('button', { name: 'Correr' }).click()
+    await p.getByRole('button', { name: 'Guardar', exact: true }).click()
     await expect(dia(libre).locator('.marca.plan')).toHaveCount(1)
     await guardado()
     // Se mueve a otro día libre: en la hoja se quita y se vuelve a poner, sin quedar protegido.

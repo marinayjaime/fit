@@ -23,8 +23,14 @@ export interface ContenidoEntreno { clase: ContenidoSesion['clase']; titulo: str
 export interface Medida { id: string; fecha: FechaCivil; tipo: 'peso' | 'cintura' | 'cadera' | 'pecho' | 'brazo' | 'muslo'; valor: number }
 export interface Revision { semana: FechaCivil; energia: number | null; dificultad: number | null; nota: string }
 export interface Plan { id: string; desde: FechaCivil; respuestas: Respuestas; activo: boolean; creado: string }
-/** `cambios`: sesiones que ese día se hacen como cardio («Correr»), por id. La sesión del plan no se toca: quitar el cambio la devuelve. */
-export interface PreferenciasApp { pesoObjetivo?: number | null; descansoAutomatico?: boolean; cambios?: Record<string, string> }
+/**
+ * Lo que la persona ha cambiado de una sesión sin tocar su fila en la hoja:
+ * `cardio`, ese día se hace como cardio («Correr») y quitarlo devuelve el entreno que tocaba;
+ * `km` y `min`, lo previsto o lo hecho de ese cardio; `base`, otra ficha en lugar de la guardada
+ * (un día que se eliminó y en el que después se programó otra cosa).
+ */
+export interface CambioSesion { base?: ContenidoSesion; cardio?: string; km?: number | null; min?: number | null }
+export interface PreferenciasApp { pesoObjetivo?: number | null; descansoAutomatico?: boolean; cambios?: Record<string, CambioSesion | string> }
 
 export interface Datos {
   miembros: Cuenta[]
@@ -35,6 +41,8 @@ export interface Datos {
   planes: Plan[]
   semanas: SemanaGuardada[]
   sesiones: SesionGuardada[]
+  /** Las que la persona eliminó y siguen en la hoja como omitidas: no se enseñan, pero el plan cuenta con que su día está ocupado. */
+  eliminadas: SesionGuardada[]
   visitas: Visita[]
   entrenos: Entreno[]
   series: SerieGuardada[]
@@ -43,7 +51,7 @@ export interface Datos {
 }
 
 const VACIO: Datos = {
-  miembros: [cuentaDe('marina'), cuentaDe('jaime')], hogar: { id: 'casa', inicio: INICIO_PROGRAMA }, ajustes: {}, borrador: null, confirmadas: null, planes: [], semanas: [], sesiones: [], visitas: [],
+  miembros: [cuentaDe('marina'), cuentaDe('jaime')], hogar: { id: 'casa', inicio: INICIO_PROGRAMA }, ajustes: {}, borrador: null, confirmadas: null, planes: [], semanas: [], sesiones: [], eliminadas: [], visitas: [],
   entrenos: [], series: [], medidas: [], revisiones: [],
 }
 
@@ -67,7 +75,18 @@ const n = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 
 type Filas = Record<string, Fila[]>
 type Tablas = (tabla: string) => Fila[]
-const cambiosDe = (t: Tablas): Record<string, string> => ((t('ajustes')[0]?.['preferencias'] ?? {}) as PreferenciasApp).cambios ?? {}
+const cambioDe = (c: PreferenciasApp['cambios'], id: string): CambioSesion => { const x = c?.[id]; return typeof x === 'string' ? { cardio: x } : x ?? {} }
+/** La sesión tal como se enseña: con su fila de la hoja y lo que la persona haya cambiado de ella. */
+function sesionDe(f: Fila, o: CambioSesion): SesionGuardada {
+  const propio = o.base ?? (f['contenido'] as ContenidoSesion)
+  const cardio = o.cardio ?? (propio.clase === 'CAR' && (o.km != null || o.min != null) ? propio.titulo : null)
+  const contenido = cardio ? { ...fichaCardio(cardio, ejercicioPorId, o.km, o.min), ...(propio.anadida ? { anadida: true as const } : {}) } : propio
+  return {
+    id: s(f['id']), semana: s(f['semana']), orden: Number(f['orden']), fecha: s(f['fecha']), estado: f['estado'] as SesionGuardada['estado'], manual: !!f['manual'],
+    tipo: contenido.clase === 'CAR' ? 'complementaria' : f['tipo'] as SesionGuardada['tipo'], contenido,
+    ...(o.cardio ? { cambiada: propio.titulo, base: propio } : {}),
+  }
+}
 /** De las filas de la hoja a lo que usan las pantallas. */
 const LECTURAS = {
   ajustes: (t: Tablas) => ({ ajustes: (t('ajustes')[0]?.['preferencias'] ?? {}) as PreferenciasApp }),
@@ -84,16 +103,12 @@ const LECTURAS = {
   }),
   semanas: (t: Tablas) => ({ semanas: t('semanas_entreno').map((f): SemanaGuardada => ({ semana: s(f['semana']), modo: f['modo'] as SemanaGuardada['modo'], objetivo: Number(f['objetivo']), manual: !!f['manual'] })) }),
   sesiones: (t: Tablas) => ({
-    // Una programada a mano que se eliminó cuando ya había pasado sigue en la hoja como omitida (allí lo pasado no se borra): no se enseña.
-    sesiones: t('sesiones').filter((f) => !(f['estado'] === 'omitida' && (f['contenido'] as ContenidoSesion).anadida)).map((f): SesionGuardada => {
-      const contenido = f['contenido'] as ContenidoSesion, cardio = cambiosDe(t)[s(f['id'])]
-      return {
-        id: s(f['id']), semana: s(f['semana']), orden: Number(f['orden']), fecha: s(f['fecha']), estado: f['estado'] as SesionGuardada['estado'], manual: !!f['manual'],
-        ...(cardio
-          ? { tipo: 'complementaria', contenido: { ...fichaCardio(cardio, ejercicioPorId), ...(contenido.anadida ? { anadida: true as const } : {}) }, cambiada: contenido.titulo, base: contenido }
-          : { tipo: f['tipo'] as SesionGuardada['tipo'], contenido }),
-      }
-    }).sort((a, c) => a.fecha.localeCompare(c.fecha)),
+    // Lo eliminado que la hoja no deja borrar (ya pasó, o se había movido a mano) sigue allí como omitido: no se enseña, pero ocupa su día.
+    ...(() => {
+      const cambios = ((t('ajustes')[0]?.['preferencias'] ?? {}) as PreferenciasApp).cambios
+      const todas = t('sesiones').map((f) => sesionDe(f, cambioDe(cambios, s(f['id'])))).sort((a, c) => a.fecha.localeCompare(c.fecha))
+      return { sesiones: todas.filter((x) => x.estado !== 'omitida'), eliminadas: todas.filter((x) => x.estado === 'omitida') }
+    })(),
   }),
   visitas: (t: Tablas) => ({ visitas: t('visitas').map((f): Visita => ({ id: s(f['id']), fecha: s(f['fecha']), lugar: f['lugar'] as Visita['lugar'], sesionId: (f['sesion_id'] as string | null) ?? null, extra: !!f['extra'] })).sort((a, c) => a.fecha.localeCompare(c.fecha)) }),
   entrenos: (t: Tablas) => ({
@@ -370,12 +385,20 @@ export class Almacen {
   /** `extra`: otra visita real del mismo día. Sin ella, repetir la marca lleva siempre a la misma visita. */
   marcarAsistencia(fecha: FechaCivil, lugar: Visita['lugar'], sesionId: string | null, extra = false): void { this.encolar({ tipo: 'asistencia', visita: { id: uuidNuevo(), fecha, lugar, sesionId, extra } }) }
   /** Ese día, en lugar del entreno, cardio; con `null`, vuelve el entreno del plan. */
-  cambiarPor(sesionId: string, cardio: string | null): Promise<boolean> {
+  cambiarPor(sesionId: string, cardio: string | null, km?: number | null, min?: number | null): Promise<boolean> {
+    const antes = cambioDe(this.vista.datos.ajustes.cambios, sesionId)
+    return this.hacer((b) => this.guardarCambio(b, sesionId, cardio ? { ...(antes.base ? { base: antes.base } : {}), cardio, km: km ?? null, min: min ?? null } : antes.base ? { base: antes.base } : null), 'Entreno cambiado.')
+  }
+  /** Los kilómetros o los minutos de un cardio del calendario: lo previsto o, una vez hecho, lo que fue. */
+  editarCardio(sesionId: string, km: number | null, min: number | null): Promise<boolean> {
+    return this.hacer((b) => this.guardarCambio(b, sesionId, { ...cambioDe(this.vista.datos.ajustes.cambios, sesionId), km, min }), 'Entreno guardado.')
+  }
+  private guardarCambio(b: Cambios, sesionId: string, cambio: CambioSesion | null): Promise<unknown> {
     const { ajustes } = this.vista.datos
     const cambios = { ...ajustes.cambios }
-    if (cardio) cambios[sesionId] = cardio
+    if (cambio) cambios[sesionId] = cambio
     else delete cambios[sesionId]
-    return this.hacer((b) => b.guardar('ajustes', { preferencias: { ...ajustes, cambios } }), 'Entreno cambiado.')
+    return b.guardar('ajustes', { preferencias: { ...ajustes, cambios } })
   }
   /** Un entreno añadido a mano, con su nombre y, si se saben, los km y los minutos. Es una visita aparte: no se junta con otra del día ni la absorbe una sesión marcada después. */
   anadirEntreno(fecha: FechaCivil, nombre: string, km?: number | null, min?: number | null): void {
@@ -411,11 +434,24 @@ export class Almacen {
   }
   /** Una sesión nueva en un día libre. Entra en la cuenta de su semana: con ella hay una más que hacer. */
   programarEntreno(fecha: FechaCivil, tipo: SesionGuardada['tipo'], contenido: ContenidoSesion): Promise<boolean> {
-    const semana = lunesDe(fecha)
-    return this.hacer((b) => b.rpc('aplicar_semana', {
-      p_semanas: this.objetivoMas(semana, 1),
-      p_escribir: [{ id: uuidNuevo(), semana, orden: this.ordenLibre(semana), fecha, tipo, contenido: { ...contenido, anadida: true } }], p_quitar: [],
-    }), 'Entreno programado.')
+    const semana = lunesDe(fecha), nuevo: ContenidoSesion = { ...contenido, anadida: true }
+    const oculta = this.ocultaEn(fecha)
+    return this.hacer(async (b) => {
+      if (oculta) await this.reponer(b, oculta, nuevo)
+      await b.rpc('aplicar_semana', {
+        p_semanas: this.objetivoMas(semana, 1), p_quitar: [],
+        p_escribir: oculta ? [] : [{ id: uuidNuevo(), semana, orden: this.ordenLibre(semana), fecha, tipo, contenido: nuevo }],
+      })
+    }, 'Entreno programado.')
+  }
+  /** La fila de la hoja, que puede llevar otra ficha que la que se enseña. */
+  private fila(id: string): Fila | undefined { return this.filas['sesiones']?.find((y) => y['id'] === id) }
+  /** Una sesión eliminada que la hoja no dejó borrar y sigue ocupando ese día. */
+  private ocultaEn(fecha: FechaCivil): SesionGuardada | undefined { return this.vista.datos.eliminadas.find((x) => x.fecha === fecha) }
+  /** Ese día vuelve a tener entreno: la fila que lo ocupaba se recupera con la ficha nueva, guardada aparte. */
+  private async reponer(b: Cambios, oculta: SesionGuardada, contenido: ContenidoSesion): Promise<void> {
+    await b.rpc('omitir_sesion', { p_sesion: oculta.id, p_omitir: false })
+    await this.guardarCambio(b, oculta.id, { base: contenido })
   }
   /** Un número de orden sin usar esa semana, desde arriba: los del plan empiezan por abajo. Cuenta también lo que no se enseña. */
   private ordenLibre(semana: FechaCivil): number {
@@ -427,52 +463,59 @@ export class Almacen {
     const info = this.vista.datos.semanas.find((s) => s.semana === semana)
     return info ? [{ semana, modo: info.modo, objetivo: Math.max(0, Math.min(7, info.objetivo + n)) }] : []
   }
-  /** Tal como está en la hoja: lo que se enseña puede llevar otra ficha (un día cambiado por cardio). */
+  /** Tal como está en la hoja, en otro día. */
   private filaDe(x: SesionGuardada, fecha: FechaCivil): Fila {
-    const f = this.filas['sesiones']?.find((y) => y['id'] === x.id)
+    const f = this.fila(x.id)
     return { id: x.id, semana: x.semana, orden: f?.['orden'] ?? x.orden, fecha, tipo: f?.['tipo'] ?? x.tipo, contenido: f?.['contenido'] ?? x.contenido }
   }
+  /** La hoja deja quitarla y volver a ponerla: es de las programadas a mano y no está protegida como «movida por ti». */
+  private suelta(x: SesionGuardada): boolean { const f = this.fila(x.id); return !!f && !f['manual'] && !!(f['contenido'] as ContenidoSesion).anadida }
   /**
-   * Quita del calendario un entreno programado a mano. Si aún no ha pasado, desaparece de la hoja;
-   * si ya pasó, allí solo se puede dejar como omitido, y deja de enseñarse.
+   * Quita un entreno del calendario. Si la hoja lo deja (no ha pasado ni se movió a mano), se borra;
+   * si no, queda allí como omitido y deja de enseñarse. El objetivo de la semana baja en uno.
    */
   eliminarSesion(x: SesionGuardada): Promise<boolean> {
     const semanas = this.objetivoMas(x.semana, -1)
+    const borrable = x.fecha >= hoy() && !this.fila(x.id)?.['manual']
     return this.hacer(async (b) => {
-      if (x.fecha >= hoy()) return b.rpc('aplicar_semana', { p_semanas: semanas, p_escribir: [], p_quitar: [x.id] })
-      await b.rpc('omitir_sesion', { p_sesion: x.id, p_omitir: true })
-      if (semanas.length) await b.rpc('aplicar_semana', { p_semanas: semanas, p_escribir: [], p_quitar: [] })
+      if (borrable) await b.rpc('aplicar_semana', { p_semanas: semanas, p_escribir: [], p_quitar: [x.id] })
+      else {
+        await b.rpc('omitir_sesion', { p_sesion: x.id, p_omitir: true })
+        if (semanas.length) await b.rpc('aplicar_semana', { p_semanas: semanas, p_escribir: [], p_quitar: [] })
+      }
+      if (this.vista.datos.ajustes.cambios?.[x.id]) await this.guardarCambio(b, x.id, null)
     }, 'Entreno eliminado.')
   }
   /**
    * Mueve una sesión a otro día o, con `otra`, la intercambia con la de ese día.
-   * Lo programado a mano no se marca como «movido por ti» (eso lo protege y ya no se podría eliminar):
-   * se quita y se vuelve a poner en el día nuevo.
+   * Lo programado a mano no se marca como «movido por ti» (eso lo protege y la hoja ya no dejaría borrarlo):
+   * se quita y se vuelve a poner en el día nuevo. Un día que ocupa una sesión eliminada cuenta como libre.
    */
   moverSesion(x: SesionGuardada, fecha: FechaCivil, otra: SesionGuardada | undefined, ok: string): Promise<boolean> {
-    const anadida = (y: SesionGuardada) => !!y.contenido.anadida
-    if (!anadida(x) && !(otra && anadida(otra))) {
-      return this.hacer((b) => (otra ? b.rpc('intercambiar_sesiones', { p_a: x.id, p_b: otra.id }) : b.rpc('mover_sesion', { p_sesion: x.id, p_fecha: fecha })), ok)
-    }
+    const oculta = otra ? undefined : this.ocultaEn(fecha)
     const poner = (filas: Fila[], quitar: string[] = []) => ({ p_semanas: [], p_escribir: filas, p_quitar: quitar })
     return this.hacer(async (b) => {
-      if (!otra) {
-        if (x.fecha >= hoy()) return b.rpc('aplicar_semana', poner([this.filaDe(x, fecha)], [x.id]))
-        // Ya pasó: la de aquel día se retira y en el nuevo se pone otra igual.
+      if (x.fecha < hoy()) {
+        // Ya pasó, y lo pasado no se toca en la hoja: o se mueve con su regla, o se retira y en el día nuevo se pone otra igual.
+        if (!this.suelta(x) && !oculta) return b.rpc('mover_sesion', { p_sesion: x.id, p_fecha: fecha })
         await b.rpc('omitir_sesion', { p_sesion: x.id, p_omitir: true })
-        return b.rpc('aplicar_semana', poner([{ id: uuidNuevo(), semana: x.semana, orden: this.ordenLibre(x.semana), fecha, tipo: x.tipo, contenido: x.contenido }]))
+        if (oculta) return this.reponer(b, oculta, x.contenido)
+        return b.rpc('aplicar_semana', poner([{ id: uuidNuevo(), semana: x.semana, orden: this.ordenLibre(x.semana), fecha, tipo: x.tipo, contenido: { ...x.contenido, anadida: true } }]))
       }
-      const par: [SesionGuardada, FechaCivil][] = [[x, otra.fecha], [otra, x.fecha]]
-      const propias = par.filter(([y]) => anadida(y)), plan = par.filter(([y]) => !anadida(y))
-      // La del plan que ya estaba movida u omitida no se puede reescribir: se mueve con su regla, una vez libre el día.
-      const fijas = plan.filter(([y]) => y.manual || y.estado === 'omitida')
-      if (!fijas.length) return b.rpc('aplicar_semana', poner([...plan, ...propias].map(([y, f]) => this.filaDe(y, f)), propias.map(([y]) => y.id)))
-      await b.rpc('aplicar_semana', poner([], propias.map(([y]) => y.id)))
+      const con = otra ?? oculta
+      if (!con) return this.suelta(x) ? b.rpc('aplicar_semana', poner([this.filaDe(x, fecha)], [x.id])) : b.rpc('mover_sesion', { p_sesion: x.id, p_fecha: fecha })
+      const par: [SesionGuardada, FechaCivil][] = [[x, con.fecha], [con, x.fecha]]
+      const sueltas = par.filter(([y]) => this.suelta(y)), resto = par.filter(([y]) => !this.suelta(y))
+      if (!sueltas.length) return b.rpc('intercambiar_sesiones', { p_a: x.id, p_b: con.id })
+      // La que ya estaba movida, o eliminada, no se puede reescribir: se mueve con su regla, una vez libre el día.
+      const fijas = resto.filter(([y]) => y.manual || y.estado === 'omitida')
+      if (!fijas.length) return b.rpc('aplicar_semana', poner([...resto, ...sueltas].map(([y, f]) => this.filaDe(y, f)), sueltas.map(([y]) => y.id)))
+      await b.rpc('aplicar_semana', poner([], sueltas.map(([y]) => y.id)))
       for (const [y, f] of fijas) {
         await b.rpc('mover_sesion', { p_sesion: y.id, p_fecha: f })
         if (y.estado === 'omitida') await b.rpc('omitir_sesion', { p_sesion: y.id, p_omitir: true })
       }
-      return b.rpc('aplicar_semana', poner(propias.map(([y, f]) => this.filaDe(y, f))))
+      return b.rpc('aplicar_semana', poner(sueltas.map(([y, f]) => this.filaDe(y, f))))
     }, ok)
   }
   /** Un peso por día: repetir la fecha corrige el que había. */

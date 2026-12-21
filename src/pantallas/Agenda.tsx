@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { minutosPrevistos } from '../dominio/ajuste.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { festivo, formatear } from '../dominio/fechas.ts'
@@ -8,8 +7,8 @@ import type { FechaCivil } from '../dominio/tipos.ts'
 import { Icono } from '../ui/base.tsx'
 import { Calendario, mesDe, type Marca } from '../ui/calendario.tsx'
 import { enLugar } from '../ui/hecha.tsx'
-import { mayuscula } from './comun.ts'
-import { EtiquetaEstado, HojaDia } from './HojaDia.tsx'
+import { duracion, mayuscula } from './comun.ts'
+import { EtiquetaEstado, HojaDia, otrosEntrenos } from './HojaDia.tsx'
 
 /** El mes y, debajo, lo que hay el día elegido. El mismo calendario en Hoy y en Entreno. */
 export function Agenda({ conVacio = false }: { conVacio?: boolean }) {
@@ -18,16 +17,20 @@ export function Agenda({ conVacio = false }: { conVacio?: boolean }) {
   // Antes de empezar, hoy no tiene nada: se abre por el primer día con entreno.
   const [dia, setDia] = useState(() => (f < datos.hogar.inicio ? datos.sesiones.map((s) => s.fecha).filter((d) => d >= f).sort()[0] : null) ?? f)
   const [mes, setMes] = useState(mesDe(dia))
-  const [hoja, setHoja] = useState<'ver' | 'visita' | null>(null)
+  const [hoja, setHoja] = useState<'ver' | 'visita' | 'cambiar' | null>(null)
   const enCurso = new Set(datos.entrenos.filter((e) => e.estado === 'en-curso' && e.sesionId).map((e) => e.sesionId!))
   const sesionDe = (d: FechaCivil) => datos.sesiones.find((s) => s.fecha === d)
   const estadoDe = (s: SesionGuardada) => estadoSesion(s, f, datos.visitas, enCurso)
   const marca = (d: FechaCivil): Marca | null => {
     if (datos.visitas.some((v) => v.fecha === d)) return 'hecha'
     const s = sesionDe(d), e = s && estadoDe(s)
-    return !e || e === 'omitida' ? null : e === 'realizada' ? 'hecha' : e === 'sin-registrar' ? 'sin-marcar' : 'plan'
+    // Hecha otro día: la marca va solo en el día en que se entrenó, no en el previsto.
+    return !e || e === 'omitida' || e === 'realizada' ? null : e === 'sin-registrar' ? 'sin-marcar' : 'plan'
   }
-  const describir = (d: FechaCivil) => { const s = sesionDe(d), m = marca(d); return m === 'hecha' ? 'entreno hecho' : s ? `${s.contenido.titulo}${m === 'sin-marcar' ? ', sin marcar' : m ? '' : ', omitida'}` : festivo(d) ?? 'sin entreno' }
+  const describir = (d: FechaCivil) => {
+    const s = sesionDe(d), m = marca(d), v = s && datos.visitas.find((x) => x.sesionId === s.id)
+    return m === 'hecha' ? 'entreno hecho' : s ? `${s.contenido.titulo}${v ? `, hecha el ${formatear(v.fecha, 'medio')}` : m === 'sin-marcar' ? ', sin marcar' : m ? '' : ', omitida'}` : festivo(d) ?? 'sin entreno'
+  }
   // De mes en mes, mientras haya algo que ver.
   const fechas = [f, ...datos.sesiones.map((s) => s.fecha), ...datos.visitas.map((v) => v.fecha)].sort()
   const elegir = (d: FechaCivil) => { setDia(d); setMes(mesDe(d)) }
@@ -47,9 +50,10 @@ export function Agenda({ conVacio = false }: { conVacio?: boolean }) {
           {dia <= f && dia >= datos.hogar.inicio && <button type="button" className="apuntar" aria-label="Apuntar un entreno" onClick={() => setHoja('visita')}><Icono n="mas" t={22} /></button>}</div>
         <ul className="eventos" aria-labelledby="dia">
           {fiesta && <li><div className="evento fiesta"><span><strong>{fiesta}</strong><span className="peq">Comprueba el horario del gimnasio</span></span></div></li>}
-          {sesion && <li><button type="button" className={`evento entreno${estado === 'realizada' ? ' hecho' : ''}`} onClick={() => setHoja('ver')}><span><strong>{sesion.contenido.titulo}</strong><span className="peq">{visitaSesion && visitaSesion.fecha !== dia ? `Hecha el ${formatear(visitaSesion.fecha, 'largo')}` : `${minutosPrevistos(sesion.contenido)} min`}</span></span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}<Icono n="der" t={17} /></button></li>}
+          {sesion && <li><button type="button" className={`evento entreno${estado === 'realizada' ? ' hecho' : ''}`} onClick={() => setHoja('ver')}><span><strong>{sesion.contenido.titulo}</strong><span className="peq">{visitaSesion && visitaSesion.fecha !== dia ? `Hecha el ${formatear(visitaSesion.fecha, 'largo')}` : duracion(sesion.contenido)}</span></span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}<Icono n="der" t={17} /></button></li>}
           {otras.map((v) => <li key={v.id}><button type="button" className="evento entreno hecho" onClick={() => setHoja('ver')}><span><strong>{datos.sesiones.find((s) => s.id === v.sesionId)?.contenido.titulo ?? 'Entreno por tu cuenta'}</strong><span className="peq">{mayuscula(enLugar(v.lugar))}</span></span><EtiquetaEstado estado="realizada" /><Icono n="der" t={17} /></button></li>)}
         </ul>
+        {sesion && otrosEntrenos(datos, sesion, f).length > 0 && <button type="button" className="boton chico texto cambiar-entreno" onClick={() => setHoja('cambiar')}><Icono n="refrescar" t={18} />Cambiar entreno</button>}
         {conVacio && !fiesta && !sesion && !otras.length && <p className="suave">Nada previsto.</p>}
       </div>
       <HojaDia key={hoja} fecha={hoja && dia} inicial={hoja ?? 'ver'} cerrar={() => setHoja(null)} />

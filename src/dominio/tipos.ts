@@ -112,6 +112,8 @@ export interface ItemSesion {
   nota?: string
   /** Peso fijado al aceptar un ajuste. Sin él se usa el sugerido. */
   pesoKg?: number
+  /** Distancia mínima, en km: la cinta con la que acaba cada entreno. Se mide en kilómetros, no en minutos. */
+  km?: number
 }
 
 export interface VersionSesion {

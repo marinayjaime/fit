@@ -124,9 +124,24 @@ describe('cobertura y límites', () => {
     for (const x of s.filter((y) => y.tipo === 'complementaria')) expect(x.contenido.habitual.principal.every((i) => ['movilidad', 'cardio'].includes(CAT[i.ejercicioId]!.patron))).toBe(true)
   })
 
+  it('todos los entrenos de fuerza acaban con 5 km de cinta, que no cuentan en los minutos', () => {
+    for (const r of [con({}), con({ objetivo: 'fuerza', objetivo2: null, experiencia: 'regular' }), con({ objetivo: 'habito', experiencia: 'empiezo', diasPorSemana: 1, dias: [2] }), con({ diasPorSemana: 5, dias: [0, 1, 2, 3, 4] })]) {
+      const sesiones = plan(r).sesiones
+      for (const s of sesiones.filter((x) => x.tipo === 'fuerza')) for (const v of [s.contenido.habitual, s.contenido.corta]) {
+        const ultimo = v.principal.at(-1)!
+        expect([ultimo.ejercicioId, ultimo.km, ultimo.clave]).toEqual(['caminar-cinta', 5, 'cinta'])
+        expect(v.principal.filter((i) => i.km)).toHaveLength(1)
+        expect(v.principal.filter((i) => CAT[i.ejercicioId]!.patron === 'cardio'), 'sin otro tramo de cardio además de la cinta').toHaveLength(1)
+        expect(v.minutos).toBe(minutosVersion({ ...v, principal: v.principal.slice(0, -1) }, CAT))
+        expect(v.minutos).toBeLessThanOrEqual(v === s.contenido.corta ? r.minutosPrisa : r.minutos)
+      }
+      for (const s of sesiones.filter((x) => x.tipo === 'complementaria')) expect(s.contenido.habitual.principal.some((i) => i.km)).toBe(false)
+    }
+  })
+
   it('el objetivo cambia la ficha', () => {
     const ficha = (objetivo: Objetivo) => plan(con({ objetivo, objetivo2: null })).sesiones[0]!.contenido.habitual
-    expect(ficha('resistencia').principal.some((i) => i.clave === 'cardio')).toBe(true)
+    expect(ficha('resistencia').principal[0]!.max).toBeGreaterThan(ficha('fuerza').principal[0]!.max)
     expect(ficha('fuerza').principal[0]!.descansoS).toBeGreaterThan(ficha('resistencia').principal[0]!.descansoS)
   })
 
@@ -164,7 +179,8 @@ describe('cobertura y límites', () => {
     for (const s of plan(con({ experiencia: 'empiezo' })).sesiones.slice(0, 3)) {
       const { version } = versionEnCasa(s.contenido.habitual, con({ experiencia: 'empiezo' }), CAT)
       expect(version.principal.length).toBeGreaterThanOrEqual(3)
-      expect([...version.calentamiento, ...version.principal].every((i) => CAT[i.ejercicioId]!.casa)).toBe(true)
+      // Los kilómetros del final se quedan: en casa se hacen en la calle.
+      expect([...version.calentamiento, ...version.principal].every((i) => CAT[i.ejercicioId]!.casa || i.km === 5)).toBe(true)
     }
   })
 })

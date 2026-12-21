@@ -402,12 +402,10 @@ details[open] > summary::before { content: '−'; }
 /* Vídeo de cada ejercicio: los mandos van debajo para no tapar a la persona. */
 .video { position: relative; }
 .video video { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 22px; background: #cfdbf0; }
-.video-mandos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.video-mandos button { display: flex; place-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 22px; background: #e2eeff; color: #004dbd; font-size: .9375rem; font-weight: 650; }
-.video-mandos button + button { padding-inline: 16px; }
-.video-mandos [aria-pressed=true] { background: var(--azul); color: #fff; }
-.video-aviso { position: absolute; inset: 8px 8px auto; padding: 8px 12px; border-radius: 14px; background: #ffffffeb; font-size: .9375rem; }
+.video-toque { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 22px; background: none; color: #fff; }
+.video-toque svg { box-sizing: content-box; padding: 15px 13px 15px 17px; border-radius: 50%; background: #0b1b3ad9; }
 .registro .video { margin-block: 10px; }
+.video-aviso { position: absolute; inset: 8px 8px auto; padding: 8px 12px; border-radius: 14px; background: #ffffffeb; font-size: .9375rem; }
 .registro .series { table-layout: fixed; }
 .registro .series th { hyphens: auto; }
 .registro th:first-child { width: 24px; }
@@ -688,8 +686,7 @@ button, a, summary, label { touch-action: manipulation; }
 .datos-ficha div + div { border-top: 1px solid var(--linea); }
 .datos-ficha dt { color: var(--tinta-2); font-weight: 600; }
 .datos-ficha dd { margin-left: auto; font-size: 1.2rem; font-weight: 750; text-align: right; color: var(--azul); }
-/* Los mandos van sobre el vídeo y las flechas se quedan abajo a la vista: la ficha entera cabe sin bajar. */
-.lamina .video-mandos { position: absolute; inset: auto auto 10px 10px; margin: 0; }
+/* Las flechas se quedan abajo a la vista: la ficha entera cabe sin bajar. */
 .paso-fichas { position: sticky; bottom: 0; z-index: 1; display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; margin: -6px -18px calc(-20px - env(safe-area-inset-bottom)); padding: 6px 18px calc(10px + env(safe-area-inset-bottom)); background: var(--papel); text-align: center; }
 .paso-fichas button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #e2eeff; color: #004dbd; }
 .paso-fichas button:disabled { background: none; color: #9aa8c2; }
@@ -699,3 +696,15 @@ button, a, summary, label { touch-action: manipulation; }
 .item.compacto > :nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .item.compacto svg { flex: none; color: var(--azul); }
 .boton.empezar { min-height: 56px; font-size: 1.15rem; }
+
+/* Acciones de una hoja: una lista de filas con su icono, en vez de una pila de botones de texto. */
+.acciones { display: grid; padding-inline: 14px; border-radius: 20px; background: #fff; box-shadow: var(--sombra); }
+.acciones button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 0; border: 0; background: none; color: inherit; font-weight: 620; text-align: left; line-height: 1.2; }
+.acciones button + button { border-top: 1px solid var(--linea); }
+.acciones button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.acciones button > svg:first-child { color: var(--azul); }
+.acciones button > svg:last-child:not(:first-child) { color: #647189; }
+.hoja .semana-dias button:disabled { opacity: .55; }
+.hoja .semana-dias button > svg { color: var(--azul); }
+.hoja .etq { font-size: .95rem; color: var(--tinta-2); margin-bottom: -8px; }
+.agenda-dia .cambiar-entreno { justify-self: start; margin: 2px 0 0 -8px; }

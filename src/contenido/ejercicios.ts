@@ -597,7 +597,7 @@ export const EJERCICIOS: Ejercicio[] = [
 
   // ───────────── Cardio ─────────────
   {
-    id: 'caminar-cinta', nombre: 'Caminar en cinta', patron: 'cardio',
+    id: 'caminar-cinta', nombre: 'Caminar o correr en cinta', patron: 'cardio',
     musculos: ['piernas', 'corazón y pulmones'], equipo: ['cinta'], equipoTexto: 'Cinta de correr',
     nivel: 1, casa: false, modoCarga: 'tiempo', porLado: false, medida: 'minutos',
     posicionInicial: 'Paso con una pierna adelantada, tronco erguido y brazos sueltos.',

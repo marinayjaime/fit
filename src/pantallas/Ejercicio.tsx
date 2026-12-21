@@ -15,7 +15,7 @@ export function DatosItem({ i, e, entreno }: { i: ItemSesion; e: Ejercicio; entr
   const peso = pesoDeHoy(datos, i, e, entreno)
   return (
     <dl className="datos-ficha">
-      <div><dt>{e.medida === 'repeticiones' ? 'Repeticiones' : 'Tiempo'}</dt><dd className="num">{dosisTexto(i, e).replace(' rep.', '')}</dd></div>
+      <div><dt>{i.km ? 'Distancia' : e.medida === 'repeticiones' ? 'Repeticiones' : 'Tiempo'}</dt><dd className="num">{dosisTexto(i, e).replace(' rep.', '')}</dd></div>
       {peso && <div><dt>Peso</dt><dd className="num">{pesoTexto(e, peso.kg)}</dd></div>}
       {i.descansoS > 0 && <div><dt>Descanso</dt><dd className="num">{i.descansoS} s</dd></div>}
     </dl>

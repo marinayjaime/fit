@@ -15,7 +15,7 @@ const M = { id: 'marina-ficticia', nombre: 'Marina (ficticia)', r: MARINA_FICTIC
 const J = { id: 'jaime-ficticio', nombre: 'Jaime (ficticio)', r: JAIME_FICTICIO }
 type Persona = typeof M
 const tabla = (cab: string[], filas: string[][]) => [cab, cab.map(() => '---'), ...filas].map((f) => `| ${f.join(' | ')} |`).join('\n')
-const ejercicios = (v: VersionSesion) => v.principal.map((i) => `${ejercicioPorId[i.ejercicioId]!.nombre} ${i.series} × ${i.min === i.max ? i.max : `${i.min}-${i.max}`}`).join('; ')
+const ejercicios = (v: VersionSesion) => v.principal.map((i) => `${ejercicioPorId[i.ejercicioId]!.nombre} ${i.km ? `${i.km} km mínimo` : `${i.series} × ${i.min === i.max ? i.max : `${i.min}-${i.max}`}`}`).join('; ')
 
 function respuestas({ nombre, r: { entreno: e } }: Persona): string {
   return `### Respuestas de ${nombre}\n\n${tabla(['Pregunta', 'Respuesta'], [

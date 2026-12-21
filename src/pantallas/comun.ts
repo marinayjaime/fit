@@ -1,13 +1,13 @@
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { Datos, Entreno } from '../datos/almacen.ts'
 import { estadoSesion, fusionar, type Contexto, type Fusion, type SesionGuardada } from '../dominio/planificacion.ts'
-import type { Valoracion } from '../dominio/ajuste.ts'
+import { minutosPrevistos, versionPrevista, type Valoracion } from '../dominio/ajuste.ts'
 import { pesoSugerido, type PesoSugerido } from '../dominio/cargas.ts'
 import { generarPlan, nivelDe, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
 import { ultimaComparable } from '../dominio/progreso.ts'
 import { ajustarSemana } from '../dominio/semana.ts'
 import { diasEntre, lunesDe, sumarDias } from '../dominio/fechas.ts'
-import type { Ejercicio, FechaCivil, ItemSesion, ModoSemana, PlanGenerado, Respuestas } from '../dominio/tipos.ts'
+import type { ContenidoSesion, Ejercicio, FechaCivil, ItemSesion, ModoSemana, PlanGenerado, Respuestas, VersionSesion } from '../dominio/tipos.ts'
 
 export const contextoDe = (d: Datos): Contexto => ({
   conVisita: new Set(d.visitas.flatMap((v) => (v.sesionId ? [v.sesionId] : []))),
@@ -39,10 +39,17 @@ export function previsualizarSemana(d: Datos, usuario: string, r: Respuestas, se
 export const primerEntreno = (d: Datos, desde: FechaCivil = ''): FechaCivil => d.sesiones.map((s) => s.fecha).filter((f) => f >= desde).sort()[0] ?? (desde || d.hogar.inicio)
 
 export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {
+  if (i.km) return `${i.km} km mínimo`
   const rango = i.min === i.max ? `${i.max}` : `${i.min}-${i.max}`
   const u = e.medida === 'segundos' ? ' s' : e.medida === 'minutos' ? ' min' : ' rep.'
   return `${i.series > 1 ? `${i.series} × ` : ''}${rango}${u}${e.porLado ? ' por lado' : ''}`
 }
+
+/** « + 5 km» si la ficha acaba con la cinta: esos kilómetros van aparte de los minutos. */
+export const kmTexto = (v: Pick<VersionSesion, 'principal'>): string => { const km = v.principal.reduce((s, i) => s + (i.km ?? 0), 0); return km ? ` + ${km} km` : '' }
+
+/** Lo que dura la sesión prevista: los minutos de fuerza y, aparte, los kilómetros de cinta. */
+export const duracion = (c: ContenidoSesion): string => `${minutosPrevistos(c)} min${kmTexto(c[versionPrevista(c)])}`
 
 /** El peso para hoy: el de la última vez, uno más si se quedó corto o, la primera, uno para empezar. */
 export const pesoDeHoy = (d: Datos, i: ItemSesion, e: Ejercicio, entreno = ''): PesoSugerido | null =>

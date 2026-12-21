@@ -13,9 +13,16 @@ Se retiró toda la parte de alimentación: Menú, Recetas, Compra y las pregunta
 | Progreso | ¿Cómo voy? | Los entrenos hechos y el peso |
 | Perfil | ¿Y lo mío? | Cambiar respuestas, opciones del entreno, borrar y cambiar de persona |
 
+## Cambiar y mover un entreno (21-12-2026)
+
+- En Hoy, bajo el entreno del día elegido, «Cambiar entreno» lo intercambia por otro pendiente de la misma semana: el que había pasa al día del otro. No se ofrece para sesiones hechas, omitidas o pasadas.
+- «Mover sesión» enseña los días que quedan de la semana en tarjetas: los libres y los que tienen otro entreno, con el que se intercambia.
+- Un entreno hecho en otro día (adelantado, por ejemplo) solo marca en el calendario el día en que se hizo. El día previsto dice «Hecha el…».
+
 ## Las fichas de ejercicio (20-12-2026)
 
 - Cada ficha lleva solo el vídeo y, dentro de una sesión, lo que toca: repeticiones o tiempo, peso y descanso. Sin fotos, pasos ni errores frecuentes.
+- El vídeo no lleva botones: se para o se reanuda al tocarlo. La última ficha de cada entreno es la cinta, con su distancia (5 km mínimo).
 - Las fichas de una sesión van una al lado de otra: se pasa a la siguiente deslizando; las flechas de abajo hacen lo mismo sin gesto.
 - En la sesión, los ejercicios salen plegados y cada uno ocupa una línea con su nombre.
 - Con la sesión en marcha, deslizar hacia un lado también pasa de ejercicio.

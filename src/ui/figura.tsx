@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Ejercicio } from '../dominio/tipos.ts'
 import { Icono } from './base.tsx'
 
@@ -24,14 +24,13 @@ function direccion(id: string): Promise<string> {
 
 const prefiereQuieto = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** El movimiento en bucle y sin sonido. Solo carga y se mueve mientras está a la vista. */
-export function Video({ e, children }: { e: Ejercicio; children?: ReactNode }) {
+/** El movimiento en bucle y sin sonido. Solo carga y se mueve mientras está a la vista. Sin botones: se para o se reanuda al tocarlo. */
+export function Video({ e }: { e: Ejercicio }) {
   const marco = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [src, setSrc] = useState<string | null>(null)
   const [visible, setVisible] = useState(false)
   const [quiere, setQuiere] = useState(() => !prefiereQuieto())
-  const [lento, setLento] = useState(false)
   const [fallo, setFallo] = useState(false)
 
   useEffect(() => {
@@ -49,20 +48,16 @@ export function Video({ e, children }: { e: Ejercicio; children?: ReactNode }) {
     const v = video.current
     if (!v || !src) return
     v.muted = true
-    v.playbackRate = lento ? 0.5 : 1
     if (!visible || !quiere) { v.pause(); return }
     // En ahorro de batería el iPhone no arranca solo: queda la foto y el botón para verlo.
     v.play().catch((x: unknown) => { if (x instanceof DOMException && x.name === 'NotAllowedError') setQuiere(false) })
-  }, [src, visible, quiere, lento])
+  }, [src, visible, quiere])
 
   return (
     <div className="video" ref={marco}>
       <video ref={video} src={src ?? undefined} poster={rutaFoto(e.id, 1)} width={960} height={720} muted loop playsInline disablePictureInPicture preload="auto" role="img" aria-label={`Vídeo del movimiento. ${e.alt[0]} ${e.alt[1]}`} />
-      <div className="video-mandos">
-        <button type="button" aria-label={quiere ? 'Pausar vídeo' : 'Reproducir vídeo'} onClick={() => setQuiere(!quiere)}><Icono n={quiere ? 'pausa' : 'play'} lleno={!quiere} /></button>
-        <button type="button" aria-pressed={lento} onClick={() => { setLento(!lento); setQuiere(true) }}>Lento</button>
-        {children}
-      </div>
+      {/* Parado, enseña el triángulo: es también lo que se ve con «reducir movimiento» o cuando el móvil no lo arranca solo. */}
+      <button type="button" className="video-toque" aria-label={quiere ? 'Pausar vídeo' : 'Reproducir vídeo'} onClick={() => setQuiere(!quiere)}>{!quiere && <Icono n="play" t={30} lleno />}</button>
       {fallo && <p className="video-aviso" role="status">Sin conexión: el vídeo se verá al recuperarla.</p>}
     </div>
   )

@@ -64,5 +64,7 @@ export function pesoTexto(e: Ejercicio, kg: number): string {
 export function sinPeso(i: ItemSesion): ItemSesion {
   const x = { ...i }
   delete x.pesoKg
+  // Tampoco la distancia: es de la cinta.
+  delete x.km
   return x
 }

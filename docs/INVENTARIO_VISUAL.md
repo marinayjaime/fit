@@ -38,7 +38,7 @@
 | `plancha-lateral-rodillas` | Plancha lateral con rodillas apoyadas | Tronco y estabilidad | [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/100/side-plank-modified/) |
 | `elevacion-gemelos` | Elevación de talones con apoyo | Accesorio | [nhs.uk](https://www.nhs.uk/live-well/exercise/strength-exercises/) (apoyo en silla) |
 | `paseo-granjero` | Paseo del granjero | Accesorio | [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/359/farmer-s-carry/) |
-| `caminar-cinta` | Caminar en cinta | Cardio cómodo | Sin referencia externa abierta; revisión visual propia |
+| `caminar-cinta` | Caminar o correr en cinta | Cardio cómodo | Sin referencia externa abierta; revisión visual propia |
 | `bici-estatica` | Bicicleta estática | Cardio cómodo | Sin referencia externa abierta; revisión visual propia |
 | `marcha-sitio` | Marcha en el sitio | Cardio cómodo | Sin referencia externa abierta; revisión visual propia |
 | `circulos-brazos` | Círculos de brazos | Movilidad | Sin referencia externa abierta; revisión visual propia |

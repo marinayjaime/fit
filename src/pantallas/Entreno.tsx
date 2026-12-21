@@ -2,7 +2,6 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { EJERCICIOS } from '../contenido/ejercicios.ts'
 import type { Datos } from '../datos/almacen.ts'
-import { minutosPrevistos } from '../dominio/ajuste.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { EXPERIENCIAS } from '../dominio/cuestionario.ts'
@@ -17,7 +16,7 @@ import { enLugar } from '../ui/hecha.tsx'
 import { Letra } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Agenda } from './Agenda.tsx'
-import { mayuscula, primerEntreno, previsualizarPlan, previsualizarSemana, semanaTexto, sesionParaEmpezar } from './comun.ts'
+import { duracion, mayuscula, primerEntreno, previsualizarPlan, previsualizarSemana, semanaTexto, sesionParaEmpezar } from './comun.ts'
 import { EtiquetaEstado, HojaDia } from './HojaDia.tsx'
 
 type Vista = 'semana' | 'mes' | 'catalogo'
@@ -62,6 +61,8 @@ function MiSemana() {
   const f = hoy()
   const res = resumenSemana(semana, datos.sesiones, datos.semanas, datos.visitas)
   const enCurso = enCursoDe(datos)
+  // La visita de una sesión de esta semana hecha otro día: se cuenta en la fila de su sesión.
+  const enSuFila = (v: { sesionId: string | null; fecha: FechaCivil }) => datos.sesiones.some((s) => s.id === v.sesionId && s.semana === semana && s.fecha !== v.fecha)
   const planificada = datos.semanas.some((s) => s.semana === semana)
   const ultima = datos.semanas.map((s) => s.semana).sort().at(-1)
   const seAcaba = !ultima || ultima <= lunesDe(f)
@@ -75,16 +76,17 @@ function MiSemana() {
       {datos.sesiones.some((s) => s.semana === semana && !datos.visitas.some((v) => v.sesionId === s.id)) && <p className="guia-hecha"><span className="aro" aria-hidden="true"><Icono n="ok" t={13} /></span>{f < datos.hogar.inicio ? `Desde el ${formatear(primerEntreno(datos), 'dia-mes')}, toca el círculo cuando hagas la sesión.` : 'Toca el círculo cuando hagas la sesión.'}</p>}
       {/* Solo los días con entreno: los demás no se pintan. Para apuntar uno suelto está el calendario. */}
       <ul className="semana-dias" aria-label="Días de la semana">
-        {diasDeSemana(semana).filter((d) => datos.sesiones.some((s) => s.fecha === d) || datos.visitas.some((v) => v.fecha === d)).map((d) => {
+        {/* Un entreno hecho otro día ya se ve en la fila de su sesión («Hecha el…»): no se repite en el día en que se hizo. */}
+        {diasDeSemana(semana).filter((d) => datos.sesiones.some((s) => s.fecha === d) || datos.visitas.some((v) => v.fecha === d && !enSuFila(v))).map((d) => {
           const s = datos.sesiones.find((x) => x.fecha === d)
           const v = s && datos.visitas.find((x) => x.sesionId === s.id)
-          const sueltas = datos.visitas.filter((x) => x.fecha === d && x.sesionId !== (s?.id ?? ''))
+          const sueltas = datos.visitas.filter((x) => x.fecha === d && x.sesionId !== (s?.id ?? '') && !enSuFila(x))
           const estado = s && estadoSesion(s, f, datos.visitas, enCurso)
           const marcable = s && !v && d <= f && d >= datos.hogar.inicio && estado !== 'omitida' && estado !== 'en-curso'
           return <li key={d}><button type="button" className={`${s ? 'con-sesion' : ''}${d === f ? ' es-hoy' : ''}`} aria-current={d === f ? 'date' : undefined} aria-label={`${formatear(d, 'largo')}: ${textoDia(datos, d)}`} onClick={() => setDia(d)}>
             <span className="cuando"><b>{mayuscula(formatear(d, 'medio').slice(0, 3))}</b>{Number(d.slice(8))}</span>
             {s && <MiniFigura id={s.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet'} />}
-            <span className="crece">{s && <><strong>{s.contenido.titulo}</strong><span className="peq suave">{minutosPrevistos(s.contenido)} min{v && ` · ${v.fecha !== d ? `Hecha el ${formatear(v.fecha, 'medio')} ` : ''}${v.fecha !== d ? enLugar(v.lugar) : mayuscula(enLugar(v.lugar))}`}</span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}</>}
+            <span className="crece">{s && <><strong>{s.contenido.titulo}</strong><span className="peq suave">{duracion(s.contenido)}{v && ` · ${v.fecha !== d ? `Hecha el ${formatear(v.fecha, 'medio')} ` : ''}${v.fecha !== d ? enLugar(v.lugar) : mayuscula(enLugar(v.lugar))}`}</span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}</>}
               {sueltas.map((x) => <span key={x.id} className="peq visita-suelta"><Icono n="ok" t={16} />{x.extra ? 'Otra visita' : 'Visita'} {x.lugar === 'casa' ? 'en casa' : 'al gimnasio'}</span>)}</span>
             {!s ? <Icono n="der" t={18} /> : marcable ? <span className="hueco-aro" /> : <span className={`aro${v ? ' lleno' : ' luego'}`} aria-hidden="true"><Icono n="ok" t={17} /></span>}
           </button>

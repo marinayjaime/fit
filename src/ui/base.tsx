@@ -8,6 +8,7 @@ const TRAZOS = {
   izq: 'm15 5-7 7 7 7', der: 'm9 5 7 7-7 7', cerrar: 'M6 6l12 12M18 6 6 18', ok: 'm5 12.500 4.500 4.500L19 7.500',
   aviso: 'M12 4 2.500 20h19L12 4ZM12 10v4M12 17h.010', red: 'M3 3l18 18M5 12a10 10 0 0 1 4-2.500M15 9.800a10 10 0 0 1 4 2.200M8.500 15.500a5 5 0 0 1 7 0M12 19h.010', refrescar: 'M20 5v5h-5M4 19v-5h5M19 10a7.500 7.500 0 0 0-13-3M5 14a7.500 7.500 0 0 0 13 3',
   reloj: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
+  calendario: 'M5 6h14v14H5zM5 10.500h14M9 3.500v4M15 3.500v4', saltar: 'M6 6l8 6-8 6V6ZM18 6v12',
   mas: 'M12 5v14M5 12h14', usuario: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4.500 20.500c.7-4 3.700-6 7.500-6s6.800 2 7.500 6', pausa: 'M9 5v14M15 5v14', play: 'M8 5.500v13l10.500-6.500L8 5.500Z',
 } as const
 export type NombreIcono = keyof typeof TRAZOS

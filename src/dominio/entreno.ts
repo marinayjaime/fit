@@ -229,7 +229,8 @@ export function segundosItem(it: ItemSesion, e: Ejercicio, suave = false): numbe
 }
 
 export function minutosVersion(v: Pick<VersionSesion, 'calentamiento' | 'principal' | 'calma'>, cat: Catalogo): number {
-  const suma = (xs: ItemSesion[], suave: boolean) => xs.reduce((s, it) => s + segundosItem(it, cat[it.ejercicioId]!, suave), 0)
+  // La cinta del final se mide en kilómetros: no entra en los minutos de la ficha.
+  const suma = (xs: ItemSesion[], suave: boolean) => xs.reduce((s, it) => s + (it.km ? 0 : segundosItem(it, cat[it.ejercicioId]!, suave)), 0)
   return Math.ceil((suma(v.calentamiento, true) + suma(v.principal, false) + suma(v.calma, true)) / 60)
 }
 
@@ -279,26 +280,28 @@ function cardioPara(r: RespuestasEntreno, cat: Catalogo, alternar = 0): Ejercici
 
 const quiereCardio = (r: RespuestasEntreno) => [r.objetivo, r.objetivo2].some((o) => o === 'peso' || o === 'resistencia')
 
+/** Todos los entrenos de fuerza acaban igual: cinta, caminando o corriendo, con una distancia mínima. */
+export const KM_CINTA = 5
+const cinta = (r: RespuestasEntreno, cat: Catalogo): ItemSesion[] =>
+  (permitido(cat['caminar-cinta'], r) ? [{ ...item('cinta', 'caminar-cinta', 1, 30, 50, 0, 'Caminando o corriendo, a tu ritmo.'), km: KM_CINTA }] : [])
+
 function construirVersion(
-  huecos: { hueco: Hueco; ejercicio: Ejercicio }[], r: RespuestasEntreno, cat: Catalogo, limite: number, semanaBloque: number, corta: boolean, alternar: number,
+  huecos: { hueco: Hueco; ejercicio: Ejercicio }[], r: RespuestasEntreno, cat: Catalogo, limite: number, semanaBloque: number, corta: boolean,
 ): VersionSesion {
   const v = { calentamiento: calentamiento(r, cat, corta || limite < 30), principal: [] as ItemSesion[], calma: [] as ItemSesion[] }
-  const cardio = cardioPara(r, cat, alternar)
   const nivel = nivelDe(r)
-  const reservaCardio = !corta && cardio && ((r.objetivo === 'resistencia' && limite >= 35) || (r.objetivo === 'peso' && nivel > 1 && limite >= 45)) ? 10 : 0
   const usados = huecos.filter(({ hueco }) => !(hueco.papel === 'accesorio' && (corta || (nivel === 1 && (hueco.extra || r.objetivo === 'habito')))))
   v.principal = usados.map(({ hueco, ejercicio }) => {
     const d = dosis(ejercicio, hueco.papel, r, semanaBloque)
     return item(hueco.clave, ejercicio.id, corta ? Math.min(nivel === 1 ? 2 : 3, d.series) : d.series, d.min, d.max, d.descansoS)
   })
   if (nivel > 1 && !corta && v.principal[0] && cat[v.principal[0].ejercicioId]!.medida === 'repeticiones') v.principal[0].nota = 'Antes, haz una serie con la mitad de peso para entrar en calor.'
-  const tope = limite - reservaCardio
   const dura = () => minutosVersion(v, cat)
   const papel = (it: ItemSesion) => usados.find((u) => u.hueco.clave === it.clave)!.hueco.papel
 
   // Recortes de menos a más importantes. Los descansos no se tocan.
   const quitar = (clave: string) => { v.principal = v.principal.filter((it) => it.clave !== clave) }
-  while (dura() > tope) {
+  while (dura() > limite) {
     const alReves = [...v.principal].reverse()
     const accesorio = alReves.find((it) => papel(it) === 'accesorio')
     // Se quita primero donde más series hay, para no dejar el final de la ficha en nada.
@@ -323,16 +326,12 @@ function construirVersion(
   }
 
   if (!corta) {
-    const libre = limite - dura()
-    if (cardio && quiereCardio(r) && libre >= 6) {
-      const min = Math.min(libre - 1, r.objetivo === 'resistencia' || nivel > 1 ? 20 : 12)
-      v.principal.push(item('cardio', cardio.id, 1, Math.max(4, min - 2), min, 0, nivel === 1 ? 'Opcional. A un ritmo que te permita hablar.' : 'A buen ritmo: que hablar te cueste un poco.'))
-    }
     const c = calma(r, cat)
     v.calma = c
     if (dura() > limite) v.calma = c.slice(0, 1)
     if (dura() > limite) v.calma = []
   }
+  v.principal.push(...cinta(r, cat))
   return { ...v, minutos: dura(), avisos }
 }
 
@@ -352,7 +351,7 @@ const CONSEJOS: Record<'inicio' | 'fuerte', [string, string, string, string]> = 
   ],
 }
 
-function fichaFuerza(clase: ClasePlantilla, plantilla: Plantilla, r: RespuestasEntreno, cat: Catalogo, semanaBloque: number, alternar: number, avisos: Set<string>): ContenidoSesion {
+function fichaFuerza(clase: ClasePlantilla, plantilla: Plantilla, r: RespuestasEntreno, cat: Catalogo, semanaBloque: number, avisos: Set<string>): ContenidoSesion {
   const p = PLANTILLAS[plantilla]
   const usados = new Set<string>()
   const huecos: { hueco: Hueco; ejercicio: Ejercicio }[] = []
@@ -369,8 +368,8 @@ function fichaFuerza(clase: ClasePlantilla, plantilla: Plantilla, r: RespuestasE
   }
   return {
     version: 1, clase, titulo: p.titulo, enfasis: p.enfasis, consejo: CONSEJOS[nivelDe(r) === 1 ? 'inicio' : 'fuerte'][semanaBloque % SEMANAS_BLOQUE]!,
-    habitual: construirVersion(huecos, r, cat, r.minutos, semanaBloque, false, alternar),
-    corta: construirVersion(huecos, r, cat, r.minutosPrisa, semanaBloque, true, alternar),
+    habitual: construirVersion(huecos, r, cat, r.minutos, semanaBloque, false),
+    corta: construirVersion(huecos, r, cat, r.minutosPrisa, semanaBloque, true),
   }
 }
 
@@ -444,7 +443,7 @@ export function generarSemana(args: {
   const sesiones = reparto.map(({ dia, clase, plantilla }, i): SesionGenerada => ({
     id: uuidDe(`${usuarioId}|${semana}|${i + 1}`), semana, orden: i + 1, fecha: diaDeSemana(semana, dia),
     tipo: plantilla ? 'fuerza' : 'complementaria',
-    contenido: !plantilla ? fichaSuave(clase === 'CAR' ? 'CAR' : 'MOV', r, catalogo, semanaBloque) : fichaFuerza(clase, plantilla, r, catalogo, semanaBloque, semanaBloque + i, avisos),
+    contenido: !plantilla ? fichaSuave(clase === 'CAR' ? 'CAR' : 'MOV', r, catalogo, semanaBloque) : fichaFuerza(clase, plantilla, r, catalogo, semanaBloque, avisos),
   }))
   return { semana, modo, objetivo: sesiones.length, sesiones }
 }
@@ -481,11 +480,12 @@ function explicar(r: RespuestasEntreno): string[] {
   if (n >= 4) x.push(`${f === n ? 'Todos' : mayuscula(NUMERO[f]!)} son de fuerza${f > 3 ? ', alternando torso y pierna' : ''}${f === n ? '' : `; ${n - f === 1 ? 'el otro es' : 'los demás son'} de cardio o movilidad`}.`)
   x.push(nivelDe(r) === 1 ? 'Empiezas con máquinas y movimientos fáciles de aprender.' : nivelDe(r) === 2 ? 'Combinas máquinas y mancuernas, con variantes intermedias.' : 'Usas más peso libre, 4 o 5 series en lo principal y cargas exigentes.')
   x.push({
-    peso: 'Fuerza con un tramo de cardio al final cuando queda tiempo.',
+    peso: 'Fuerza con descansos cortos para no parar.',
     habito: 'Los movimientos se repiten de una semana a otra para que entrenar sea fácil de mantener.',
     fuerza: 'Más series en los movimientos principales y descansos más largos.',
-    resistencia: 'Más repeticiones, descansos breves y un bloque de cardio cómodo.',
+    resistencia: 'Más repeticiones y descansos breves.',
   }[r.objetivo])
+  x.push(`Cada entrenamiento de fuerza acaba con ${KM_CINTA} km de cinta, como mínimo, caminando o corriendo. Van aparte de los minutos.`)
   x.push(`Con prisa, cada ficha tiene una versión de hasta ${r.minutosPrisa} min con los mismos movimientos principales.`)
   if (r.evitar.ejercicios.length || r.evitar.patrones.length) x.push('Hemos quitado lo que prefieres evitar y puesto alternativas del mismo tipo cuando las hay.')
   return x
@@ -497,6 +497,8 @@ export function versionEnCasa(v: VersionSesion, r: RespuestasEntreno, cat: Catal
   const sinOpcion: string[] = []
   const pasar = (it: ItemSesion): ItemSesion[] => {
     const e = cat[it.ejercicioId]!
+    // Los kilómetros del final se quedan como están: en casa se hacen en la calle.
+    if (it.km) return [it]
     const destino = e.casa && !usados.has(e.id) ? e : alternativasDe(e.id, r, cat).casa.find((x) => !usados.has(x.id))
     if (!destino) { sinOpcion.push(e.nombre); return [] }
     usados.add(destino.id)

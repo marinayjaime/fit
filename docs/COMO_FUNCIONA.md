@@ -8,12 +8,14 @@ La propuesta se calcula con reglas fijas, sin IA: las mismas respuestas, con el 
 
 | Objetivo | Efecto |
 | --- | --- |
-| Perder peso de forma sostenible | 12-15 repeticiones y 60 s de descanso. Al empezar, 75 s. Si entrenas a veces o más, reserva 10 min de cardio en sesiones de 45 min o más; si no, lo añade cuando sobran al menos 6 |
+| Perder peso de forma sostenible | 12-15 repeticiones y 60 s de descanso. Al empezar, 75 s |
 | Coger hábito | 12-15 repeticiones. Quien empieza no tiene accesorios, para que la ficha sea corta |
 | Ganar fuerza | 8-10 repeticiones y 120 s de descanso, con una serie más (máximo 5). Al empezar: 10-12 y 90 s |
-| Mejorar la resistencia | 15-20 repeticiones y 45 s de descanso. Reserva 10 min de cardio en sesiones de 35 min o más |
+| Mejorar la resistencia | 15-20 repeticiones y 45 s de descanso |
 
-El segundo objetivo, opcional, solo influye en si se ofrece cardio y en el orden de los días suaves.
+El segundo objetivo, opcional, solo influye en el orden de los días suaves.
+
+Todos los entrenos de fuerza, también en la versión con prisa, acaban con la cinta: 5 km como mínimo, caminando o corriendo. Es el último ejercicio antes de estirar, se mide en kilómetros y va aparte de los minutos de la ficha («50 min + 5 km»). Ya no hay otro tramo de cardio dentro de la sesión.
 
 No existe forma de elegir de dónde se pierde grasa, así que la app no lo ofrece. Ver [FUENTES.md](FUENTES.md).
 

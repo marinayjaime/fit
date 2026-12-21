@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { minutosPrevistos } from '../dominio/ajuste.ts'
+import type { Datos } from '../datos/almacen.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { NOMBRE_CLASE } from '../dominio/entreno.ts'
@@ -8,14 +8,15 @@ import { diasDeSemana, festivo, formatear, sumarDias } from '../dominio/fechas.t
 import { estadoSesion, textoVisitas, contarVisitas, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
 import type { FechaCivil } from '../dominio/tipos.ts'
 import { Boton, Campo, Confirmar, Hoja, Icono, Segmento } from '../ui/base.tsx'
+import { MiniFigura } from '../ui/figura.tsx'
 import { MarcarHecha } from '../ui/hecha.tsx'
 import { Letra } from '../ui/letra.tsx'
-import { entrenoDe, mayuscula } from './comun.ts'
+import { duracion, entrenoDe, mayuscula } from './comun.ts'
 
-type Modo = 'ver' | 'mover' | 'visita' | 'corregir'
+type Modo = 'ver' | 'mover' | 'cambiar' | 'visita' | 'corregir'
 
 /** Todo lo que se puede hacer con un día del calendario. */
-export function HojaDia({ fecha, inicial = 'ver', cerrar }: { fecha: FechaCivil | null; inicial?: 'ver' | 'visita'; cerrar: () => void }) {
+export function HojaDia({ fecha, inicial = 'ver', cerrar }: { fecha: FechaCivil | null; inicial?: 'ver' | 'visita' | 'cambiar'; cerrar: () => void }) {
   return fecha ? <Contenido key={fecha} fecha={fecha} inicial={inicial} cerrar={cerrar} /> : null
 }
 
@@ -46,6 +47,7 @@ function Contenido({ fecha, inicial, cerrar }: { fecha: FechaCivil; inicial: Mod
     )
   }
   if (modo === 'mover' && sesion) return <Mover sesion={sesion} cerrar={cerrar} volver={() => setModo('ver')} />
+  if (modo === 'cambiar' && sesion) return <Cambiar sesion={sesion} cerrar={cerrar} volver={() => setModo('ver')} />
   if (modo === 'visita') return <VisitaLibre fecha={fecha} cerrar={cerrar} />
   if (modo === 'corregir' && elegida) return <Corregir visita={elegida} cerrar={cerrar} />
 
@@ -54,15 +56,17 @@ function Contenido({ fecha, inicial, cerrar }: { fecha: FechaCivil; inicial: Mod
       {festivo(fecha) && <p className="nota ambar">{festivo(fecha)}: el gimnasio puede tener otro horario.</p>}
       {sesion && (
         <div className="pila">
-          <div className="fila" style={{ gap: 14 }}><Letra clase={sesion.contenido.clase} /><div className="crece"><h3>{sesion.contenido.titulo}</h3><p className="peq suave">{NOMBRE_CLASE[sesion.contenido.clase]}, {minutosPrevistos(sesion.contenido)} min{sesion.tipo === 'complementaria' ? '. Complementaria' : ''}</p><EtiquetaEstado estado={estado!} /></div></div>
+          <div className="fila" style={{ gap: 14 }}><Letra clase={sesion.contenido.clase} /><div className="crece"><h3>{sesion.contenido.titulo}</h3><p className="peq suave">{NOMBRE_CLASE[sesion.contenido.clase]}, {duracion(sesion.contenido)}{sesion.tipo === 'complementaria' ? '. Complementaria' : ''}</p><EtiquetaEstado estado={estado!} /></div></div>
           {visitaSesion && visitaSesion.fecha !== fecha && <p className="nota">Hecha el {formatear(visitaSesion.fecha, 'largo')}.</p>}
           {estado !== 'realizada' && (
             <>
               <Link className="boton primario" to={`/sesion/${sesion.id}`}>{estado === 'en-curso' ? 'Seguir entrenando' : fecha === f ? 'Empezar entrenamiento' : 'Ver la ficha'}</Link>
               {registrable && <MarcarHecha sesion={sesion} despues={cerrar} />}
-              {fecha > f && !entreno && <p className="peq suave">Podrás marcarla cuando llegue el día. Si entrenas antes, ábrela y empieza: quedará con la fecha real.</p>}
-              {!entreno && <Boton onClick={() => setModo('mover')}>Mover sesión</Boton>}
-              {!entreno && <Boton texto onClick={() => void almacen.hacer((b) => b.rpc('omitir_sesion', { p_sesion: sesion.id, p_omitir: estado !== 'omitida' }), estado === 'omitida' ? 'Sesión recuperada.' : 'Sesión omitida. No hace falta recuperarla.').then((ok) => { if (ok) cerrar() })}>{estado === 'omitida' ? 'Recuperar la sesión' : 'Omitir esta sesión'}</Boton>}
+              {!entreno && <div className="acciones">
+                {otrosEntrenos(datos, sesion, f).length > 0 && <button type="button" onClick={() => setModo('cambiar')}><Icono n="refrescar" /><span>Cambiar entreno</span><Icono n="der" t={18} /></button>}
+                <button type="button" onClick={() => setModo('mover')}><Icono n="calendario" /><span>Mover sesión</span><Icono n="der" t={18} /></button>
+                <button type="button" onClick={() => void almacen.hacer((b) => b.rpc('omitir_sesion', { p_sesion: sesion.id, p_omitir: estado !== 'omitida' }), estado === 'omitida' ? 'Sesión recuperada.' : 'Sesión omitida. No hace falta recuperarla.').then((ok) => { if (ok) cerrar() })}><Icono n="saltar" /><span>{estado === 'omitida' ? 'Recuperar la sesión' : 'Omitir esta sesión'}</span></button>
+              </div>}
             </>
           )}
           {estado === 'realizada' && <Link className="boton" to={`/sesion/${sesion.id}`}>{entreno ? 'Ver lo registrado' : 'Ver la ficha y añadir series'}</Link>}
@@ -82,7 +86,7 @@ function Contenido({ fecha, inicial, cerrar }: { fecha: FechaCivil; inicial: Mod
           )
         })}
       </div>}
-      {registrable && <Boton onClick={() => setModo('visita')}>{delDia.length ? 'Apuntar otro entreno' : 'Apuntar un entreno'}</Boton>}
+      {registrable && <div className="acciones"><button type="button" onClick={() => setModo('visita')}><Icono n="mas" /><span>{delDia.length ? 'Apuntar otro entreno' : 'Apuntar un entreno'}</span><Icono n="der" t={18} /></button></div>}
       {!sesion && !visitas.length && !registrable && <p>{fecha > f ? 'No hay sesión. Las visitas se registran el mismo día o después.' : 'El registro empieza con el programa, el 21 de diciembre de 2026.'}</p>}
     </Hoja>
   )
@@ -91,22 +95,68 @@ function Contenido({ fecha, inicial, cerrar }: { fecha: FechaCivil; inicial: Mod
 const ESTADOS = { planificada: ['Planificada', ''], 'en-curso': ['En curso', 'ambar'], realizada: ['Hecha', 'verde'], omitida: ['Omitida', ''], 'sin-registrar': ['Sin marcar', 'ambar'] } as const
 export const EtiquetaEstado = ({ estado }: { estado: keyof typeof ESTADOS }) => <span className={`etiqueta ${ESTADOS[estado][1]}`}>{estado === 'realizada' && <Icono n="ok" t={14} />}{ESTADOS[estado][0]}</span>
 
+/**
+ * Los otros entrenos de la semana por los que se puede cambiar el de un día: los que siguen pendientes y son distintos.
+ * Cambiar es intercambiar: cada entreno de la semana se sigue haciendo una vez.
+ */
+export function otrosEntrenos(datos: Datos, sesion: SesionGuardada, f: FechaCivil): SesionGuardada[] {
+  const tocada = (s: SesionGuardada) => s.estado === 'omitida' || datos.visitas.some((v) => v.sesionId === s.id) || datos.entrenos.some((e) => e.sesionId === s.id)
+  if (sesion.fecha < f || tocada(sesion)) return []
+  const libres = datos.sesiones.filter((s) => s.semana === sesion.semana && s.id !== sesion.id && s.fecha >= f && !tocada(s) && s.contenido.titulo !== sesion.contenido.titulo).sort((a, b) => a.fecha.localeCompare(b.fecha))
+  return libres.filter((s, k) => libres.findIndex((x) => x.contenido.titulo === s.contenido.titulo) === k)
+}
+
+/** Cabecera de las hojas que actúan sobre una sesión: la misma que la del día. */
+function QueSesion({ s }: { s: SesionGuardada }) {
+  return <div className="fila" style={{ gap: 14 }}><Letra clase={s.contenido.clase} /><div className="crece"><h3>{s.contenido.titulo}</h3><p className="peq suave">{mayuscula(formatear(s.fecha, 'largo'))}</p></div></div>
+}
+const Cuando = ({ d }: { d: FechaCivil }) => <span className="cuando"><b>{mayuscula(formatear(d, 'medio').slice(0, 3))}</b>{Number(d.slice(8))}</span>
+
+function Cambiar({ sesion, cerrar, volver }: { sesion: SesionGuardada; cerrar: () => void; volver: () => void }) {
+  const { datos, almacen } = useFit()
+  const otros = otrosEntrenos(datos, sesion, hoy())
+  return (
+    <Hoja titulo="Cambiar entreno" abierta cerrar={cerrar}>
+      <QueSesion s={sesion} />
+      {otros.length ? <>
+        <h3 className="etq">Cambiar por</h3>
+        <ul className="semana-dias" aria-label="Otros entrenos de la semana">
+          {otros.map((o) => <li key={o.id}><button type="button" className="con-sesion" aria-label={`Cambiar por ${o.contenido.titulo}`} onClick={() => void almacen.hacer((b) => b.rpc('intercambiar_sesiones', { p_a: sesion.id, p_b: o.id }), 'Entreno cambiado.').then((ok) => { if (ok) cerrar() })}>
+            <MiniFigura id={o.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet'} />
+            <span className="crece"><strong>{o.contenido.titulo}</strong><span className="peq suave">{duracion(o.contenido)} · era el {formatear(o.fecha, 'medio')}</span></span>
+            <Icono n="refrescar" t={20} /></button></li>)}
+        </ul>
+        <p className="peq suave">{sesion.contenido.titulo} pasa a ese día.</p>
+      </> : <p>No queda otro entreno pendiente esta semana.</p>}
+      <Boton texto onClick={volver}>Volver</Boton>
+    </Hoja>
+  )
+}
+
 function Mover({ sesion, cerrar, volver }: { sesion: SesionGuardada; cerrar: () => void; volver: () => void }) {
   const { datos, almacen } = useFit()
   const f = hoy()
   const tocada = (s: SesionGuardada) => datos.visitas.some((v) => v.sesionId === s.id) || datos.entrenos.some((e) => e.sesionId === s.id)
+  // Solo los días que quedan: a uno que ya pasó no se puede mover.
+  const dias = diasDeSemana(sesion.semana).filter((d) => d !== sesion.fecha && d >= f)
   return (
     <Hoja titulo="Mover sesión" abierta cerrar={cerrar}>
-      <p>Elige otro día de la misma semana. Si ya hay una sesión, las intercambiamos.</p>
-      <div className="pila g6">
-        {diasDeSemana(sesion.semana).filter((d) => d !== sesion.fecha).map((d) => {
-          const otra = datos.sesiones.find((s) => s.fecha === d)
-          const bloqueada = d < f || (otra && (tocada(otra) || sesion.fecha < f))
-          return <Boton key={d} disabled={!!bloqueada} style={{ justifyContent: 'space-between' }} onClick={() => void almacen.hacer((b) => (otra ? b.rpc('intercambiar_sesiones', { p_a: sesion.id, p_b: otra.id }) : b.rpc('mover_sesion', { p_sesion: sesion.id, p_fecha: d })), otra ? 'Sesiones intercambiadas.' : `Sesión movida al ${formatear(d, 'largo')}.`).then((ok) => { if (ok) cerrar() })}>
-            <span>{mayuscula(formatear(d, 'largo'))}</span><span className="peq">{d < f ? 'Ya ha pasado' : otra ? (bloqueada ? 'Ocupado' : `Intercambiar con ${NOMBRE_CLASE[otra.contenido.clase]}`) : 'Libre'}</span></Boton>
-        })}
-      </div>
-      <p className="peq suave">Si entrenaste un día sin querer cambiar el plan, usa «Apuntar un entreno» y elige qué sesión era.</p>
+      <QueSesion s={sesion} />
+      {dias.length ? <>
+        <h3 className="etq">Mover al</h3>
+        <ul className="semana-dias" aria-label="Días a los que se puede mover">
+          {dias.map((d) => {
+            const otra = datos.sesiones.find((s) => s.fecha === d)
+            const bloqueada = !!otra && (tocada(otra) || sesion.fecha < f)
+            const dia = mayuscula(formatear(d, 'largo'))
+            return <li key={d}><button type="button" className={otra ? 'con-sesion' : ''} disabled={bloqueada} aria-label={`${dia}. ${otra ? (bloqueada ? 'Ocupado' : `Intercambiar con ${otra.contenido.titulo}`) : 'Libre'}`} onClick={() => void almacen.hacer((b) => (otra ? b.rpc('intercambiar_sesiones', { p_a: sesion.id, p_b: otra.id }) : b.rpc('mover_sesion', { p_sesion: sesion.id, p_fecha: d })), otra ? 'Sesiones intercambiadas.' : `Sesión movida al ${formatear(d, 'largo')}.`).then((ok) => { if (ok) cerrar() })}>
+              <Cuando d={d} />
+              {otra && <MiniFigura id={otra.contenido.habitual.principal[0]?.ejercicioId ?? 'sentadilla-goblet'} />}
+              <span className="crece">{otra ? <><strong>{otra.contenido.titulo}</strong><span className="peq suave">{bloqueada ? 'Ocupado' : 'Se intercambian'}</span></> : <strong>Libre</strong>}</span>
+              {!bloqueada && <Icono n={otra ? 'refrescar' : 'der'} t={20} />}</button></li>
+          })}
+        </ul>
+      </> : <p>No quedan días esta semana.</p>}
       <Boton texto onClick={volver}>Volver</Boton>
     </Hoja>
   )

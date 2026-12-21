@@ -12,6 +12,9 @@ import type { ContenidoSesion, Ejercicio, FechaCivil, ItemSesion, ModoSemana, Pl
 /** Lo que se puede añadir a un día además de los entrenos del plan. */
 export const ACTIVIDADES = ['Caminar', 'Correr', 'Bicicleta', 'Nadar', 'Otro deporte'] as const
 
+/** Lo que se puede dejar programado además de los entrenos del plan: lo que tiene máquina y vídeo en el gimnasio. */
+export const PROGRAMABLES = [['Caminar', 'caminar-cinta'], ['Correr', 'caminar-cinta'], ['Bicicleta', 'bici-estatica']] as const
+
 /** Cómo se llama lo que se hizo: la sesión del plan, el entreno añadido o, sin más datos, «por tu cuenta». */
 export const nombreVisita = (d: Datos, v: Visita): string => d.sesiones.find((s) => s.id === v.sesionId)?.contenido.titulo ?? nombreEnId(v.id) ?? 'Entreno por tu cuenta'
 

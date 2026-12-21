@@ -1,7 +1,7 @@
 import type { Valoracion } from '../dominio/ajuste.ts'
 import type { ContenidoSesion, FechaCivil, Respuestas, Slug, VersionSesion } from '../dominio/tipos.ts'
 import { normalizarRespuestas } from '../dominio/cuestionario.ts'
-import { INICIO_PROGRAMA } from '../dominio/fechas.ts'
+import { INICIO_PROGRAMA, lunesDe } from '../dominio/fechas.ts'
 import { uuidDe, uuidNuevo } from '../dominio/ids.ts'
 import { idConNombre, type Fusion, type SemanaGuardada, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
 import type { SerieGuardada } from '../dominio/progreso.ts'
@@ -383,6 +383,16 @@ export class Almacen {
   /** Cambia el contenido de una sola sesión por uno ya calculado: repetirlo deja lo mismo. */
   ajustarSesion({ id, semana, orden, fecha, tipo }: SesionGuardada, contenido: ContenidoSesion): Promise<boolean> {
     return this.hacer((b) => b.rpc('aplicar_semana', { p_semanas: [], p_escribir: [{ id, semana, orden, fecha, tipo, contenido }], p_quitar: [] }))
+  }
+  /** Una sesión nueva en un día libre. Entra en la cuenta de su semana: con ella hay una más que hacer. */
+  programarEntreno(fecha: FechaCivil, tipo: SesionGuardada['tipo'], contenido: ContenidoSesion): Promise<boolean> {
+    const { sesiones, semanas } = this.vista.datos
+    const semana = lunesDe(fecha), info = semanas.find((s) => s.semana === semana)
+    const orden = Math.max(0, ...sesiones.filter((s) => s.semana === semana).map((s) => s.orden)) + 1
+    return this.hacer((b) => b.rpc('aplicar_semana', {
+      p_semanas: info ? [{ semana, modo: info.modo, objetivo: Math.min(7, info.objetivo + 1) }] : [],
+      p_escribir: [{ id: uuidNuevo(), semana, orden, fecha, tipo, contenido }], p_quitar: [],
+    }), 'Entreno programado.')
   }
   /** Un peso por día: repetir la fecha corrige el que había. */
   async guardarPeso(fecha: FechaCivil, peso: number | null | undefined, pesoObjetivo: number | null | undefined, ok?: string): Promise<boolean> {

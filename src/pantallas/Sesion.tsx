@@ -55,7 +55,7 @@ function Previa({ s }: { s: SesionGuardada }) {
       <Cabecera titulo={s.contenido.titulo} color="entreno" volver sub={`${NOMBRE_CLASE[s.contenido.clase]}, ${formatear(s.fecha, 'largo')}`} />
       <main className="contenido">
         {visita && <p className="nota verde">Hecha el {formatear(visita.fecha, 'largo')}. Puedes añadir las series si quieres.</p>}
-        <Segmento etiqueta="Tiempo" valor={version} cambiar={setVersion} opciones={[{ id: 'habitual', nombre: `Normal, ${s.contenido.habitual.minutos} min` }, { id: 'corta', nombre: `Con prisa, ${s.contenido.corta.minutos} min` }]} />
+        {s.contenido.corta.minutos < s.contenido.habitual.minutos && <Segmento etiqueta="Tiempo" valor={version} cambiar={setVersion} opciones={[{ id: 'habitual', nombre: `Normal, ${s.contenido.habitual.minutos} min` }, { id: 'corta', nombre: `Con prisa, ${s.contenido.corta.minutos} min` }]} />}
         {ficha.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
         {casa && casa.sinOpcion.length > 0 && <p className="nota ambar">Sin equivalente para casa: {casa.sinOpcion.join(', ')}.</p>}
         {puede ? (

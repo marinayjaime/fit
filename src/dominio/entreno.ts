@@ -491,6 +491,13 @@ function explicar(r: RespuestasEntreno): string[] {
   return x
 }
 
+/** Un rato de cardio programado a mano (caminar, correr, bicicleta): un solo ejercicio, sin versión corta distinta. */
+export function fichaCardio(titulo: string, ejercicioId: string, cat: Catalogo): ContenidoSesion {
+  const v = { calentamiento: [] as ItemSesion[], principal: [item('cardio', ejercicioId, 1, 30, 45)], calma: [] as ItemSesion[] }
+  const version: VersionSesion = { ...v, minutos: minutosVersion(v, cat), avisos: [] }
+  return { version: 1, clase: 'CAR', titulo, enfasis: 'Cardio', consejo: '', habitual: version, corta: version }
+}
+
 /** Traduce una ficha a casa, hueco a hueco, sin repetir movimientos. Devuelve lo que no tiene equivalente. */
 export function versionEnCasa(v: VersionSesion, r: RespuestasEntreno, cat: Catalogo): { version: VersionSesion; sinOpcion: string[] } {
   const usados = new Set<string>()

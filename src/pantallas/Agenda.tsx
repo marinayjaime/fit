@@ -16,7 +16,7 @@ export function Agenda({ conVacio = false }: { conVacio?: boolean }) {
   // Antes de empezar, hoy no tiene nada: se abre por el primer día con entreno.
   const [dia, setDia] = useState(() => (f < datos.hogar.inicio ? datos.sesiones.map((s) => s.fecha).filter((d) => d >= f).sort()[0] : null) ?? f)
   const [mes, setMes] = useState(mesDe(dia))
-  const [hoja, setHoja] = useState<'ver' | 'visita' | 'cambiar' | null>(null)
+  const [hoja, setHoja] = useState<'ver' | 'visita' | 'cambiar' | 'programar' | null>(null)
   const enCurso = new Set(datos.entrenos.filter((e) => e.estado === 'en-curso' && e.sesionId).map((e) => e.sesionId!))
   const sesionDe = (d: FechaCivil) => datos.sesiones.find((s) => s.fecha === d)
   const estadoDe = (s: SesionGuardada) => estadoSesion(s, f, datos.visitas, enCurso)
@@ -55,6 +55,7 @@ export function Agenda({ conVacio = false }: { conVacio?: boolean }) {
         <div className="dia-acciones">
           {sesion && otrosEntrenos(datos, sesion, f).length > 0 && <button type="button" className="boton chico texto" onClick={() => setHoja('cambiar')}><Icono n="refrescar" t={18} />Cambiar entreno</button>}
           {dia <= f && dia >= datos.hogar.inicio && <button type="button" className="boton chico texto" onClick={() => setHoja('visita')}><Icono n="mas" t={18} />Añadir entreno</button>}
+          {dia >= f && !sesion && <button type="button" className="boton chico texto" onClick={() => setHoja('programar')}><Icono n="calendario" t={18} />Programar entreno</button>}
         </div>
       </div>
       <HojaDia key={hoja} fecha={hoja && dia} inicial={hoja ?? 'ver'} cerrar={() => setHoja(null)} />

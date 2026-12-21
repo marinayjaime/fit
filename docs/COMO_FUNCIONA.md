@@ -108,3 +108,5 @@ Una sesión que no se hizo no se acumula para la semana siguiente. Confirmar dos
 **Entrenos hechos.** Progreso cuenta todo lo que se ha hecho, desde el principio y esta semana: las sesiones del plan y lo añadido a mano. La cuenta del plan («2 de 3 sesiones») está en Entreno, con lo añadido aparte («1 extra»).
 
 «Marcar como hecha» y finalizar el entrenamiento son el mismo entreno. «Añadir entreno», en un día que ya ha llegado, ofrece los entrenos del plan y otros (caminar, correr, bicicleta, nadar u otro deporte). Uno del plan que sigue pendiente esa semana queda hecho con la fecha real; cualquier otro suma con su nombre. Ese nombre va en el identificador de la visita («…:Caminar»): la hoja no tiene otra columna y así es un solo cambio. Ya no se pregunta dónde: siempre es en el gimnasio.
+
+«Programar entreno», en un día libre que no ha pasado, crea una sesión más esa semana: la ficha de uno de los entrenos del plan, o 30-45 min de cinta o bicicleta. El objetivo de la semana sube en uno. Volver a hacer el plan rehace el calendario desde ese día, como con cualquier otra sesión no empezada.

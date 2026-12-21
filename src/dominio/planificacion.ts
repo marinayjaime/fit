@@ -1,4 +1,4 @@
-import type { FechaCivil, ModoSemana, SemanaGenerada, SesionGenerada } from './tipos.ts'
+import type { ContenidoSesion, FechaCivil, ModoSemana, SemanaGenerada, SesionGenerada } from './tipos.ts'
 import { INICIO_PROGRAMA, lunesDe, sumarDias } from './fechas.ts'
 import { uuidDe } from './ids.ts'
 
@@ -7,8 +7,9 @@ export interface SesionGuardada extends SesionGenerada {
   estado: 'planificada' | 'omitida'
   /** La persona la movió o la ajustó a mano. */
   manual: boolean
-  /** Ese día se cambió por cardio: el título del entreno del plan, al que se puede volver. */
+  /** Ese día se cambió por cardio: el título del entreno que tocaba, al que se puede volver, y su ficha. */
   cambiada?: string
+  base?: ContenidoSesion
 }
 
 export interface Contexto {

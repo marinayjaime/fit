@@ -135,6 +135,8 @@ export interface ContenidoSesion {
   corta: VersionSesion
   /** Ajuste aceptado al terminar otro entreno. Con `version`, la sesión se abre por esa. */
   ajuste?: { entreno: string; version?: 'corta' }
+  /** Programada a mano en el calendario, fuera del plan: se puede eliminar. */
+  anadida?: true
 }
 
 export interface SesionGenerada {

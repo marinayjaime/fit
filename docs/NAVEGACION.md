@@ -20,6 +20,7 @@ Se retiró toda la parte de alimentación: Menú, Recetas, Compra y las pregunta
 - Un entreno hecho en otro día (adelantado, por ejemplo) solo marca en el calendario el día en que se hizo. El día previsto dice «Hecha el…».
 - Bajo cada día que ya ha llegado, «Añadir entreno»: se elige de un toque uno de los entrenos del plan u otro (caminar, correr…). Caminar y correr preguntan la distancia; todos los «otros», el tiempo, que es opcional. Sin preguntar dónde. Cada entreno del día lleva «Editar» y, en rojo, «Eliminar entreno».
 - Bajo un día posterior a hoy que está libre, «Programar entreno» (hoy solo ofrece «Añadir entreno»): uno de los del plan, o caminar, correr o bicicleta. Queda en el calendario con su punto y cuenta en la semana.
+- Un entreno programado se cambia, se mueve y, en rojo, se elimina («Eliminar entreno», con confirmación); los del plan no se eliminan, se omiten.
 - Progreso enseña cuatro cifras: entrenos desde el principio y esta semana, y kilómetros a pie de la semana y del mes. Fuera «Entrenos en casa» y «Plan cumplido».
 - La ficha de la sesión empieza por el tiempo y el botón: sin el consejo de cabecera ni la frase «Si empiezas ahora, se registrará con fecha de hoy».
 

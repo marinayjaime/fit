@@ -703,6 +703,7 @@ button, a, summary, label { touch-action: manipulation; }
 .acciones button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .acciones button > svg:first-child { color: var(--azul); }
 .acciones button > svg:last-child:not(:first-child) { color: #647189; }
+.acciones button.peligro, .acciones button.peligro > svg:first-child { color: #ae221d; }
 .hoja .semana-dias button:disabled { opacity: .55; }
 .hoja .semana-dias button > svg { color: var(--azul); }
 .hoja .etq { font-size: .95rem; color: var(--tinta-2); margin-bottom: -8px; }

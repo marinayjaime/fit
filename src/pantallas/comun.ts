@@ -50,7 +50,8 @@ export function entrenosDelPlan(d: Datos, fecha: FechaCivil): SesionGuardada[] {
   const cual = semanas.filter((s) => s <= lunesDe(fecha)).at(-1) ?? semanas[0]
   const hecha = (s: SesionGuardada) => d.visitas.some((v) => v.sesionId === s.id)
   // Entre dos con el mismo título, la pendiente: es la que el entreno añadido puede completar.
-  const xs = d.sesiones.filter((s) => s.semana === cual).sort((a, b) => Number(hecha(a)) - Number(hecha(b)) || a.fecha.localeCompare(b.fecha))
+  // De un día cambiado por cardio, el entreno que tocaba; el cardio programado a mano no es del plan.
+  const xs = d.sesiones.filter((s) => s.semana === cual && (s.base ?? s.contenido).clase !== 'CAR').map((s) => (s.base ? { ...s, contenido: s.base } : s)).sort((a, b) => Number(hecha(a)) - Number(hecha(b)) || a.fecha.localeCompare(b.fecha))
   return xs.filter((s, k) => xs.findIndex((x) => x.contenido.titulo === s.contenido.titulo) === k).sort((a, b) => a.fecha.localeCompare(b.fecha))
 }
 

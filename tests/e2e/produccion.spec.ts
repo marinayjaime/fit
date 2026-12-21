@@ -125,6 +125,47 @@ test.describe('con el plan de Marina hecho', () => {
     await expect(p.locator('.aviso-red')).toHaveCount(0, { timeout: 15_000 })
   })
 
+  test('un entreno programado se mueve y se elimina en la hoja, y sigue así al recargar', async ({ context }) => {
+    const p = await preparar(context)
+    const mes = p.getByRole('group', { name: 'diciembre 2026' })
+    const dia = (d: string) => mes.getByRole('button', { name: new RegExp(`^${d}:`) })
+    const programar = p.locator('.agenda-dia').getByRole('button', { name: 'Programar entreno' })
+    const guardado = async () => { await expect(p.locator('.aviso-red')).toHaveCount(0, { timeout: 15_000 }); await expect(p.locator('.toast.error')).toHaveCount(0) }
+    // El primer día libre que queda esta semana.
+    let libre = ''
+    for (const d of ['miércoles, 23', 'jueves, 24', 'viernes, 25', 'sábado, 26', 'domingo, 27'].map((x) => `${x} de diciembre`)) {
+      await dia(d).click()
+      if (await programar.count()) { libre = d; break }
+    }
+    expect(libre).not.toBe('')
+    await programar.click()
+    await p.getByRole('dialog', { name: 'Programar entreno' }).getByRole('button', { name: 'Correr' }).click()
+    await expect(dia(libre).locator('.marca.plan')).toHaveCount(1)
+    await guardado()
+    // Se mueve a otro día libre: en la hoja se quita y se vuelve a poner, sin quedar protegido.
+    await p.locator('.eventos').getByRole('button', { name: /^Correr/ }).click()
+    await p.getByRole('dialog').getByRole('button', { name: 'Mover sesión' }).click()
+    const destino = p.getByRole('dialog', { name: 'Mover sesión' }).getByRole('button', { name: /\. Libre$/ }).last()
+    const nuevo = ((await destino.getAttribute('aria-label')) ?? '').replace('. Libre', '').toLowerCase()
+    await destino.click()
+    await expect(dia(nuevo).locator('.marca.plan')).toHaveCount(1)
+    await expect(dia(libre).locator('.marca.plan')).toHaveCount(0)
+    await guardado()
+    await p.reload()
+    await expect(dia(nuevo).locator('.marca.plan')).toHaveCount(1)
+    // Y se elimina de verdad.
+    await dia(nuevo).click()
+    await p.locator('.eventos').getByRole('button', { name: /^Correr/ }).click()
+    await p.getByRole('dialog').getByRole('button', { name: 'Eliminar entreno' }).click()
+    await p.getByRole('dialog', { name: 'Eliminar entreno' }).getByRole('button', { name: 'Eliminar entreno' }).click()
+    await expect(dia(nuevo).locator('.marca.plan')).toHaveCount(0)
+    await guardado()
+    await p.reload()
+    await expect(dia(nuevo).locator('.marca.plan')).toHaveCount(0)
+    await dia(nuevo).click()
+    await expect(programar, 'el día vuelve a estar libre').toBeVisible()
+  })
+
   test('abrir en modo avión enseña lo guardado y deja registrar', async ({ context }) => {
     const a = await preparar(context)
     await a.goto('./#/entreno')

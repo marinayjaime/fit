@@ -109,4 +109,8 @@ Una sesión que no se hizo no se acumula para la semana siguiente. Confirmar dos
 
 «Marcar como hecha» y finalizar el entrenamiento son el mismo entreno. «Añadir entreno», en un día que ya ha llegado, ofrece los entrenos del plan y otros (caminar, correr, bicicleta, nadar u otro deporte). Uno del plan que sigue pendiente esa semana queda hecho con la fecha real; cualquier otro suma con su nombre. Ese nombre va en el identificador de la visita («…:Caminar»): la hoja no tiene otra columna y así es un solo cambio. Ya no se pregunta dónde: siempre es en el gimnasio.
 
-«Programar entreno», en un día libre que no ha pasado, crea una sesión más esa semana: la ficha de uno de los entrenos del plan, o 30-45 min de cinta o bicicleta. El objetivo de la semana sube en uno. Volver a hacer el plan rehace el calendario desde ese día, como con cualquier otra sesión no empezada.
+«Programar entreno», en un día libre que no ha pasado, crea una sesión más esa semana: la ficha de uno de los entrenos del plan, o cardio (5 km de cinta, o 30-45 min de bicicleta). El objetivo de la semana sube en uno. Volver a hacer el plan rehace el calendario desde ese día, como con cualquier otra sesión no empezada.
+
+«Cambiar entreno» también deja un día en caminar, correr o bicicleta. La sesión del plan no se toca: el cambio se guarda aparte, en los ajustes de la persona, y al leer se enseña la ficha de cardio en su lugar; quitarlo devuelve el entreno que tocaba. El ajuste que se propone al valorar se salta esos días.
+
+Los kilómetros de Progreso son los hechos a pie: la distancia apuntada al añadir caminar o correr (va, con el tiempo, en el identificador de esa visita: «…:Correr|5.2|31») y la cinta de cada sesión hecha, que se registra en kilómetros; de una sesión solo marcada como hecha cuentan los que pedía su ficha. Editar un entreno añadido lo sustituye por otro con los datos nuevos.

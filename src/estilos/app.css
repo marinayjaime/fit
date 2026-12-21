@@ -709,5 +709,7 @@ button, a, summary, label { touch-action: manipulation; }
 .agenda-dia .dia-acciones { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 2px 0 0 -8px; }
 .agenda-dia .dia-acciones:empty { display: none; }
 /* Dos por fila mientras quepan: con la letra grande, uno debajo de otro. */
+/* Dos botones que se reparten la fila según su texto: el largo no se parte en dos líneas. */
+.fila.par > * { flex: 1 1 auto; }
 .hoja .semana-dias.pares { grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); }
 .hoja .semana-dias.pares button { min-height: 54px; }

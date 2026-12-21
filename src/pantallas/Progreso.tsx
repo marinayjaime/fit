@@ -9,7 +9,7 @@ import { cambioPeso, evolucion } from '../dominio/progreso.ts'
 import { Boton, Campo, Icono } from '../ui/base.tsx'
 import { GraficoLinea } from '../ui/grafico.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { mayuscula, nombreVisita, VALORACIONES } from './comun.ts'
+import { detalleVisita, kmHechos, mayuscula, nombreVisita, VALORACIONES } from './comun.ts'
 import { EtiquetaEstado } from './HojaDia.tsx'
 
 export function Progreso() {
@@ -18,6 +18,9 @@ export function Progreso() {
   const actual = lunesDe(hoy())
   // Cuenta todo lo hecho: las sesiones del plan y lo añadido a mano.
   const estaSemana = datos.visitas.filter((v) => v.fecha >= actual && v.fecha <= sumarDias(actual, 6)).length
+  // Kilómetros a pie: caminar y correr apuntados a mano, y la cinta de cada sesión.
+  const kms = kmHechos(datos)
+  const km = (dentro: (f: string) => boolean) => (Math.round(kms.filter((k) => dentro(k.fecha)).reduce((t, k) => t + k.km, 0) * 10) / 10).toLocaleString('es-ES')
   return (
     <>
       <Cabecera titulo="Progreso" color="progreso" />
@@ -27,6 +30,8 @@ export function Progreso() {
             <dl className="totales">
             <div><dt>Entrenos</dt><dd className="num">{datos.visitas.length}</dd></div>
             <div><dt>Esta semana</dt><dd className="num">{estaSemana}</dd></div>
+            <div><dt>Km esta semana</dt><dd className="num">{km((f) => f >= actual && f <= sumarDias(actual, 6))}</dd></div>
+            <div><dt>Km este mes</dt><dd className="num">{km((f) => f.slice(0, 7) === hoy().slice(0, 7))}</dd></div>
             </dl>
             <img src={`${import.meta.env.BASE_URL}volumen/medalla.png`} alt="" />
           </div></section>}
@@ -49,7 +54,7 @@ function Hechos() {
       {!filas.length ? <p className="peq suave">Cuando termines el primero, aparecerá aquí.</p> : <ul className="ficha" style={{ paddingBlock: 4 }}>{(todos ? filas : filas.slice(0, 5)).map(({ fecha, v, e }) => {
         const s = datos.sesiones.find((x) => x.id === (v?.sesionId ?? e?.sesionId))
         const n = e ? datos.series.filter((x) => x.entreno === e.id && x.hecha).length : 0
-        const cuerpo = <><span className="crece">{mayuscula(formatear(fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{e?.contenido.titulo ?? (v ? nombreVisita(datos, v) : s?.contenido.titulo)}{e && `. Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${n} ${n === 1 ? 'serie' : 'series'}`}{e?.contenido.valoracion && `. ${VALORACIONES.find(([v]) => v === e.contenido.valoracion)![1]}`}</span></span>{!v ? <EtiquetaEstado estado={e!.estado === 'en-curso' ? 'en-curso' : 'sin-registrar'} /> : s && <Icono n="der" />}</>
+        const cuerpo = <><span className="crece">{mayuscula(formatear(fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{e?.contenido.titulo ?? (v ? nombreVisita(datos, v) : s?.contenido.titulo)}{v && !v.sesionId && detalleVisita(v) && ` · ${detalleVisita(v)}`}{e && `. Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${n} ${n === 1 ? 'serie' : 'series'}`}{e?.contenido.valoracion && `. ${VALORACIONES.find(([v]) => v === e.contenido.valoracion)![1]}`}</span></span>{!v ? <EtiquetaEstado estado={e!.estado === 'en-curso' ? 'en-curso' : 'sin-registrar'} /> : s && <Icono n="der" />}</>
         return <li key={v?.id ?? e!.id}>{s ? <Link className="enlace-fila" to={`/sesion/${s.id}`}>{cuerpo}</Link> : <div className="enlace-fila">{cuerpo}</div>}</li>
       })}</ul>}
       {!todos && filas.length > 5 && <Boton onClick={() => setTodos(true)}>Ver los {filas.length}</Boton>}

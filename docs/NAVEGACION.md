@@ -15,12 +15,12 @@ Se retiró toda la parte de alimentación: Menú, Recetas, Compra y las pregunta
 
 ## Cambiar y mover un entreno (21-12-2026)
 
-- En Hoy, bajo el entreno del día elegido, «Cambiar entreno» lo intercambia por otro pendiente de la misma semana: el que había pasa al día del otro. No se ofrece para sesiones hechas, omitidas o pasadas.
+- En Hoy, bajo el entreno del día elegido, «Cambiar entreno» lo intercambia por otro pendiente de la misma semana (el que había pasa al día del otro) o lo deja en caminar, correr o bicicleta, por si ese día no se puede ir al gimnasio; después se puede volver al que tocaba. No se ofrece para sesiones hechas, empezadas, omitidas o pasadas.
 - «Mover sesión» enseña los días que quedan de la semana en tarjetas: los libres y los que tienen otro entreno, con el que se intercambia.
 - Un entreno hecho en otro día (adelantado, por ejemplo) solo marca en el calendario el día en que se hizo. El día previsto dice «Hecha el…».
-- Bajo cada día que ya ha llegado, «Añadir entreno»: se elige de un toque uno de los entrenos del plan u otro (caminar, correr…). Sin preguntar dónde.
+- Bajo cada día que ya ha llegado, «Añadir entreno»: se elige de un toque uno de los entrenos del plan u otro (caminar, correr…). Caminar y correr preguntan la distancia; todos los «otros», el tiempo, que es opcional. Sin preguntar dónde. Cada entreno del día lleva «Editar» y, en rojo, «Eliminar entreno».
 - Bajo un día que no ha pasado y está libre, «Programar entreno»: uno de los del plan, o caminar, correr o bicicleta. Queda en el calendario con su punto y cuenta en la semana.
-- Progreso enseña dos cifras: entrenos desde el principio y esta semana. Fuera «Entrenos en casa» y «Plan cumplido».
+- Progreso enseña cuatro cifras: entrenos desde el principio y esta semana, y kilómetros a pie de la semana y del mes. Fuera «Entrenos en casa» y «Plan cumplido».
 - La ficha de la sesión empieza por el tiempo y el botón: sin el consejo de cabecera ni la frase «Si empiezas ahora, se registrará con fecha de hoy».
 
 ## Las fichas de ejercicio (20-12-2026)

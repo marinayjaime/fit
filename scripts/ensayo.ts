@@ -72,6 +72,8 @@ export async function ensayar({ navegador, app, servidor, avisar, preparar }: Op
     await uno.getByRole('button', { name: new RegExp(`^${formatear(fecha, 'largo')}:`, 'i') }).click()
     await uno.getByRole('button', { name: 'Añadir entreno' }).click()
     await uno.getByRole('dialog').getByRole('button', { name: 'Caminar' }).click()
+    await uno.getByLabel('Distancia (km)').fill('3')
+    await uno.getByRole('button', { name: 'Guardar', exact: true }).click()
     await uno.locator('.segmento label').filter({ hasText: 'Mi semana' }).click()
     await uno.getByText('1 extra').first().waitFor()
     const limite = Date.now() + 60_000

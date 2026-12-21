@@ -1,9 +1,9 @@
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { Datos, Entreno } from '../datos/almacen.ts'
-import { estadoSesion, fusionar, nombreEnId, type Contexto, type Fusion, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
-import { minutosPrevistos, versionPrevista, type Valoracion } from '../dominio/ajuste.ts'
+import { apuntadoEnId, estadoSesion, fusionar, nombreEnId, type Contexto, type Fusion, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
+import { versionPrevista, type Valoracion } from '../dominio/ajuste.ts'
 import { pesoSugerido, type PesoSugerido } from '../dominio/cargas.ts'
-import { generarPlan, nivelDe, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
+import { CARDIO, generarPlan, nivelDe, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
 import { ultimaComparable } from '../dominio/progreso.ts'
 import { ajustarSemana } from '../dominio/semana.ts'
 import { diasEntre, lunesDe, sumarDias } from '../dominio/fechas.ts'
@@ -12,8 +12,34 @@ import type { ContenidoSesion, Ejercicio, FechaCivil, ItemSesion, ModoSemana, Pl
 /** Lo que se puede añadir a un día además de los entrenos del plan. */
 export const ACTIVIDADES = ['Caminar', 'Correr', 'Bicicleta', 'Nadar', 'Otro deporte'] as const
 
-/** Lo que se puede dejar programado además de los entrenos del plan: lo que tiene máquina y vídeo en el gimnasio. */
-export const PROGRAMABLES = [['Caminar', 'caminar-cinta'], ['Correr', 'caminar-cinta'], ['Bicicleta', 'bici-estatica']] as const
+/** De estos se pregunta la distancia: son los que suman kilómetros a pie. */
+export const CON_DISTANCIA: readonly string[] = ['Caminar', 'Correr']
+
+export const kmFmt = (km: number): string => `${(Math.round(km * 10) / 10).toLocaleString('es-ES')} km`
+
+/** «5,2 km · 32 min» de un entreno añadido a mano; vacío si no se apuntó nada. */
+export const detalleVisita = (v: Visita): string => { const a = apuntadoEnId(v.id); return [a?.km && kmFmt(a.km), a?.min && `${a.min} min`].filter(Boolean).join(' · ') }
+
+/**
+ * Los kilómetros a pie de cada día: lo apuntado al añadir caminar o correr y la cinta de cada sesión hecha.
+ * De una sesión con series cuenta lo registrado en la cinta; de una solo marcada como hecha, lo que pedía la ficha.
+ */
+export function kmHechos(d: Datos): { fecha: FechaCivil; km: number }[] {
+  return d.visitas.flatMap((v) => {
+    const propio = apuntadoEnId(v.id)?.km
+    if (propio) return [{ fecha: v.fecha, km: propio }]
+    const s = d.sesiones.find((x) => x.id === v.sesionId)
+    if (!s) return []
+    const e = d.entrenos.find((x) => x.sesionId === s.id)
+    const series = e ? d.series.filter((x) => x.entreno === e.id && x.hecha) : []
+    const items = (series.length ? e!.contenido.ficha : s.contenido[versionPrevista(s.contenido)]).principal.filter((i) => i.km)
+    const km = items.reduce((t, i) => t + (series.length ? series.filter((x) => x.clave === i.clave).reduce((n, x) => n + (x.cantidad ?? i.km!), 0) : i.km!), 0)
+    return km > 0 ? [{ fecha: v.fecha, km }] : []
+  })
+}
+
+/** Lo que se puede dejar programado, o poner en lugar de un entreno, además de los del plan. */
+export const PROGRAMABLES: readonly string[] = Object.keys(CARDIO)
 
 /** Cómo se llama lo que se hizo: la sesión del plan, el entreno añadido o, sin más datos, «por tu cuenta». */
 export const nombreVisita = (d: Datos, v: Visita): string => d.sesiones.find((s) => s.id === v.sesionId)?.contenido.titulo ?? nombreEnId(v.id) ?? 'Entreno por tu cuenta'
@@ -64,11 +90,14 @@ export const dosisTexto = (i: ItemSesion, e: Ejercicio): string => {
   return `${i.series > 1 ? `${i.series} × ` : ''}${rango}${u}${e.porLado ? ' por lado' : ''}`
 }
 
-/** « + 5 km» si la ficha acaba con la cinta: esos kilómetros van aparte de los minutos. */
-export const kmTexto = (v: Pick<VersionSesion, 'principal'>): string => { const km = v.principal.reduce((s, i) => s + (i.km ?? 0), 0); return km ? ` + ${km} km` : '' }
+/** «50 min + 5 km» si la ficha acaba con la cinta, o solo «5 km» si no tiene otra cosa: los kilómetros van aparte de los minutos. */
+export const duracionVersion = (v: Pick<VersionSesion, 'principal' | 'minutos'>): string => {
+  const km = v.principal.reduce((s, i) => s + (i.km ?? 0), 0)
+  return v.minutos > 0 || !km ? `${v.minutos} min${km ? ` + ${km} km` : ''}` : `${km} km`
+}
 
 /** Lo que dura la sesión prevista: los minutos de fuerza y, aparte, los kilómetros de cinta. */
-export const duracion = (c: ContenidoSesion): string => `${minutosPrevistos(c)} min${kmTexto(c[versionPrevista(c)])}`
+export const duracion = (c: ContenidoSesion): string => duracionVersion(c[versionPrevista(c)])
 
 /** El peso para hoy: el de la última vez, uno más si se quedó corto o, la primera, uno para empezar. */
 export const pesoDeHoy = (d: Datos, i: ItemSesion, e: Ejercicio, entreno = ''): PesoSugerido | null =>

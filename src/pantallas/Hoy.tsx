@@ -8,7 +8,7 @@ import { Icono, Vacio } from '../ui/base.tsx'
 import { MarcarHecha } from '../ui/hecha.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Agenda } from './Agenda.tsx'
-import { duracion, entrenoDe, kmTexto, mayuscula } from './comun.ts'
+import { duracion, duracionVersion, entrenoDe, mayuscula } from './comun.ts'
 
 /** Dos cosas: la próxima sesión y un calendario con los entrenos de cada día. */
 export function Hoy() {
@@ -35,7 +35,7 @@ export function Hoy() {
                 <span className="rotulo">{estado === 'en-curso' ? 'En curso' : estado === 'realizada' ? 'Sesión de hoy' : 'Tu próxima sesión'}</span>
                 <h2 id="prox">{sesion.contenido.titulo}</h2>
                 {estado !== 'realizada' && <div className="peq">{estado === 'en-curso' ? `Empezada ${entreno!.fecha === f ? 'hoy' : `el ${formatear(entreno!.fecha, 'medio')}`}` : sesion.fecha === f ? 'Hoy' : sesion.fecha === sumarDias(f, 1) ? 'Mañana' : mayuscula(formatear(sesion.fecha, 'largo'))}</div>}
-                <div className="fila peq"><Icono n="reloj" t={18}/>{entreno ? `${entreno.contenido.ficha.minutos} min${kmTexto(entreno.contenido.ficha)}` : duracion(sesion.contenido)}</div>
+                <div className="fila peq"><Icono n="reloj" t={18}/>{entreno ? duracionVersion(entreno.contenido.ficha) : duracion(sesion.contenido)}</div>
               </div>
               <img className="pesa" alt="" src={`${import.meta.env.BASE_URL}volumen/fuerza.png`} />
             </div>

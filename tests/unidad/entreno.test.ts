@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ejercicioPorId as CAT } from '../../src/contenido/ejercicios.ts'
 import type { ContenidoSesion, DiaSemana, Objetivo, Patron, RespuestasEntreno, SesionGenerada } from '../../src/dominio/tipos.ts'
 import { alternativasDe, generarPlan, generarSemana, minutosVersion, versionEnCasa } from '../../src/dominio/entreno.ts'
-import { anotarVisita, contarVisitas, fusionar, idConNombre, nombreEnId, resumenSemana, aplicarDesde, type SesionGuardada, type Visita } from '../../src/dominio/planificacion.ts'
+import { anotarVisita, contarVisitas, apuntadoEnId, fusionar, idConNombre, nombreEnId, resumenSemana, aplicarDesde, type SesionGuardada, type Visita } from '../../src/dominio/planificacion.ts'
 import { ajustarSemana } from '../../src/dominio/semana.ts'
 import { PASOS, proponerDias, sugerirPatrones, validarRespuestas, respuestasIniciales, normalizarRespuestas } from '../../src/dominio/cuestionario.ts'
 import { diaSemana, esFechaCivil, fechaEnMadrid, lunesDe, semanasDelMes, sumarDias } from '../../src/dominio/fechas.ts'
@@ -322,7 +322,14 @@ describe('cambios posteriores', () => {
     expect(nombreEnId(id)).toBe('Caminar')
     expect(nombreEnId('3f2a9c1e-0b7d-4e55-9a10-6c1d2e3f4a5b'), 'una visita normal no tiene nombre').toBeNull()
     expect(nombreEnId(idConNombre('x', 'Cadera: y espalda'))).toBe('Cadera: y espalda')
-    expect(idConNombre('3f2a9c1e-0b7d-4e55-9a10-6c1d2e3f4a5b', 'x'.repeat(200)).length, 'el identificador admite 80 caracteres').toBeLessThanOrEqual(80)
+    expect(idConNombre('3f2a9c1e-0b7d-4e55-9a10-6c1d2e3f4a5b', 'x'.repeat(200), 123.456, 9999.4).length, 'el identificador admite 80 caracteres').toBeLessThanOrEqual(80)
+    // Con distancia y tiempo: «…:Correr|5.2|31».
+    const conDatos = idConNombre('3f2a9c1e-0b7d-4e55-9a10-6c1d2e3f4a5b', 'Correr', 5.2, 31)
+    expect(conDatos).toBe('3f2a9c1e-0b7d-4e55-9a10-6c1d2e3f4a5b:Correr|5.2|31')
+    expect(apuntadoEnId(conDatos)).toEqual({ nombre: 'Correr', km: 5.2, min: 31 })
+    expect(apuntadoEnId(idConNombre('x', 'Nadar', null, 40))).toEqual({ nombre: 'Nadar', km: null, min: 40 })
+    expect(apuntadoEnId(idConNombre('x', 'Caminar'))).toEqual({ nombre: 'Caminar', km: null, min: null })
+    expect(apuntadoEnId(idConNombre('x', 'Correr', 0, -3)), 'ni ceros ni negativos').toEqual({ nombre: 'Correr', km: null, min: null })
   })
 
   it('cada visita al gimnasio cuenta una vez, se marque como se marque', () => {

@@ -7,6 +7,8 @@ export interface SesionGuardada extends SesionGenerada {
   estado: 'planificada' | 'omitida'
   /** La persona la movió o la ajustó a mano. */
   manual: boolean
+  /** Ese día se cambió por cardio: el título del entreno del plan, al que se puede volver. */
+  cambiada?: string
 }
 
 export interface Contexto {
@@ -131,11 +133,20 @@ export function contarVisitas(visitas: readonly Visita[]): { gimnasio: number; c
 }
 
 /**
- * Un entreno añadido a mano lleva el nombre en su identificador («…:Caminar»):
- * la hoja no tiene otra columna donde guardarlo, y así es un solo cambio.
+ * Un entreno añadido a mano lleva sus datos en el identificador («…:Correr|5.2|32»: nombre, km y minutos):
+ * la hoja no tiene otra columna donde guardarlos, y así es un solo cambio. Caben en los 80 caracteres de un id.
  */
-export const idConNombre = (id: string, nombre: string): string => `${id}:${nombre.slice(0, 40)}`
-export const nombreEnId = (id: string): string | null => (id.includes(':') ? id.slice(id.indexOf(':') + 1) : null)
+export interface Apuntado { nombre: string; km: number | null; min: number | null }
+const cifra = (n: number | null | undefined, max: number): string => (n == null || !(n > 0) ? '' : String(Math.min(max, Math.round(n * 100) / 100)))
+export const idConNombre = (id: string, nombre: string, km?: number | null, min?: number | null): string =>
+  `${id}:${nombre.replace(/[|]/g, ' ').slice(0, 28)}|${cifra(km, 999)}|${cifra(min == null ? min : Math.round(min), 9999)}`.replace(/\|+$/, '')
+export function apuntadoEnId(id: string): Apuntado | null {
+  if (!id.includes(':')) return null
+  const [nombre = '', km = '', min = ''] = id.slice(id.indexOf(':') + 1).split('|')
+  const n = (s: string) => (s && Number.isFinite(Number(s)) && Number(s) > 0 ? Number(s) : null)
+  return { nombre, km: n(km), min: n(min) }
+}
+export const nombreEnId = (id: string): string | null => apuntadoEnId(id)?.nombre ?? null
 
 export type EstadoSesion = 'planificada' | 'en-curso' | 'realizada' | 'omitida' | 'sin-registrar'
 

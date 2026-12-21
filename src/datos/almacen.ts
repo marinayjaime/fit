@@ -1,6 +1,8 @@
 import type { Valoracion } from '../dominio/ajuste.ts'
 import type { ContenidoSesion, FechaCivil, Respuestas, Slug, VersionSesion } from '../dominio/tipos.ts'
+import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import { normalizarRespuestas } from '../dominio/cuestionario.ts'
+import { fichaCardio } from '../dominio/entreno.ts'
 import { INICIO_PROGRAMA, lunesDe } from '../dominio/fechas.ts'
 import { uuidDe, uuidNuevo } from '../dominio/ids.ts'
 import { idConNombre, type Fusion, type SemanaGuardada, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
@@ -21,7 +23,8 @@ export interface ContenidoEntreno { clase: ContenidoSesion['clase']; titulo: str
 export interface Medida { id: string; fecha: FechaCivil; tipo: 'peso' | 'cintura' | 'cadera' | 'pecho' | 'brazo' | 'muslo'; valor: number }
 export interface Revision { semana: FechaCivil; energia: number | null; dificultad: number | null; nota: string }
 export interface Plan { id: string; desde: FechaCivil; respuestas: Respuestas; activo: boolean; creado: string }
-export interface PreferenciasApp { pesoObjetivo?: number | null; descansoAutomatico?: boolean }
+/** `cambios`: sesiones que ese día se hacen como cardio («Correr»), por id. La sesión del plan no se toca: quitar el cambio la devuelve. */
+export interface PreferenciasApp { pesoObjetivo?: number | null; descansoAutomatico?: boolean; cambios?: Record<string, string> }
 
 export interface Datos {
   miembros: Cuenta[]
@@ -64,6 +67,7 @@ const n = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 
 type Filas = Record<string, Fila[]>
 type Tablas = (tabla: string) => Fila[]
+const cambiosDe = (t: Tablas): Record<string, string> => ((t('ajustes')[0]?.['preferencias'] ?? {}) as PreferenciasApp).cambios ?? {}
 /** De las filas de la hoja a lo que usan las pantallas. */
 const LECTURAS = {
   ajustes: (t: Tablas) => ({ ajustes: (t('ajustes')[0]?.['preferencias'] ?? {}) as PreferenciasApp }),
@@ -80,10 +84,13 @@ const LECTURAS = {
   }),
   semanas: (t: Tablas) => ({ semanas: t('semanas_entreno').map((f): SemanaGuardada => ({ semana: s(f['semana']), modo: f['modo'] as SemanaGuardada['modo'], objetivo: Number(f['objetivo']), manual: !!f['manual'] })) }),
   sesiones: (t: Tablas) => ({
-    sesiones: t('sesiones').map((f): SesionGuardada => ({
-      id: s(f['id']), semana: s(f['semana']), orden: Number(f['orden']), fecha: s(f['fecha']), tipo: f['tipo'] as SesionGuardada['tipo'], contenido: f['contenido'] as ContenidoSesion,
-      estado: f['estado'] as SesionGuardada['estado'], manual: !!f['manual'],
-    })).sort((a, c) => a.fecha.localeCompare(c.fecha)),
+    sesiones: t('sesiones').map((f): SesionGuardada => {
+      const contenido = f['contenido'] as ContenidoSesion, cardio = cambiosDe(t)[s(f['id'])]
+      return {
+        id: s(f['id']), semana: s(f['semana']), orden: Number(f['orden']), fecha: s(f['fecha']), estado: f['estado'] as SesionGuardada['estado'], manual: !!f['manual'],
+        ...(cardio ? { tipo: 'complementaria', contenido: fichaCardio(cardio, ejercicioPorId), cambiada: contenido.titulo } : { tipo: f['tipo'] as SesionGuardada['tipo'], contenido }),
+      }
+    }).sort((a, c) => a.fecha.localeCompare(c.fecha)),
   }),
   visitas: (t: Tablas) => ({ visitas: t('visitas').map((f): Visita => ({ id: s(f['id']), fecha: s(f['fecha']), lugar: f['lugar'] as Visita['lugar'], sesionId: (f['sesion_id'] as string | null) ?? null, extra: !!f['extra'] })).sort((a, c) => a.fecha.localeCompare(c.fecha)) }),
   entrenos: (t: Tablas) => ({
@@ -359,10 +366,25 @@ export class Almacen {
   finalizar(entreno: string): void { this.encolar({ tipo: 'finalizar', entreno, visita: uuidNuevo(), terminado: ahora().toISOString() }) }
   /** `extra`: otra visita real del mismo día. Sin ella, repetir la marca lleva siempre a la misma visita. */
   marcarAsistencia(fecha: FechaCivil, lugar: Visita['lugar'], sesionId: string | null, extra = false): void { this.encolar({ tipo: 'asistencia', visita: { id: uuidNuevo(), fecha, lugar, sesionId, extra } }) }
-  /** Un entreno añadido a mano, con su nombre. Es una visita aparte: no se junta con otra del día ni la absorbe una sesión marcada después. */
-  anadirEntreno(fecha: FechaCivil, nombre: string): void {
-    this.encolar({ tipo: 'asistencia', visita: { id: idConNombre(uuidNuevo(), nombre), fecha, lugar: 'gimnasio', sesionId: null, extra: true } })
+  /** Ese día, en lugar del entreno, cardio; con `null`, vuelve el entreno del plan. */
+  cambiarPor(sesionId: string, cardio: string | null): Promise<boolean> {
+    const { ajustes } = this.vista.datos
+    const cambios = { ...ajustes.cambios }
+    if (cardio) cambios[sesionId] = cardio
+    else delete cambios[sesionId]
+    return this.hacer((b) => b.guardar('ajustes', { preferencias: { ...ajustes, cambios } }), 'Entreno cambiado.')
+  }
+  /** Un entreno añadido a mano, con su nombre y, si se saben, los km y los minutos. Es una visita aparte: no se junta con otra del día ni la absorbe una sesión marcada después. */
+  anadirEntreno(fecha: FechaCivil, nombre: string, km?: number | null, min?: number | null): void {
+    this.encolar({ tipo: 'asistencia', visita: { id: idConNombre(uuidNuevo(), nombre, km, min), fecha, lugar: 'gimnasio', sesionId: null, extra: true } })
     this.avisar('Entreno añadido.')
+  }
+  /** Los datos van en el identificador: cambiarlos es quitar la visita y poner otra igual con los nuevos. */
+  editarEntreno(v: Visita, nombre: string, km: number | null, min: number | null): Promise<boolean> {
+    return this.hacer(async (b) => {
+      await b.borrar('visitas', { id: v.id })
+      await b.rpc('marcar_asistencia', { p_visita: idConNombre(uuidNuevo(), nombre, km, min), p_fecha: v.fecha, p_lugar: v.lugar, p_sesion: null, p_extra: true })
+    }, 'Entreno guardado.')
   }
   corregirVisita(v: Visita, ok: string): Promise<boolean> {
     return this.hacer((b) => b.rpc('corregir_visita', { p_visita: v.id, p_fecha: v.fecha, p_lugar: v.lugar, p_sesion: v.sesionId, p_extra: v.extra }), ok)

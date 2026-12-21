@@ -20,7 +20,7 @@ export function Valorar({ e, cerrar }: { e: Entreno; cerrar: () => void }) {
     if (e.contenido.valoracion !== valoracion) almacen.cambiarContenido(e.id, { ...e.contenido, valoracion })
   }
   const p = respuesta && proponerAjuste({
-    valoracion: respuesta, entreno: e, sesiones: datos.sesiones, semanas: datos.semanas, contexto: contextoDe(datos),
+    valoracion: respuesta, entreno: e, sesiones: datos.sesiones.filter((s) => !s.cambiada), semanas: datos.semanas, contexto: contextoDe(datos),
     respuestas: datos.confirmadas!.entreno, hoy: hoy(), catalogo: ejercicioPorId, peso: (i, j) => pesoDeHoy(datos, i, j),
   })
   const otra = <Boton texto ancho onClick={() => setRespuesta(null)}>Cambiar respuesta</Boton>

@@ -119,6 +119,8 @@ test.describe('con el plan de Marina hecho', () => {
     await p.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: /lunes, 21 de diciembre:/i }).click()
     await p.getByRole('button', { name: 'Añadir otro entreno' }).click()
     await p.getByRole('dialog').getByRole('button', { name: 'Correr' }).click()
+    await p.getByLabel('Distancia (km)').fill('4')
+    await p.getByRole('button', { name: 'Guardar', exact: true }).click()
     await expect(p.getByText('Enviando · queda 1 cambio')).toBeVisible({ timeout: 23_000 })
     await expect(p.locator('.aviso-red')).toHaveCount(0, { timeout: 15_000 })
   })

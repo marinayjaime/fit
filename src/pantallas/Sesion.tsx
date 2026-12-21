@@ -16,7 +16,7 @@ import { MarcarHecha } from '../ui/hecha.tsx'
 import { MiniFigura, Video } from '../ui/figura.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Temporizador, useTemporizador } from '../ui/temporizador.tsx'
-import { dosisTexto, entrenoDe, mayuscula, pesoDeHoy, primerEntreno } from './comun.ts'
+import { dosisTexto, entrenoDe, mayuscula, pesoDeHoy, primerEntreno, duracionVersion } from './comun.ts'
 import { HojaFichas } from './Ejercicio.tsx'
 import { Valorar } from './Valorar.tsx'
 
@@ -113,7 +113,7 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
   const alt = cambio && alternativasDe(cambio.ejercicioId, datos.confirmadas!.entreno, ejercicioPorId)
   return (
     <div className={t.estado ? 'con-temporizador' : ''}>
-      <Cabecera titulo={e.contenido.titulo} color="entreno" volver="/hoy" sub={`${mayuscula(formatear(e.fecha, 'corto'))} · Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${ficha.minutos} min${e.lugar === 'casa' ? ', en casa' : ''}`} />
+      <Cabecera titulo={e.contenido.titulo} color="entreno" volver="/hoy" sub={`${mayuscula(formatear(e.fecha, 'corto'))} · Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${duracionVersion(ficha)}`} />
       <main className="contenido en-serie">
         {hecho && <section className="ficha fila" style={{ gap: 16 }}><span className="sello nuevo">HECHO<br />{formatear(visita.fecha, 'corto')}</span><div className="crece pila g6"><h2>Sesión hecha</h2><p className="peq suave">Puedes corregir cualquier serie: se guarda sola.</p></div></section>}
         {e.estado === 'finalizado' && !visita && <div className="nota ambar pila"><p>Las series están guardadas, pero la sesión no está marcada como hecha.</p><Boton chico style={{ justifySelf: 'start' }} onClick={() => almacen.marcarAsistencia(e.fecha, e.lugar, s.id)}>Marcar como hecha</Boton></div>}
@@ -195,7 +195,8 @@ function Registro({ i, n, e, series, cambiar, descansar }: { i: ItemSesion; n: n
   // Lo que se propone en cada serie: lo de la serie anterior de hoy; si no, lo de la última vez, salvo que toque subir.
   const sugerida = (k: number): Sugerida => {
     const hoy = propias.filter((s) => s.numero < k + 1).at(-1), antes = peso?.motivo === 'subir' || peso?.motivo === 'ajuste' ? undefined : ultima?.series[k] ?? ultima?.series.at(-1)
-    return { cantidad: hoy?.cantidad ?? antes?.cantidad ?? null, cargaKg: hoy?.cargaKg ?? antes?.cargaKg ?? peso?.kg ?? null }
+    // La cinta se apunta en kilómetros: lo de otras veces pudo ser en minutos, así que se propone lo que pide la ficha.
+    return { cantidad: hoy?.cantidad ?? (i.km ? null : antes?.cantidad) ?? null, cargaKg: hoy?.cargaKg ?? antes?.cargaKg ?? peso?.kg ?? null }
   }
   return (
     <article className="registro" aria-label={j.nombre}>
@@ -215,7 +216,7 @@ function Registro({ i, n, e, series, cambiar, descansar }: { i: ItemSesion; n: n
         <Boton chico texto aria-label={`Cambiar ejercicio: ${j.nombre}`} onClick={cambiar}><Icono n="refrescar" t={18}/>Cambiar</Boton>
       </div>
       <table className="series">
-        <thead><tr><th scope="col"><span className="solo-lector">Serie</span></th><th scope="col">{UNIDAD[j.medida]}{j.porLado && '/lado'}</th>{conCarga && <th scope="col">{kg}</th>}<th scope="col">Esfuerzo</th><th scope="col"><span className="solo-lector">Hecha</span></th></tr></thead>
+        <thead><tr><th scope="col"><span className="solo-lector">Serie</span></th><th scope="col">{i.km ? 'Km' : UNIDAD[j.medida]}{j.porLado && '/lado'}</th>{conCarga && <th scope="col">{kg}</th>}<th scope="col">Esfuerzo</th><th scope="col"><span className="solo-lector">Hecha</span></th></tr></thead>
         <tbody>{Array.from({ length: filas }, (_, k) => <FilaSerie key={k + 1} actual={actual === k+1} numero={k + 1} j={j} i={i} e={e} guardada={propias.find((s) => s.numero === k + 1)} previa={sugerida(k)} conCarga={conCarga} descansar={() => { if (k + 1 < filas && i.descansoS) descansar(i.descansoS) }} />)}</tbody>
       </table>
       <p className="peq suave">{j.equipoTexto}</p>
@@ -238,7 +239,8 @@ function FilaSerie({ actual, numero, j, i, e, guardada, previa, conCarga, descan
   const [kg, setKg] = useState<string | null>(null)
   const vCantidad = cantidad ?? aTexto(guardada?.cantidad)
   const vKg = kg ?? aTexto(guardada?.cargaKg)
-  const maximo = j.medida === 'repeticiones' ? 200 : j.medida === 'segundos' ? 3600 : 300
+  const maximo = i.km ? 100 : j.medida === 'repeticiones' ? 200 : j.medida === 'segundos' ? 3600 : 300
+  const unidad = i.km ? 'Km' : UNIDAD[j.medida]
   const nC = aNumero(vCantidad), nK = aNumero(vKg)
   const malC = nC === undefined || (nC !== null && (nC < 0 || nC > maximo || (j.medida === 'repeticiones' && !Number.isInteger(nC))))
   const malK = nK === undefined || (nK !== null && (nK < 0 || nK > 1000))
@@ -253,7 +255,7 @@ function FilaSerie({ actual, numero, j, i, e, guardada, previa, conCarga, descan
   const hecha = guardada?.hecha ?? false
   const marcar = () => {
     // Al marcar sin escribir, vale lo sugerido: el peso indicado y, si no hay otra referencia, el extremo bajo del rango.
-    const c = nC ?? (hecha ? null : previa.cantidad ?? i.min)
+    const c = nC ?? (hecha ? null : previa.cantidad ?? i.km ?? i.min)
     const k = conCarga ? nK ?? (hecha ? null : previa.cargaKg ?? null) : null
     guardar({ hecha: !hecha, cantidad: c ?? null, cargaKg: k ?? null })
     if (!hecha) descansar()
@@ -263,7 +265,7 @@ function FilaSerie({ actual, numero, j, i, e, guardada, previa, conCarga, descan
     <>
       <tr aria-current={actual ? 'step' : undefined}>
         <td>{numero}</td>
-        <td><input inputMode={j.medida === 'repeticiones' ? 'numeric' : 'decimal'} aria-label={`${UNIDAD[j.medida]} ${de}`} aria-invalid={malC} placeholder={aTexto(previa.cantidad) || `${i.min}`} value={vCantidad} onChange={(x) => setCantidad(x.target.value)} onBlur={() => guardar({})} onFocus={(x) => x.target.select()} /></td>
+        <td><input inputMode={j.medida === 'repeticiones' ? 'numeric' : 'decimal'} aria-label={`${unidad} ${de}`} aria-invalid={malC} placeholder={aTexto(previa.cantidad) || `${i.km ?? i.min}`} value={vCantidad} onChange={(x) => setCantidad(x.target.value)} onBlur={() => guardar({})} onFocus={(x) => x.target.select()} /></td>
         {conCarga && <td><input inputMode="decimal" aria-label={`Kilos ${de}`} aria-invalid={malK} placeholder={aTexto(previa.cargaKg) || '–'} value={vKg} onChange={(x) => setKg(x.target.value)} onBlur={() => guardar({})} onFocus={(x) => x.target.select()} /></td>}
         <td><select aria-label={`Esfuerzo, opcional, ${de}`} value={guardada?.esfuerzo ?? ''} onChange={(x) => guardar({ esfuerzo: x.target.value ? Number(x.target.value) : null })}><option value="">–</option>{[[3, 'Fácil'], [5, 'Medio'], [7, 'Alto'], [9, 'Muy alto']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td>
         <td><button type="button" className="hecho" aria-pressed={hecha} aria-label={hecha ? `Desmarcar ${de}` : `Marcar hecha la ${de}`} disabled={malC || malK} onClick={marcar}><Icono n="ok" /></button></td>

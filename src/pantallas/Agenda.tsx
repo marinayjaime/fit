@@ -6,8 +6,8 @@ import { estadoSesion, type SesionGuardada } from '../dominio/planificacion.ts'
 import type { FechaCivil } from '../dominio/tipos.ts'
 import { Icono } from '../ui/base.tsx'
 import { Calendario, mesDe, type Marca } from '../ui/calendario.tsx'
-import { duracion, mayuscula, nombreVisita } from './comun.ts'
-import { EtiquetaEstado, HojaDia, otrosEntrenos } from './HojaDia.tsx'
+import { detalleVisita, duracion, mayuscula, nombreVisita } from './comun.ts'
+import { EtiquetaEstado, HojaDia, sePuedeCambiar } from './HojaDia.tsx'
 
 /** El mes y, debajo, lo que hay el día elegido. El mismo calendario en Hoy y en Entreno. */
 export function Agenda({ conVacio = false }: { conVacio?: boolean }) {
@@ -49,11 +49,11 @@ export function Agenda({ conVacio = false }: { conVacio?: boolean }) {
         <ul className="eventos" aria-labelledby="dia">
           {fiesta && <li><div className="evento fiesta"><span><strong>{fiesta}</strong><span className="peq">Comprueba el horario del gimnasio</span></span></div></li>}
           {sesion && <li><button type="button" className={`evento entreno${estado === 'realizada' ? ' hecho' : ''}`} onClick={() => setHoja('ver')}><span><strong>{sesion.contenido.titulo}</strong><span className="peq">{visitaSesion && visitaSesion.fecha !== dia ? `Hecha el ${formatear(visitaSesion.fecha, 'largo')}` : duracion(sesion.contenido)}</span></span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}<Icono n="der" t={17} /></button></li>}
-          {otras.map((v) => <li key={v.id}><button type="button" className="evento entreno hecho" onClick={() => setHoja('ver')}><span><strong>{nombreVisita(datos, v)}</strong></span><EtiquetaEstado estado="realizada" /><Icono n="der" t={17} /></button></li>)}
+          {otras.map((v) => <li key={v.id}><button type="button" className="evento entreno hecho" onClick={() => setHoja('ver')}><span><strong>{nombreVisita(datos, v)}</strong>{!v.sesionId && detalleVisita(v) && <span className="peq num">{detalleVisita(v)}</span>}</span><EtiquetaEstado estado="realizada" /><Icono n="der" t={17} /></button></li>)}
         </ul>
         {conVacio && !fiesta && !sesion && !otras.length && <p className="suave">Nada previsto.</p>}
         <div className="dia-acciones">
-          {sesion && otrosEntrenos(datos, sesion, f).length > 0 && <button type="button" className="boton chico texto" onClick={() => setHoja('cambiar')}><Icono n="refrescar" t={18} />Cambiar entreno</button>}
+          {sesion && sePuedeCambiar(datos, sesion, f) && <button type="button" className="boton chico texto" onClick={() => setHoja('cambiar')}><Icono n="refrescar" t={18} />Cambiar entreno</button>}
           {dia <= f && dia >= datos.hogar.inicio && <button type="button" className="boton chico texto" onClick={() => setHoja('visita')}><Icono n="mas" t={18} />Añadir entreno</button>}
           {dia >= f && !sesion && <button type="button" className="boton chico texto" onClick={() => setHoja('programar')}><Icono n="calendario" t={18} />Programar entreno</button>}
         </div>

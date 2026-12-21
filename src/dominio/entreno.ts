@@ -282,8 +282,8 @@ const quiereCardio = (r: RespuestasEntreno) => [r.objetivo, r.objetivo2].some((o
 
 /** Todos los entrenos de fuerza acaban igual: cinta, caminando o corriendo, con una distancia mínima. */
 export const KM_CINTA = 5
-const cinta = (r: RespuestasEntreno, cat: Catalogo): ItemSesion[] =>
-  (permitido(cat['caminar-cinta'], r) ? [{ ...item('cinta', 'caminar-cinta', 1, 30, 50, 0, 'Caminando o corriendo, a tu ritmo.'), km: KM_CINTA }] : [])
+const itemCinta = (): ItemSesion => ({ ...item('cinta', 'caminar-cinta', 1, 30, 50, 0, 'Caminando o corriendo, a tu ritmo.'), km: KM_CINTA })
+const cinta = (r: RespuestasEntreno, cat: Catalogo): ItemSesion[] => (permitido(cat['caminar-cinta'], r) ? [itemCinta()] : [])
 
 function construirVersion(
   huecos: { hueco: Hueco; ejercicio: Ejercicio }[], r: RespuestasEntreno, cat: Catalogo, limite: number, semanaBloque: number, corta: boolean,
@@ -491,9 +491,13 @@ function explicar(r: RespuestasEntreno): string[] {
   return x
 }
 
-/** Un rato de cardio programado a mano (caminar, correr, bicicleta): un solo ejercicio, sin versión corta distinta. */
-export function fichaCardio(titulo: string, ejercicioId: string, cat: Catalogo): ContenidoSesion {
-  const v = { calentamiento: [] as ItemSesion[], principal: [item('cardio', ejercicioId, 1, 30, 45)], calma: [] as ItemSesion[] }
+/** El cardio que se puede programar o poner en lugar de un entreno: lo que tiene máquina y vídeo en el gimnasio. */
+export const CARDIO: Readonly<Record<string, string>> = { Caminar: 'caminar-cinta', Correr: 'caminar-cinta', Bicicleta: 'bici-estatica' }
+
+/** La ficha de ese cardio: la cinta se mide en kilómetros, como la del final de cada entreno; la bicicleta, en minutos. Sin versión corta distinta. */
+export function fichaCardio(titulo: string, cat: Catalogo): ContenidoSesion {
+  const ejercicio = CARDIO[titulo] ?? 'caminar-cinta'
+  const v = { calentamiento: [] as ItemSesion[], principal: ejercicio === 'caminar-cinta' ? [itemCinta()] : [item('cardio', ejercicio, 1, 30, 45)], calma: [] as ItemSesion[] }
   const version: VersionSesion = { ...v, minutos: minutosVersion(v, cat), avisos: [] }
   return { version: 1, clase: 'CAR', titulo, enfasis: 'Cardio', consejo: '', habitual: version, corta: version }
 }

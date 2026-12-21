@@ -94,6 +94,8 @@ export async function apuntarLibre(page: Page, dia: string): Promise<void> {
   await page.getByRole('button', { name: new RegExp(`^${dia}:`) }).click()
   await page.getByRole('button', { name: 'Añadir entreno' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Caminar' }).click()
+  await page.getByLabel('Distancia (km)').fill('3')
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await poner(page.getByRole('radio', { name: 'Mi semana' }))
 }
 /** Un móvil con una letra de sistema más ancha que la de este ordenador. */

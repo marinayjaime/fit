@@ -130,9 +130,12 @@ export function contarVisitas(visitas: readonly Visita[]): { gimnasio: number; c
   return { gimnasio: new Set(gym.filter((v) => !v.extra).map((v) => v.fecha)).size + gym.filter((v) => v.extra).length, casa: visitas.length - gym.length }
 }
 
-/** «2 visitas al gimnasio · 1 entreno en casa», sin lo que esté a cero. */
-export const textoVisitas = ({ gimnasio, casa }: { gimnasio: number; casa: number }): string =>
-  [gimnasio && `${gimnasio} ${gimnasio === 1 ? 'visita' : 'visitas'} al gimnasio`, casa && `${casa} ${casa === 1 ? 'entreno' : 'entrenos'} en casa`].filter(Boolean).join(' · ')
+/**
+ * Un entreno añadido a mano lleva el nombre en su identificador («…:Caminar»):
+ * la hoja no tiene otra columna donde guardarlo, y así es un solo cambio.
+ */
+export const idConNombre = (id: string, nombre: string): string => `${id}:${nombre.slice(0, 40)}`
+export const nombreEnId = (id: string): string | null => (id.includes(':') ? id.slice(id.indexOf(':') + 1) : null)
 
 export type EstadoSesion = 'planificada' | 'en-curso' | 'realizada' | 'omitida' | 'sin-registrar'
 

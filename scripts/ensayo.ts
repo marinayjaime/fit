@@ -70,10 +70,10 @@ export async function ensayar({ navegador, app, servidor, avisar, preparar }: Op
     await uno.getByRole('link', { name: 'Entreno', exact: true }).click()
     await uno.locator('.segmento label').filter({ hasText: 'Mes' }).click()
     await uno.getByRole('button', { name: new RegExp(`^${formatear(fecha, 'largo')}:`, 'i') }).click()
-    await uno.getByRole('button', { name: 'Apuntar un entreno' }).click()
-    await uno.getByRole('button', { name: 'Guardar visita' }).click()
+    await uno.getByRole('button', { name: 'Añadir entreno' }).click()
+    await uno.getByRole('dialog').getByRole('button', { name: 'Caminar' }).click()
     await uno.locator('.segmento label').filter({ hasText: 'Mi semana' }).click()
-    await uno.getByText('1 visita al gimnasio').first().waitFor()
+    await uno.getByText('1 extra').first().waitFor()
     const limite = Date.now() + 60_000
     let visitas: Fila[] = []
     while (!visitas.length && Date.now() < limite) { visitas = (await tablas(aux, 'marina'))['visitas']!; if (!visitas.length) await aux.waitForTimeout(1500) }
@@ -84,7 +84,7 @@ export async function ensayar({ navegador, app, servidor, avisar, preparar }: Op
     const inicio = Date.now()
     await entrar(dos, 'Marina')
     await dos.getByRole('link', { name: 'Entreno', exact: true }).click()
-    await dos.getByText('1 visita al gimnasio').first().waitFor()
+    await dos.getByText('1 extra').first().waitFor()
     hecho(`Segundo móvil: al entrar con Marina aparece la visita (${((Date.now() - inicio) / 1000).toFixed(1)} s)`)
     exigir(!(await tablas(aux, 'jaime'))['visitas']!.length, 'La visita de Marina sale también en el perfil de Jaime.')
     hecho('En el perfil de Jaime no aparece')

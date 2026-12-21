@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ejercicioPorId as CAT } from '../../src/contenido/ejercicios.ts'
 import type { ContenidoSesion, DiaSemana, Objetivo, Patron, RespuestasEntreno, SesionGenerada } from '../../src/dominio/tipos.ts'
 import { alternativasDe, generarPlan, generarSemana, minutosVersion, versionEnCasa } from '../../src/dominio/entreno.ts'
-import { anotarVisita, contarVisitas, fusionar, resumenSemana, aplicarDesde, type SesionGuardada, type Visita } from '../../src/dominio/planificacion.ts'
+import { anotarVisita, contarVisitas, fusionar, idConNombre, nombreEnId, resumenSemana, aplicarDesde, type SesionGuardada, type Visita } from '../../src/dominio/planificacion.ts'
 import { ajustarSemana } from '../../src/dominio/semana.ts'
 import { PASOS, proponerDias, sugerirPatrones, validarRespuestas, respuestasIniciales, normalizarRespuestas } from '../../src/dominio/cuestionario.ts'
 import { diaSemana, esFechaCivil, fechaEnMadrid, lunesDe, semanasDelMes, sumarDias } from '../../src/dominio/fechas.ts'
@@ -315,6 +315,14 @@ describe('cambios posteriores', () => {
   it('el resumen separa plan, visitas al gimnasio y entrenos en casa', () => {
     const v: Visita[] = [{ id: '1', fecha: '2026-12-21', lugar: 'gimnasio', sesionId: existentes[0]!.id, extra: false }, { id: '2', fecha: '2026-12-22', lugar: 'casa', sesionId: null, extra: false }, { id: '3', fecha: '2026-12-21', lugar: 'gimnasio', sesionId: null, extra: true }]
     expect(resumenSemana(LUN, existentes, semanas, v)).toMatchObject({ texto: '1 de 3 sesiones', gimnasio: 2, casa: 1 })
+  })
+
+  it('un entreno añadido a mano lleva su nombre en el identificador, y cabe en la hoja', () => {
+    const id = idConNombre('3f2a9c1e-0b7d-4e55-9a10-6c1d2e3f4a5b', 'Caminar')
+    expect(nombreEnId(id)).toBe('Caminar')
+    expect(nombreEnId('3f2a9c1e-0b7d-4e55-9a10-6c1d2e3f4a5b'), 'una visita normal no tiene nombre').toBeNull()
+    expect(nombreEnId(idConNombre('x', 'Cadera: y espalda'))).toBe('Cadera: y espalda')
+    expect(idConNombre('3f2a9c1e-0b7d-4e55-9a10-6c1d2e3f4a5b', 'x'.repeat(200)).length, 'el identificador admite 80 caracteres').toBeLessThanOrEqual(80)
   })
 
   it('cada visita al gimnasio cuenta una vez, se marque como se marque', () => {

@@ -3,7 +3,7 @@ import type { ContenidoSesion, FechaCivil, Respuestas, Slug, VersionSesion } fro
 import { normalizarRespuestas } from '../dominio/cuestionario.ts'
 import { INICIO_PROGRAMA } from '../dominio/fechas.ts'
 import { uuidDe, uuidNuevo } from '../dominio/ids.ts'
-import { type Fusion, type SemanaGuardada, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
+import { idConNombre, type Fusion, type SemanaGuardada, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
 import type { SerieGuardada } from '../dominio/progreso.ts'
 import { cambiosCon, ErrorFit, SIN_RED, traducirError, type Backend, type Cambios, type Fila, type Persona, type Peticion } from './backend.ts'
 import { Cola, conTurno, type Elemento } from './cola.ts'
@@ -359,6 +359,11 @@ export class Almacen {
   finalizar(entreno: string): void { this.encolar({ tipo: 'finalizar', entreno, visita: uuidNuevo(), terminado: ahora().toISOString() }) }
   /** `extra`: otra visita real del mismo día. Sin ella, repetir la marca lleva siempre a la misma visita. */
   marcarAsistencia(fecha: FechaCivil, lugar: Visita['lugar'], sesionId: string | null, extra = false): void { this.encolar({ tipo: 'asistencia', visita: { id: uuidNuevo(), fecha, lugar, sesionId, extra } }) }
+  /** Un entreno añadido a mano, con su nombre. Es una visita aparte: no se junta con otra del día ni la absorbe una sesión marcada después. */
+  anadirEntreno(fecha: FechaCivil, nombre: string): void {
+    this.encolar({ tipo: 'asistencia', visita: { id: idConNombre(uuidNuevo(), nombre), fecha, lugar: 'gimnasio', sesionId: null, extra: true } })
+    this.avisar('Entreno añadido.')
+  }
   corregirVisita(v: Visita, ok: string): Promise<boolean> {
     return this.hacer((b) => b.rpc('corregir_visita', { p_visita: v.id, p_fecha: v.fecha, p_lugar: v.lugar, p_sesion: v.sesionId, p_extra: v.extra }), ok)
   }

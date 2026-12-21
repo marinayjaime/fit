@@ -105,12 +105,6 @@ Una sesión que no se hizo no se acumula para la semana siguiente. Confirmar dos
 
 **Peso actual y objetivo.** Se preguntan en el cuestionario y se pueden dejar en blanco. Se cambian en Progreso, escribiendo encima. Al cambiar el actual se ve de cuánto a cuánto se ha pasado y en cuántos días, desde el primero apuntado y desde el anterior. Hay un peso por día: otro el mismo día corrige el que había. «Borrar mi peso» quita los dos. Solo influye en el peso con el que empezar cada ejercicio; no cambia las raciones, y la app no calcula plazos.
 
-**Sesiones y visitas.** Son tres cuentas separadas:
+**Entrenos hechos.** Progreso cuenta todo lo que se ha hecho, desde el principio y esta semana: las sesiones del plan y lo añadido a mano. La cuenta del plan («2 de 3 sesiones») está en Entreno, con lo añadido aparte («1 extra»).
 
-| Cuenta | Qué suma |
-| --- | --- |
-| Plan («2 de 3 sesiones») | Sesiones del plan completadas, en el gimnasio o en casa. Cada una, una vez |
-| Visitas al gimnasio | Veces que se ha ido, con sesión o libres |
-| Entrenos en casa | Asistencias marcadas en casa |
-
-«Marcar como hecha» y finalizar el entrenamiento son la misma visita. También lo son los reintentos y dos sesiones hechas el mismo día en el mismo sitio. Si de verdad se fue dos veces, se suma con «Apuntar otro entreno» o «Fui dos veces».
+«Marcar como hecha» y finalizar el entrenamiento son el mismo entreno. «Añadir entreno», en un día que ya ha llegado, ofrece los entrenos del plan y otros (caminar, correr, bicicleta, nadar u otro deporte). Uno del plan que sigue pendiente esa semana queda hecho con la fecha real; cualquier otro suma con su nombre. Ese nombre va en el identificador de la visita («…:Caminar»): la hoja no tiene otra columna y así es un solo cambio. Ya no se pregunta dónde: siempre es en el gimnasio.

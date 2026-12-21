@@ -18,6 +18,8 @@ Se retiró toda la parte de alimentación: Menú, Recetas, Compra y las pregunta
 - En Hoy, bajo el entreno del día elegido, «Cambiar entreno» lo intercambia por otro pendiente de la misma semana: el que había pasa al día del otro. No se ofrece para sesiones hechas, omitidas o pasadas.
 - «Mover sesión» enseña los días que quedan de la semana en tarjetas: los libres y los que tienen otro entreno, con el que se intercambia.
 - Un entreno hecho en otro día (adelantado, por ejemplo) solo marca en el calendario el día en que se hizo. El día previsto dice «Hecha el…».
+- Bajo cada día que ya ha llegado, «Añadir entreno»: se elige de un toque uno de los entrenos del plan u otro (caminar, correr…). Sin preguntar dónde.
+- Progreso enseña dos cifras: entrenos desde el principio y esta semana. Fuera «Entrenos en casa» y «Plan cumplido».
 
 ## Las fichas de ejercicio (20-12-2026)
 
@@ -38,7 +40,7 @@ Objetivo, peso (opcional), días de entreno, tiempo, experiencia y semana compli
 | --- | --- |
 | Entreno enseñaba la próxima sesión, el mes y la semana, cada uno con sus flechas | «Mi semana» es la vista principal, día a día. El mes va aparte |
 | El historial estaba en Entreno | Lo ya hecho está en Progreso |
-| «Visita libre», «bloque» | «Apuntar un entreno», «cuatro semanas más» |
+| «Visita libre», «bloque» | «Añadir entreno», «cuatro semanas más» |
 | «Marcar asistencia», pequeño y solo en Hoy o dentro del día | «Marcar como hecha»: botón grande en Hoy, en la ficha y en el día, y un círculo en cada sesión de «Mi semana». Si una se queda sin marcar, el calendario de Hoy la señala |
 | Hoy reunía sesión, avisos y la semana | Dos cosas: «Tu próxima sesión» y un calendario del mes. Al tocar un día sale su entreno |
 | La inicial y «Ajustes», arriba a la derecha | «Perfil», en la barra de abajo. Sin «Privacidad» ni «Exportar» |

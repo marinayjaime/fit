@@ -92,8 +92,8 @@ export async function sinDesborde(page: Page): Promise<void> {
 export async function apuntarLibre(page: Page, dia: string): Promise<void> {
   await poner(page.getByRole('radio', { name: 'Mes', exact: true }))
   await page.getByRole('button', { name: new RegExp(`^${dia}:`) }).click()
-  await page.getByRole('button', { name: 'Apuntar un entreno' }).click()
-  await page.getByRole('button', { name: 'Guardar visita' }).click()
+  await page.getByRole('button', { name: 'Añadir entreno' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Caminar' }).click()
   await poner(page.getByRole('radio', { name: 'Mi semana' }))
 }
 /** Un móvil con una letra de sistema más ancha que la de este ordenador. */

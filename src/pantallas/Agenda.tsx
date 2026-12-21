@@ -6,8 +6,7 @@ import { estadoSesion, type SesionGuardada } from '../dominio/planificacion.ts'
 import type { FechaCivil } from '../dominio/tipos.ts'
 import { Icono } from '../ui/base.tsx'
 import { Calendario, mesDe, type Marca } from '../ui/calendario.tsx'
-import { enLugar } from '../ui/hecha.tsx'
-import { duracion, mayuscula } from './comun.ts'
+import { duracion, mayuscula, nombreVisita } from './comun.ts'
 import { EtiquetaEstado, HojaDia, otrosEntrenos } from './HojaDia.tsx'
 
 /** El mes y, debajo, lo que hay el día elegido. El mismo calendario en Hoy y en Entreno. */
@@ -46,15 +45,17 @@ export function Agenda({ conVacio = false }: { conVacio?: boolean }) {
     <section className="agenda" aria-labelledby="cal">
       <Calendario mes={mes} dia={dia} hoy={f} desde={mesDe(fechas[0]!)} hasta={mesDe(fechas.at(-1)!)} marca={marca} describir={describir} elegir={elegir} cambiarMes={cambiarMes} />
       <div className="agenda-dia">
-        <div className="fila entre"><h3 id="dia" aria-live="polite">{mayuscula(formatear(dia, 'largo'))}</h3>
-          {dia <= f && dia >= datos.hogar.inicio && <button type="button" className="apuntar" aria-label="Apuntar un entreno" onClick={() => setHoja('visita')}><Icono n="mas" t={22} /></button>}</div>
+        <h3 id="dia" aria-live="polite">{mayuscula(formatear(dia, 'largo'))}</h3>
         <ul className="eventos" aria-labelledby="dia">
           {fiesta && <li><div className="evento fiesta"><span><strong>{fiesta}</strong><span className="peq">Comprueba el horario del gimnasio</span></span></div></li>}
           {sesion && <li><button type="button" className={`evento entreno${estado === 'realizada' ? ' hecho' : ''}`} onClick={() => setHoja('ver')}><span><strong>{sesion.contenido.titulo}</strong><span className="peq">{visitaSesion && visitaSesion.fecha !== dia ? `Hecha el ${formatear(visitaSesion.fecha, 'largo')}` : duracion(sesion.contenido)}</span></span>{estado !== 'planificada' && <EtiquetaEstado estado={estado!} />}<Icono n="der" t={17} /></button></li>}
-          {otras.map((v) => <li key={v.id}><button type="button" className="evento entreno hecho" onClick={() => setHoja('ver')}><span><strong>{datos.sesiones.find((s) => s.id === v.sesionId)?.contenido.titulo ?? 'Entreno por tu cuenta'}</strong><span className="peq">{mayuscula(enLugar(v.lugar))}</span></span><EtiquetaEstado estado="realizada" /><Icono n="der" t={17} /></button></li>)}
+          {otras.map((v) => <li key={v.id}><button type="button" className="evento entreno hecho" onClick={() => setHoja('ver')}><span><strong>{nombreVisita(datos, v)}</strong></span><EtiquetaEstado estado="realizada" /><Icono n="der" t={17} /></button></li>)}
         </ul>
-        {sesion && otrosEntrenos(datos, sesion, f).length > 0 && <button type="button" className="boton chico texto cambiar-entreno" onClick={() => setHoja('cambiar')}><Icono n="refrescar" t={18} />Cambiar entreno</button>}
         {conVacio && !fiesta && !sesion && !otras.length && <p className="suave">Nada previsto.</p>}
+        <div className="dia-acciones">
+          {sesion && otrosEntrenos(datos, sesion, f).length > 0 && <button type="button" className="boton chico texto" onClick={() => setHoja('cambiar')}><Icono n="refrescar" t={18} />Cambiar entreno</button>}
+          {dia <= f && dia >= datos.hogar.inicio && <button type="button" className="boton chico texto" onClick={() => setHoja('visita')}><Icono n="mas" t={18} />Añadir entreno</button>}
+        </div>
       </div>
       <HojaDia key={hoja} fecha={hoja && dia} inicial={hoja ?? 'ver'} cerrar={() => setHoja(null)} />
     </section>

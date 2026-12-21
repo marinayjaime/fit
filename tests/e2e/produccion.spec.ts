@@ -80,7 +80,7 @@ test.describe('con el plan de Marina hecho', () => {
     red.estado = 'cortada'; await context.setOffline(true)
     await apuntarLibre(a, 'lunes, 21 de diciembre')
     await apuntarLibre(b, 'martes, 22 de diciembre')
-    for (const p of [a, b]) await expect(p.getByText('2 visitas al gimnasio').first(), 'cada pestaña ve lo de la otra').toBeVisible()
+    for (const p of [a, b]) await expect(p.getByText('2 extras').first(), 'cada pestaña ve lo de la otra').toBeVisible()
     for (const p of [a, b]) { await p.reload(); await expect(p.getByText('Pendiente de sincronizar: 2 cambios')).toBeVisible() }
     expect(red.marcas()).toBe(0)
     // Con la hoja lenta, el aviso sigue hasta que contesta: cuando desaparece, ya están las dos.
@@ -92,7 +92,7 @@ test.describe('con el plan de Marina hecho', () => {
     expect(red.marcas(), 'al quitar el aviso no queda nada por enviar').toBe(2)
     await expect(aviso(b)).toHaveCount(0, { timeout: 20_000 })
     expect(red.marcas()).toBe(2)
-    for (const p of [a, b]) { await p.reload(); await expect(p.getByText('2 visitas al gimnasio').first()).toBeVisible() }
+    for (const p of [a, b]) { await p.reload(); await expect(p.getByText('2 extras').first()).toBeVisible() }
     expect(red.marcas(), 'recargar no las repite').toBe(2)
     expect(red.google.hojas.get('visitas')!.celdas.slice(1, 3).map((f) => f[2]).sort()).toEqual(['2026-12-21', '2026-12-22'])
   })
@@ -117,8 +117,8 @@ test.describe('con el plan de Marina hecho', () => {
     // Un cambio que no sale en mucho rato sí se cuenta, y se quita al guardarse.
     red.esperaMs = 24_000
     await p.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: /lunes, 21 de diciembre:/i }).click()
-    await p.getByRole('button', { name: 'Apuntar otro entreno' }).click()
-    await p.getByRole('button', { name: /^Guardar (otra )?visita$/ }).click()
+    await p.getByRole('button', { name: 'Añadir otro entreno' }).click()
+    await p.getByRole('dialog').getByRole('button', { name: 'Correr' }).click()
     await expect(p.getByText('Enviando · queda 1 cambio')).toBeVisible({ timeout: 23_000 })
     await expect(p.locator('.aviso-red')).toHaveCount(0, { timeout: 15_000 })
   })

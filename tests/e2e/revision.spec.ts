@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { abrir, cambiarFecha, confirmar, entrar, JAIME_FICTICIO, letraAncha, preparar, responder, sinDesborde, semanaEnEntreno } from './ayudas.ts'
+import { abrir, cambiarFecha, confirmar, entrar, JAIME_FICTICIO, letraAncha, preparar, responder, sinDesborde } from './ayudas.ts'
 
 /** Los fallos de la revisión del 17 de diciembre de 2026, con el número con el que se describieron. */
 const dia = (page: Page, d: string) => page.getByRole('list', { name: 'Días de la semana' }).getByRole('button', { name: new RegExp(`${d}:`, 'i') })
@@ -29,32 +29,6 @@ test('F6 · una sesión omitida deja de ser lo de hoy y se recupera desde Entren
   await page.getByRole('button', { name: 'Recuperar la sesión' }).click()
   await page.goto('./#/hoy')
   await expect(portada.getByRole('link', { name: 'Empezar entrenamiento' })).toBeVisible()
-})
-
-test('F7 · marcada en el gimnasio y hecha en casa: una sola visita, y la ficha va con ella', async ({ page }) => {
-  await abrir(page, '2026-12-16')
-  await preparar(page, 'jaime')
-  await cambiarFecha(page, '2026-12-21')
-  await page.goto('./#/hoy')
-  await page.getByRole('button', { name: 'Marcar como hecha' }).click()
-  await expect(page.locator('.lograda')).toContainText('en el gimnasio')
-  // Sobre el azul de la portada, letra blanca: axe no calcula el contraste sobre un degradado.
-  await expect(page.getByRole('button', { name: 'Fue en casa' })).toHaveCSS('color', 'rgb(255, 255, 255)')
-  await accesible(page)
-  await page.getByRole('button', { name: 'Fue en casa' }).click()
-  await expect(page.locator('.lograda')).toContainText('en casa')
-  await semanaEnEntreno(page, '1 entreno en casa')
-  await page.getByRole('button', { name: 'Fue en el gimnasio' }).click()
-  await semanaEnEntreno(page, '1 visita al gimnasio')
-  await page.getByRole('button', { name: 'Fue en casa' }).click()
-  await page.getByRole('link', { name: 'Ver lo registrado' }).click()
-  await expect(page.getByRole('radio', { name: /Gimnasio|En casa/ }), 'en la sesión no se pregunta dónde').toHaveCount(0)
-  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
-  await expect(page.locator('.cabecera')).toContainText('en casa')
-  await page.goto('./#/entreno')
-  await expect(page.getByText('1 entreno en casa').first()).toBeVisible()
-  await expect(page.getByText(/visita al gimnasio/)).toHaveCount(0)
-  await expect(dia(page, 'lunes, 21 de diciembre')).toContainText('En casa')
 })
 
 test('F8 · el primer día es el elegido en todas partes, y adelantar una sesión no habla de futuro', async ({ page }) => {

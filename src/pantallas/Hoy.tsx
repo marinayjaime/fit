@@ -5,7 +5,7 @@ import { useFit } from '../datos/sesion.tsx'
 import { formatear, sumarDias } from '../dominio/fechas.ts'
 import { estadoSesion, type SesionGuardada } from '../dominio/planificacion.ts'
 import { Icono, Vacio } from '../ui/base.tsx'
-import { CambiarLugar, enLugar, MarcarHecha } from '../ui/hecha.tsx'
+import { MarcarHecha } from '../ui/hecha.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Agenda } from './Agenda.tsx'
 import { duracion, entrenoDe, kmTexto, mayuscula } from './comun.ts'
@@ -39,7 +39,7 @@ export function Hoy() {
               </div>
               <img className="pesa" alt="" src={`${import.meta.env.BASE_URL}volumen/fuerza.png`} />
             </div>
-            {hecha && <div><p className="lograda"><span className="aro" aria-hidden="true"><Icono n="ok" t={17} /></span>Hecha {hecha.fecha === f ? 'hoy' : `el ${formatear(hecha.fecha, 'dia-mes')}`} {enLugar(hecha.lugar)}</p>{!entreno && <CambiarLugar v={hecha} />}</div>}
+            {hecha && <div><p className="lograda"><span className="aro" aria-hidden="true"><Icono n="ok" t={17} /></span>Hecha {hecha.fecha === f ? 'hoy' : `el ${formatear(hecha.fecha, 'dia-mes')}`}</p></div>}
             {siguiente && <p>Sigue por <strong>{ejercicioPorId[siguiente.ejercicioId]?.nombre}</strong>.</p>}
             {estado === 'realizada' ? <Link className="boton" to={`/sesion/${sesion.id}`}>Ver lo registrado</Link> : (
               <>

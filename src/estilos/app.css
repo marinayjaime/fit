@@ -363,9 +363,8 @@ details[open] > summary::before { content: '−'; }
 .cal-mes .marca.hecha::before { display: none; }
 .cal-mes .marca svg { stroke-width: 3; }
 .agenda-dia { padding: 10px 14px 14px; background: #f8fafd; border-top: 1px solid #e0e6ef; }
-.agenda-dia .fila.entre { min-height: 44px; }
+.agenda-dia h3 { min-height: 44px; display: flex; align-items: center; }
 .agenda-dia h3 { font-size: 1.0625rem; font-weight: 680; }
-.agenda-dia .apuntar { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -8px; padding: 0; border: 0; background: none; color: #d70015; border-radius: 50%; }
 .evento { --franja: var(--azul); position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 8px 0 8px 14px; border: 0; background: none; text-align: left; text-decoration: none; line-height: 1.22; }
 .evento::before { content: ''; position: absolute; left: 0; inset-block: 8px; width: 4px; border-radius: 2px; background: var(--franja); }
 .evento.hecho { --franja: var(--verde); } .evento.fiesta { --franja: #8793a8; }
@@ -707,4 +706,8 @@ button, a, summary, label { touch-action: manipulation; }
 .hoja .semana-dias button:disabled { opacity: .55; }
 .hoja .semana-dias button > svg { color: var(--azul); }
 .hoja .etq { font-size: .95rem; color: var(--tinta-2); margin-bottom: -8px; }
-.agenda-dia .cambiar-entreno { justify-self: start; margin: 2px 0 0 -8px; }
+.agenda-dia .dia-acciones { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 2px 0 0 -8px; }
+.agenda-dia .dia-acciones:empty { display: none; }
+/* Dos por fila mientras quepan: con la letra grande, uno debajo de otro. */
+.hoja .semana-dias.pares { grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); }
+.hoja .semana-dias.pares button { min-height: 54px; }

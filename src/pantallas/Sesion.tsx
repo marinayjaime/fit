@@ -12,9 +12,8 @@ import type { SesionGuardada } from '../dominio/planificacion.ts'
 import { ultimaComparable, type SerieGuardada } from '../dominio/progreso.ts'
 import type { Ejercicio, ItemSesion, VersionSesion } from '../dominio/tipos.ts'
 import { Boton, Confirmar, Hoja, Icono, Segmento } from '../ui/base.tsx'
-import { enLugar, MarcarHecha } from '../ui/hecha.tsx'
+import { MarcarHecha } from '../ui/hecha.tsx'
 import { MiniFigura, Video } from '../ui/figura.tsx'
-import { MismaVisita } from './HojaDia.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Temporizador, useTemporizador } from '../ui/temporizador.tsx'
 import { dosisTexto, entrenoDe, mayuscula, pesoDeHoy, primerEntreno } from './comun.ts'
@@ -56,7 +55,7 @@ function Previa({ s }: { s: SesionGuardada }) {
       <Cabecera titulo={s.contenido.titulo} color="entreno" volver sub={`${NOMBRE_CLASE[s.contenido.clase]}, ${formatear(s.fecha, 'largo')}`} />
       <main className="contenido">
         <p>{s.contenido.consejo}</p>
-        {visita && <p className="nota verde">Hecha el {formatear(visita.fecha, 'largo')} {enLugar(visita.lugar)}. Puedes añadir las series si quieres.</p>}
+        {visita && <p className="nota verde">Hecha el {formatear(visita.fecha, 'largo')}. Puedes añadir las series si quieres.</p>}
         <Segmento etiqueta="Tiempo" valor={version} cambiar={setVersion} opciones={[{ id: 'habitual', nombre: `Normal, ${s.contenido.habitual.minutos} min` }, { id: 'corta', nombre: `Con prisa, ${s.contenido.corta.minutos} min` }]} />
         {ficha.avisos.map((a) => <p key={a} className="nota ambar">{a}</p>)}
         {casa && casa.sinOpcion.length > 0 && <p className="nota ambar">Sin equivalente para casa: {casa.sinOpcion.join(', ')}.</p>}
@@ -119,7 +118,6 @@ function EnMarcha({ s, e }: { s: SesionGuardada; e: Entreno }) {
       <Cabecera titulo={e.contenido.titulo} color="entreno" volver="/hoy" sub={`${mayuscula(formatear(e.fecha, 'corto'))} · Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${ficha.minutos} min${e.lugar === 'casa' ? ', en casa' : ''}`} />
       <main className="contenido en-serie">
         {hecho && <section className="ficha fila" style={{ gap: 16 }}><span className="sello nuevo">HECHO<br />{formatear(visita.fecha, 'corto')}</span><div className="crece pila g6"><h2>Sesión hecha</h2><p className="peq suave">Puedes corregir cualquier serie: se guarda sola.</p></div></section>}
-        {hecho && <MismaVisita v={visita} />}
         {e.estado === 'finalizado' && !visita && <div className="nota ambar pila"><p>Las series están guardadas, pero la sesión no está marcada como hecha.</p><Boton chico style={{ justifySelf: 'start' }} onClick={() => almacen.marcarAsistencia(e.fecha, e.lugar, s.id)}>Marcar como hecha</Boton></div>}
         <section className="ejercicio-actual" aria-label="Trabajo principal" onTouchStart={(x) => { const t = x.touches[0]!; toque.current = [t.clientX, t.clientY] }} onTouchEnd={(x) => {
           // Deslizar hacia un lado pasa de ejercicio, como en las fichas. Un gesto corto o en diagonal no cuenta.

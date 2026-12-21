@@ -4,21 +4,20 @@ import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import { hoy } from '../datos/entorno.ts'
 import { useFit } from '../datos/sesion.tsx'
 import { leerKilos, pesoValido } from '../dominio/cuestionario.ts'
-import { formatear, lunesDe } from '../dominio/fechas.ts'
-import { contarVisitas, resumenSemana } from '../dominio/planificacion.ts'
+import { formatear, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import { cambioPeso, evolucion } from '../dominio/progreso.ts'
 import { Boton, Campo, Icono } from '../ui/base.tsx'
 import { GraficoLinea } from '../ui/grafico.tsx'
 import { Cabecera } from '../ui/marco.tsx'
-import { mayuscula, VALORACIONES } from './comun.ts'
+import { mayuscula, nombreVisita, VALORACIONES } from './comun.ts'
 import { EtiquetaEstado } from './HojaDia.tsx'
 
 export function Progreso() {
   const { datos } = useFit()
   const primera = lunesDe(datos.hogar.inicio)
   const actual = lunesDe(hoy())
-  const total = contarVisitas(datos.visitas)
-  const plan = datos.semanas.filter((s) => s.semana >= primera && s.semana <= actual).map((s) => resumenSemana(s.semana, datos.sesiones, datos.semanas, datos.visitas)).reduce((t, r) => ({ hechas: t.hechas + r.hechas, objetivo: t.objetivo + r.objetivo }), { hechas: 0, objetivo: 0 })
+  // Cuenta todo lo hecho: las sesiones del plan y lo añadido a mano.
+  const estaSemana = datos.visitas.filter((v) => v.fecha >= actual && v.fecha <= sumarDias(actual, 6)).length
   return (
     <>
       <Cabecera titulo="Progreso" color="progreso" />
@@ -26,13 +25,11 @@ export function Progreso() {
         {actual >= primera && <section className="pila" aria-labelledby="tot"><h2 id="tot">Desde que empezaste</h2>
           <div className="resumen-plan logros-cab">
             <dl className="totales">
-            <div><dt>Visitas al gimnasio</dt><dd className="num">{total.gimnasio}</dd></div>
-            <div><dt>Entrenos en casa</dt><dd className="num">{total.casa}</dd></div>
-            <div><dt>Plan cumplido</dt><dd className="num">{plan.hechas} de {plan.objetivo}</dd></div>
+            <div><dt>Entrenos</dt><dd className="num">{datos.visitas.length}</dd></div>
+            <div><dt>Esta semana</dt><dd className="num">{estaSemana}</dd></div>
             </dl>
             <img src={`${import.meta.env.BASE_URL}volumen/medalla.png`} alt="" />
-          </div>
-          <details><summary>Cómo se cuentan las sesiones</summary><p className="peq suave">Incluye el plan hasta esta semana. Un entreno por tu cuenta suma asistencia, pero no cumple el plan. Una sesión en casa cumple el plan, pero no es una visita al gimnasio.</p></details></section>}
+          </div></section>}
         <Peso />
         <Hechos />
         <Evolucion />
@@ -52,7 +49,7 @@ function Hechos() {
       {!filas.length ? <p className="peq suave">Cuando termines el primero, aparecerá aquí.</p> : <ul className="ficha" style={{ paddingBlock: 4 }}>{(todos ? filas : filas.slice(0, 5)).map(({ fecha, v, e }) => {
         const s = datos.sesiones.find((x) => x.id === (v?.sesionId ?? e?.sesionId))
         const n = e ? datos.series.filter((x) => x.entreno === e.id && x.hecha).length : 0
-        const cuerpo = <><span className="crece">{mayuscula(formatear(fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{e?.contenido.titulo ?? s?.contenido.titulo ?? 'Por tu cuenta'}{(v ?? e)!.lugar === 'casa' && ', en casa'}{v?.extra && ', otra visita del día'}{e && `. Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${n} ${n === 1 ? 'serie' : 'series'}`}{e?.contenido.valoracion && `. ${VALORACIONES.find(([v]) => v === e.contenido.valoracion)![1]}`}</span></span>{!v ? <EtiquetaEstado estado={e!.estado === 'en-curso' ? 'en-curso' : 'sin-registrar'} /> : s && <Icono n="der" />}</>
+        const cuerpo = <><span className="crece">{mayuscula(formatear(fecha, 'largo'))}<br /><span className="peq suave" style={{ fontWeight: 400 }}>{e?.contenido.titulo ?? (v ? nombreVisita(datos, v) : s?.contenido.titulo)}{e && `. Versión ${e.version === 'corta' ? 'con prisa' : 'habitual'}, ${n} ${n === 1 ? 'serie' : 'series'}`}{e?.contenido.valoracion && `. ${VALORACIONES.find(([v]) => v === e.contenido.valoracion)![1]}`}</span></span>{!v ? <EtiquetaEstado estado={e!.estado === 'en-curso' ? 'en-curso' : 'sin-registrar'} /> : s && <Icono n="der" />}</>
         return <li key={v?.id ?? e!.id}>{s ? <Link className="enlace-fila" to={`/sesion/${s.id}`}>{cuerpo}</Link> : <div className="enlace-fila">{cuerpo}</div>}</li>
       })}</ul>}
       {!todos && filas.length > 5 && <Boton onClick={() => setTodos(true)}>Ver los {filas.length}</Boton>}

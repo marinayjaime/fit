@@ -1,6 +1,6 @@
 import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { Datos, Entreno } from '../datos/almacen.ts'
-import { estadoSesion, fusionar, type Contexto, type Fusion, type SesionGuardada } from '../dominio/planificacion.ts'
+import { estadoSesion, fusionar, nombreEnId, type Contexto, type Fusion, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
 import { minutosPrevistos, versionPrevista, type Valoracion } from '../dominio/ajuste.ts'
 import { pesoSugerido, type PesoSugerido } from '../dominio/cargas.ts'
 import { generarPlan, nivelDe, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
@@ -8,6 +8,22 @@ import { ultimaComparable } from '../dominio/progreso.ts'
 import { ajustarSemana } from '../dominio/semana.ts'
 import { diasEntre, lunesDe, sumarDias } from '../dominio/fechas.ts'
 import type { ContenidoSesion, Ejercicio, FechaCivil, ItemSesion, ModoSemana, PlanGenerado, Respuestas, VersionSesion } from '../dominio/tipos.ts'
+
+/** Lo que se puede añadir a un día además de los entrenos del plan. */
+export const ACTIVIDADES = ['Caminar', 'Correr', 'Bicicleta', 'Nadar', 'Otro deporte'] as const
+
+/** Cómo se llama lo que se hizo: la sesión del plan, el entreno añadido o, sin más datos, «por tu cuenta». */
+export const nombreVisita = (d: Datos, v: Visita): string => d.sesiones.find((s) => s.id === v.sesionId)?.contenido.titulo ?? nombreEnId(v.id) ?? 'Entreno por tu cuenta'
+
+/** Los entrenos del plan, uno por título: los de la semana de ese día o, si no tiene, los de la última planificada antes. */
+export function entrenosDelPlan(d: Datos, fecha: FechaCivil): SesionGuardada[] {
+  const semanas = [...new Set(d.sesiones.map((s) => s.semana))].sort()
+  const cual = semanas.filter((s) => s <= lunesDe(fecha)).at(-1) ?? semanas[0]
+  const hecha = (s: SesionGuardada) => d.visitas.some((v) => v.sesionId === s.id)
+  // Entre dos con el mismo título, la pendiente: es la que el entreno añadido puede completar.
+  const xs = d.sesiones.filter((s) => s.semana === cual).sort((a, b) => Number(hecha(a)) - Number(hecha(b)) || a.fecha.localeCompare(b.fecha))
+  return xs.filter((s, k) => xs.findIndex((x) => x.contenido.titulo === s.contenido.titulo) === k).sort((a, b) => a.fecha.localeCompare(b.fecha))
+}
 
 export const contextoDe = (d: Datos): Contexto => ({
   conVisita: new Set(d.visitas.flatMap((v) => (v.sesionId ? [v.sesionId] : []))),

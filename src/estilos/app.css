@@ -668,6 +668,15 @@ button, a, summary, label { touch-action: manipulation; }
 .preguntas .campo > :is(select,textarea,input[type=search]), .preguntas .fila .campo > input { min-height: 56px; border: 0; border-radius: 20px; box-shadow: 0 4px 18px #2b437112; padding-inline: 18px; }
 @media (forced-colors: active) { .preguntas input { appearance: auto; } .numeros label, .opcion { border: 1px solid; } }
 .peso-cab { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap: 16px; align-items: start; }
+/* Mis pesos: el nombre a la izquierda y los kilos a la derecha; con la letra grande, uno debajo de otro. */
+.mis-pesos h3 { font-size: 1rem; color: var(--tinta-2); }
+.mis-pesos ul { display: grid; list-style: none; margin: 0; padding: 0; }
+.mis-pesos li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 0; }
+.mis-pesos li + li { border-top: 1px solid var(--linea); }
+.mis-pesos label { display: grid; gap: 2px; flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.mis-pesos .campo-kg { flex: 0 0 7.2rem; }
+.mis-pesos .campo-kg input { min-height: 48px; font-size: 1.15rem; padding-right: 2.4em; }
+.mis-pesos .error { flex: 1 1 100%; margin: 0; }
 .campo-kg { position: relative; display: block; }
 .campo-kg input { border: 2px solid var(--linea-fuerte); border-radius: 14px; background: #fff; text-align: left; padding-left: 14px; width: 100%; min-height: 60px; padding-right: 2.6em; font-size: 1.6rem; font-weight: 700; }
 .campo-kg span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--tinta-2); pointer-events: none; }

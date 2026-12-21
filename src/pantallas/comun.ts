@@ -2,7 +2,7 @@ import { ejercicioPorId } from '../contenido/ejercicios.ts'
 import type { Datos, Entreno } from '../datos/almacen.ts'
 import { apuntadoEnId, estadoSesion, fusionar, nombreEnId, type Contexto, type Fusion, type SesionGuardada, type Visita } from '../dominio/planificacion.ts'
 import { versionPrevista, type Valoracion } from '../dominio/ajuste.ts'
-import { pesoSugerido, type PesoSugerido } from '../dominio/cargas.ts'
+import { llevaCarga, pesoSugerido, type PesoSugerido } from '../dominio/cargas.ts'
 import { CARDIO, generarPlan, nivelDe, SEMANAS_BLOQUE } from '../dominio/entreno.ts'
 import { ultimaComparable } from '../dominio/progreso.ts'
 import { ajustarSemana } from '../dominio/semana.ts'
@@ -102,8 +102,21 @@ export const duracionVersion = (v: Pick<VersionSesion, 'principal' | 'minutos'>)
 export const duracion = (c: ContenidoSesion): string => duracionVersion(c[versionPrevista(c)])
 
 /** El peso para hoy: el de la última vez, uno más si se quedó corto o, la primera, uno para empezar. */
-export const pesoDeHoy = (d: Datos, i: ItemSesion, e: Ejercicio, entreno = ''): PesoSugerido | null =>
-  pesoSugerido(e, i, nivelDe(d.confirmadas!.entreno), d.medidas.filter((m) => m.tipo === 'peso').at(-1)?.valor, ultimaComparable(d.series, d.entrenos, e.id, entreno)?.series)
+export const pesoDeHoy = (d: Datos, i: ItemSesion, e: Ejercicio, entreno = ''): PesoSugerido | null => {
+  const ultima = ultimaComparable(d.series, d.entrenos, e.id, entreno)
+  // El peso puesto en el perfil manda hasta que se entrena con él; desde entonces, lo que se levantó.
+  const propio = d.ajustes.pesos?.[e.id], inicio = ultima && d.entrenos.find((x) => x.id === ultima.series[0]?.entreno)?.iniciado
+  if (propio && llevaCarga(e) && (!inicio || propio.desde > inicio)) return { kg: propio.kg, motivo: 'propio' }
+  return pesoSugerido(e, i, nivelDe(d.confirmadas!.entreno), d.medidas.filter((m) => m.tipo === 'peso').at(-1)?.valor, ultima?.series)
+}
+
+/** Cuatro apartados que entre todos tienen cada ejercicio una sola vez. El paseo del granjero va con los de brazos: lo que limita es el agarre. */
+export const GRUPOS: { id: string; nombre: string; foto: string; tiene: (e: Ejercicio) => boolean }[] = [
+  { id: 'pierna', nombre: 'Piernas y glúteos', foto: 'prensa-piernas', tiene: (e) => ['rodilla', 'bisagra'].includes(e.patron) || e.id === 'elevacion-gemelos' },
+  { id: 'torso', nombre: 'Pecho, espalda y brazos', foto: 'press-pecho-maquina', tiene: (e) => /^(empuje|traccion)/.test(e.patron) || (e.patron === 'accesorio' && e.id !== 'elevacion-gemelos') },
+  { id: 'abdomen', nombre: 'Abdomen', foto: 'plancha-frontal', tiene: (e) => e.patron === 'tronco' },
+  { id: 'cardio', nombre: 'Cardio y estiramientos', foto: 'bici-estatica', tiene: (e) => ['cardio', 'movilidad'].includes(e.patron) },
+]
 
 /** La sesión que toca empezar: la que está a medias; si no, la de hoy o la siguiente que siga pendiente. */
 export const sesionParaEmpezar = (d: Datos, f: FechaCivil): SesionGuardada | undefined => {

@@ -111,6 +111,8 @@ Una sesión que no se hizo no se acumula para la semana siguiente. Confirmar dos
 
 «Programar entreno», en un día libre posterior a hoy, crea una sesión más esa semana: la ficha de uno de los entrenos del plan, o cardio (5 km de cinta, o 30-45 min de bicicleta). El objetivo de la semana sube en uno. Volver a hacer el plan rehace el calendario desde ese día, como con cualquier otra sesión no empezada.
 
+**Mis pesos.** En el perfil, cada persona puede fijar los kilos de los ejercicios con carga. Se guardan en sus ajustes con el momento en que se pusieron. Ese peso manda en la ficha («El que pusiste en tu perfil.») hasta que se entrena con ese ejercicio después; desde entonces vuelve la regla de siempre (repetir lo levantado, o subir si se llegó a todas las series). Escribirlo otra vez en el perfil vuelve a mandar; vaciarlo lo deja en manos de la app.
+
 **Eliminar un entreno del calendario.** Vale para cualquiera, del plan o programado. Si la hoja lo deja (no ha pasado ni se movió a mano), la fila se borra. Si no, queda allí como omitida y la app deja de enseñarla: su día se ve libre. Esa fila sigue ocupando el día en la hoja, así que al programar en él se recupera con la ficha nueva (guardada aparte, en los ajustes de la persona), al mover otro entreno a ese día se intercambian, y al rehacer el plan se cuenta con ella. El objetivo de la semana baja en uno.
 
 Lo programado a mano lleva una marca en su ficha (`anadida`). Para que la hoja siga dejando borrarlo después de moverlo o intercambiarlo, no pasa por «mover» (que lo dejaría protegido como «movido por ti»): se quita y se vuelve a poner en el día nuevo. Si ya pasó, al moverlo se retira y en el día nuevo se pone otro igual.

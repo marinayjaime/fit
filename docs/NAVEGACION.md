@@ -22,6 +22,7 @@ Se retiró toda la parte de alimentación: Menú, Recetas, Compra y las pregunta
 - Bajo un día posterior a hoy que está libre, «Programar entreno» (hoy solo ofrece «Añadir entreno»): uno de los del plan, o caminar, correr o bicicleta. Queda en el calendario con su punto y cuenta en la semana.
 - Cualquier entreno del calendario, del plan o programado, se cambia, se mueve y, en rojo, se elimina («Eliminar entreno», con confirmación): su día queda libre. Ya no hay «Omitir esta sesión».
 - Al cambiar o programar caminar o correr se preguntan los kilómetros (propone 5); con la bicicleta, los minutos. «Editar» los corrige después, también cuando ya está hecho, y Progreso suma los que queden.
+- Perfil tiene «Mis pesos»: los kilos de cada ejercicio con carga, por apartados. De entrada sale lo que la app propondría hoy; lo que se escriba manda en la ficha.
 - Progreso enseña cuatro cifras: entrenos desde el principio y esta semana, y kilómetros a pie de la semana y del mes. Fuera «Entrenos en casa» y «Plan cumplido».
 - La ficha de la sesión empieza por el tiempo y el botón: sin el consejo de cabecera ni la frase «Si empiezas ahora, se registrará con fecha de hoy».
 

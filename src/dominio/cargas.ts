@@ -30,7 +30,8 @@ export const llevaCarga = (e: Ejercicio): boolean => e.modoCarga === 'total' || 
 /** Lo que se puede subir de una vez: de kilo en kilo o de dos en dos en mancuernas, 5 en máquina y 2,5 en polea. */
 export const salto = (e: Ejercicio, kg: number): number => (e.equipo.includes('mancuernas') ? (kg < 10 ? 1 : 2) : e.equipo.includes('polea') ? 2.5 : 5)
 
-export interface PesoSugerido { kg: number; motivo: 'empezar' | 'repetir' | 'subir' | 'ajuste' }
+/** `propio`: el que la persona fijó en su perfil y aún no ha entrenado con él. */
+export interface PesoSugerido { kg: number; motivo: 'empezar' | 'repetir' | 'subir' | 'ajuste' | 'propio' }
 
 /** `previas`: las series hechas la última vez con este ejercicio. */
 export function pesoSugerido(e: Ejercicio, i: Pick<ItemSesion, 'series' | 'max' | 'pesoKg'>, nivel: 1 | 2 | 3, corporal: number | null | undefined, previas: readonly Pick<SerieGuardada, 'cantidad' | 'cargaKg'>[] = []): PesoSugerido | null {

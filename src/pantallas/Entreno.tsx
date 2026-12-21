@@ -15,7 +15,7 @@ import { MiniFigura, rutaFoto } from '../ui/figura.tsx'
 import { Letra } from '../ui/letra.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { Agenda } from './Agenda.tsx'
-import { duracion, mayuscula, nombreVisita, primerEntreno, previsualizarPlan, previsualizarSemana, semanaTexto, sesionParaEmpezar } from './comun.ts'
+import { duracion, GRUPOS, mayuscula, nombreVisita, primerEntreno, previsualizarPlan, previsualizarSemana, semanaTexto, sesionParaEmpezar } from './comun.ts'
 import { EtiquetaEstado, HojaDia } from './HojaDia.tsx'
 
 type Vista = 'semana' | 'mes' | 'catalogo'
@@ -157,14 +157,6 @@ function SiguienteBloque({ dentro = false }: { dentro?: boolean }) {
     </section>
   )
 }
-
-/** Cuatro apartados que entre todos tienen cada ejercicio una sola vez. El paseo del granjero va con los de brazos: lo que limita es el agarre. */
-const GRUPOS: { id: string; nombre: string; foto: string; tiene: (e: Ejercicio) => boolean }[] = [
-  { id: 'pierna', nombre: 'Piernas y glúteos', foto: 'prensa-piernas', tiene: (e) => ['rodilla', 'bisagra'].includes(e.patron) || e.id === 'elevacion-gemelos' },
-  { id: 'torso', nombre: 'Pecho, espalda y brazos', foto: 'press-pecho-maquina', tiene: (e) => /^(empuje|traccion)/.test(e.patron) || (e.patron === 'accesorio' && e.id !== 'elevacion-gemelos') },
-  { id: 'abdomen', nombre: 'Abdomen', foto: 'plancha-frontal', tiene: (e) => e.patron === 'tronco' },
-  { id: 'cardio', nombre: 'Cardio y estiramientos', foto: 'bici-estatica', tiene: (e) => ['cardio', 'movilidad'].includes(e.patron) },
-]
 
 function Catalogo() {
   const [q, setQ] = useSearchParams()

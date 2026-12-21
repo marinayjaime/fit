@@ -30,7 +30,8 @@ export interface Plan { id: string; desde: FechaCivil; respuestas: Respuestas; a
  * (un día que se eliminó y en el que después se programó otra cosa).
  */
 export interface CambioSesion { base?: ContenidoSesion; cardio?: string; km?: number | null; min?: number | null }
-export interface PreferenciasApp { pesoObjetivo?: number | null; descansoAutomatico?: boolean; cambios?: Record<string, CambioSesion | string> }
+/** `pesos`: los kilos que la persona fijó para un ejercicio, y desde cuándo: mandan hasta que entrene con él después. */
+export interface PreferenciasApp { pesoObjetivo?: number | null; descansoAutomatico?: boolean; cambios?: Record<string, CambioSesion | string>; pesos?: Record<string, { kg: number; desde: string }> }
 
 export interface Datos {
   miembros: Cuenta[]
@@ -388,6 +389,14 @@ export class Almacen {
   cambiarPor(sesionId: string, cardio: string | null, km?: number | null, min?: number | null): Promise<boolean> {
     const antes = cambioDe(this.vista.datos.ajustes.cambios, sesionId)
     return this.hacer((b) => this.guardarCambio(b, sesionId, cardio ? { ...(antes.base ? { base: antes.base } : {}), cardio, km: km ?? null, min: min ?? null } : antes.base ? { base: antes.base } : null), 'Entreno cambiado.')
+  }
+  /** Los kilos de un ejercicio, puestos por la persona en su perfil; con `null`, vuelve a proponerlos la app. */
+  fijarPeso(ejercicioId: string, kg: number | null): Promise<boolean> {
+    const { ajustes } = this.vista.datos
+    const pesos = { ...ajustes.pesos }
+    if (kg === null) delete pesos[ejercicioId]
+    else pesos[ejercicioId] = { kg, desde: ahora().toISOString() }
+    return this.hacer((b) => b.guardar('ajustes', { preferencias: { ...ajustes, pesos } }), 'Peso guardado.')
   }
   /** Los kilómetros o los minutos de un cardio del calendario: lo previsto o, una vez hecho, lo que fue. */
   editarCardio(sesionId: string, km: number | null, min: number | null): Promise<boolean> {

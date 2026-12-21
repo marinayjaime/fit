@@ -9,6 +9,7 @@ import { listaDias } from '../dominio/fechas.ts'
 import { Boton, Confirmar, Icono } from '../ui/base.tsx'
 import { Cabecera } from '../ui/marco.tsx'
 import { mayuscula } from './comun.ts'
+import { MisPesos } from './MisPesos.tsx'
 
 const BORRADOS = {
   medidas: ['Borrar mi peso', 'Se borran tus registros de peso y tu peso objetivo.'],
@@ -44,7 +45,8 @@ export function Ajustes() {
             <Link className="boton primario" to="/cuestionario?paso=objetivo">Revisar mis respuestas</Link>
             <div className="fila envuelve"><Link className="boton chico" to="/cuestionario?paso=dias">Cambiar días</Link><Link className="boton chico" to="/cuestionario?paso=tiempo">Cambiar tiempos</Link></div></div></details>
         )}
-        <details className="ficha ajuste"><summary><Icono n="entreno"/>Durante el entreno</summary><div className="pila"><div className="opciones">
+        {r && <details className="ficha ajuste"><summary><Icono n="entreno"/>Mis pesos</summary><MisPesos /></details>}
+        <details className="ficha ajuste"><summary><Icono n="reloj"/>Durante el entreno</summary><div className="pila"><div className="opciones">
           {interruptor('Descanso automático', 'Empieza al marcar una serie.', datos.ajustes.descansoAutomatico !== false, (v) => pref({ descansoAutomatico: v }))}</div></div></details>
         <details className="ficha ajuste"><summary><Icono n="aviso"/>Borrar datos</summary><div className="pila"><div className="pila g6">{(Object.keys(BORRADOS) as (keyof typeof BORRADOS)[]).filter((k) => hay[k]).map((k) => <Boton key={k} peligro onClick={() => setBorra(k)}>{BORRADOS[k][0]}</Boton>)}</div></div></details>
         <section className="pila"><Boton primario ancho onClick={() => { salir(); void ir('/', { replace: true }) }}>Cambiar de persona</Boton>{pendientes.length > 0 && <p className="peq suave">Lo que falta por enviar se queda en este móvil y se envía cuando {yo.nombre} vuelva a entrar.</p>}</section>

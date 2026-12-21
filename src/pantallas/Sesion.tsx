@@ -176,7 +176,7 @@ function Bloque({ titulo, items, ver, abierto }: { titulo: string; items: ItemSe
 }
 
 type Sugerida = Pick<SerieGuardada, 'cantidad' | 'cargaKg'>
-const MOTIVO = { empezar: 'Para empezar. Si te sobra, sube; si no llegas, baja.', repetir: 'Como la última vez.', subir: 'Sube: la última vez llegaste a todas.', ajuste: 'Un poco más, como aceptaste.' } as const
+const MOTIVO = { empezar: 'Para empezar. Si te sobra, sube; si no llegas, baja.', repetir: 'Como la última vez.', subir: 'Sube: la última vez llegaste a todas.', ajuste: 'Un poco más, como aceptaste.', propio: 'El que pusiste en tu perfil.' } as const
 const UNIDAD = { repeticiones: 'Rep.', segundos: 'Seg.', minutos: 'Min' } as const
 
 function Registro({ i, n, e, series, cambiar, descansar }: { i: ItemSesion; n: number; e: Entreno; series: SerieGuardada[]; cambiar: () => void; descansar: (s: number) => void }) {
@@ -194,7 +194,7 @@ function Registro({ i, n, e, series, cambiar, descansar }: { i: ItemSesion; n: n
   const kg = j.modoCarga === 'por-mano' ? 'kg por mano' : 'kg total'
   // Lo que se propone en cada serie: lo de la serie anterior de hoy; si no, lo de la última vez, salvo que toque subir.
   const sugerida = (k: number): Sugerida => {
-    const hoy = propias.filter((s) => s.numero < k + 1).at(-1), antes = peso?.motivo === 'subir' || peso?.motivo === 'ajuste' ? undefined : ultima?.series[k] ?? ultima?.series.at(-1)
+    const hoy = propias.filter((s) => s.numero < k + 1).at(-1), antes = peso?.motivo === 'subir' || peso?.motivo === 'ajuste' || peso?.motivo === 'propio' ? undefined : ultima?.series[k] ?? ultima?.series.at(-1)
     // La cinta se apunta en kilómetros: lo de otras veces pudo ser en minutos, así que se propone lo que pide la ficha.
     return { cantidad: hoy?.cantidad ?? (i.km ? null : antes?.cantidad) ?? null, cargaKg: hoy?.cargaKg ?? antes?.cargaKg ?? peso?.kg ?? null }
   }
